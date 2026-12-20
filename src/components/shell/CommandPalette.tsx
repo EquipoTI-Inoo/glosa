@@ -1,0 +1,128 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useWorkspace } from "@/lib/store/workspace";
+
+const actions = [
+  { id: "chat", label: "Ir al chat y agente", href: "/" },
+  { id: "redactor", label: "Abrir redactor de contratos", href: "/redactor" },
+  { id: "revisor", label: "Abrir revisor de contratos", href: "/revisor" },
+  { id: "juris", label: "Buscar jurisprudencia", href: "/jurisprudencia" },
+  { id: "review", label: "Acción: revisar contrato", prompt: "Revisa este contrato y señala incongruencias." },
+  { id: "clause", label: "Acción: redactar cláusula", prompt: "Redacta una cláusula de protección de datos conforme a la Ley 29733." },
+  { id: "search", label: "Acción: buscar jurisprudencia", prompt: "Busca jurisprudencia sobre cláusula penal excesiva." },
+  { id: "summary", label: "Acción: resumir expediente", prompt: "Resume el expediente del asunto activo." },
+];
+
+export function CommandPalette() {
+  const router = useRouter();
+  const {
+    commandOpen,
+    setCommandOpen,
+    matters,
+    setActiveMatterId,
+    setPendingPrompt,
+    toggleTheme,
+    createConversation,
+  } = useWorkspace();
+  const [query, setQuery] = useState("");
+  const [index, setIndex] = useState(0);
+  const [tracked, setTracked] = useState({ query: "", open: false });
+  if (tracked.query !== query || tracked.open !== commandOpen) {
+    setTracked({ query, open: commandOpen });
+    setIndex(0);
+  }
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setCommandOpen(!commandOpen);
+      }
+      if (event.key === "Escape") setCommandOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [commandOpen, setCommandOpen]);
+
+  const items = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const matterItems = matters.map((matter) => ({
+      id: matter.id,
+      label: `${matter.code} · ${matter.title}`,
+      matterId: matter.id,
+    }));
+    const all = [
+      ...actions,
+      ...matterItems,
+      { id: "theme", label: "Cambiar modo claro / oscuro" },
+      { id: "new", label: "Nueva conversación" },
+    ];
+    return all.filter((item) => item.label.toLowerCase().includes(q));
+  }, [matters, query]);
+
+  if (!commandOpen) return null;
+
+  function run(item: (typeof items)[number]) {
+    if ("href" in item && item.href) router.push(item.href);
+    if ("prompt" in item && item.prompt) {
+      setPendingPrompt(item.prompt);
+      router.push("/");
+    }
+    if ("matterId" in item && item.matterId) setActiveMatterId(item.matterId);
+    if (item.id === "theme") toggleTheme();
+    if (item.id === "new") {
+      createConversation();
+      router.push("/");
+    }
+    setCommandOpen(false);
+    setQuery("");
+  }
+
+  return (
+    <div className="no-print fixed inset-0 z-50 grid place-items-start bg-ink/40 px-4 pt-[12vh]">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Paleta de comandos"
+        className="mx-auto w-full max-w-xl overflow-hidden rounded-xl border border-line bg-surface shadow-none"
+      >
+        <input
+          autoFocus
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "ArrowDown") {
+              event.preventDefault();
+              setIndex((current) => Math.min(current + 1, items.length - 1));
+            }
+            if (event.key === "ArrowUp") {
+              event.preventDefault();
+              setIndex((current) => Math.max(current - 1, 0));
+            }
+            if (event.key === "Enter" && items[index]) run(items[index]);
+          }}
+          placeholder="Buscar asunto, módulo o acción…"
+          className="w-full border-b border-line bg-transparent px-4 py-3 text-sm outline-none"
+        />
+        <ul className="max-h-80 overflow-y-auto p-2">
+          {items.map((item, itemIndex) => (
+            <li key={item.id}>
+              <button
+                type="button"
+                className={`w-full rounded-md px-3 py-2 text-left text-sm ${
+                  itemIndex === index ? "bg-surface-2" : "hover:bg-surface-2"
+                }`}
+                onMouseEnter={() => setIndex(itemIndex)}
+                onClick={() => run(item)}
+              >
+                {item.label}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,123 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg: #f3efe6;
+  --surface: #fbf8f2;
+  --surface-2: #e8e1d4;
+  --ink: #1c1915;
+  --muted: #5e584e;
+  --line: #d5cdbf;
+  --primary: #1b3a4b;
+  --primary-fg: #f7f3ea;
+  --accent: #8a6230;
+  --accent-soft: #efe4d0;
+  --alto: #9b2c2c;
+  --alto-soft: #f6e4e1;
+  --medio: #9a4d12;
+  --medio-soft: #f6eadb;
+  --bajo: #3d5c2a;
+  --bajo-soft: #e5eedc;
+  --focus: #1b3a4b;
+  --shadow: 0 1px 0 rgba(28, 25, 21, 0.04);
+}
+
+.dark {
+  --bg: #12110f;
+  --surface: #1b1916;
+  --surface-2: #26231e;
+  --ink: #f3eee4;
+  --muted: #b3aa9c;
+  --line: #3a342c;
+  --primary: #d7c4a3;
+  --primary-fg: #1a1713;
+  --accent: #d4b483;
+  --accent-soft: #2c261c;
+  --alto: #f0a8a0;
+  --alto-soft: #3a2220;
+  --medio: #e8b57a;
+  --medio-soft: #3a2c1c;
+  --bajo: #b7d39a;
+  --bajo-soft: #24301c;
+  --focus: #d7c4a3;
+  --shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-primary: var(--primary);
+  --color-primary-fg: var(--primary-fg);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-alto: var(--alto);
+  --color-alto-soft: var(--alto-soft);
+  --color-medio: var(--medio);
+  --color-medio-soft: var(--medio-soft);
+  --color-bajo: var(--bajo);
+  --color-bajo-soft: var(--bajo-soft);
+  --font-sans: var(--font-sans);
+  --font-serif: var(--font-serif);
+  --font-mono: var(--font-mono);
+}
+
+* {
+  border-color: var(--line);
+}
+
+html,
+body {
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+body {
+  font-family: var(--font-sans), "Source Sans 3", sans-serif;
+  overflow-x: hidden;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.font-serif {
+  font-family: var(--font-serif), "Newsreader", serif;
+}
+
+.skip-link {
+  position: absolute;
+  left: 0.75rem;
+  top: -3rem;
+  z-index: 80;
+  border-radius: 0.5rem;
+  background: var(--primary);
+  color: var(--primary-fg);
+  padding: 0.5rem 0.75rem;
+}
+
+.skip-link:focus {
+  top: 0.75rem;
+}
+
+@media print {
+  body {
+    background: white;
+    color: black;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-document {
+    box-shadow: none !important;
+    border: 0 !important;
+  }
+}

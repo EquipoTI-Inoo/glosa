@@ -1,0 +1,153 @@
+export type Severity = "alto" | "medio" | "bajo";
+
+export type EntityKind =
+  | "Corte Suprema / PJ"
+  | "Tribunal Constitucional"
+  | "Indecopi"
+  | "Tribunal Fiscal"
+  | "Doctrina";
+
+export type MatterStatus = "activo" | "en revisión" | "cerrado";
+
+export type Matter = {
+  id: string;
+  code: string;
+  title: string;
+  client: string;
+  area: string;
+  status: MatterStatus;
+  updatedAt: string;
+};
+
+export type Citation = {
+  id: string;
+  sourceId: string;
+  label: string;
+  title: string;
+  locator: string;
+  excerpt: string;
+  url?: string;
+  kind: "jurisprudencia" | "norma" | "doctrina" | "documento" | "plantilla";
+};
+
+export type AgentStepStatus = "pendiente" | "en curso" | "hecho" | "omitido";
+
+export type AgentStep = {
+  id: string;
+  title: string;
+  detail: string;
+  status: AgentStepStatus;
+};
+
+export type ChatRole = "user" | "assistant" | "system";
+
+export type ChatMessage = {
+  id: string;
+  role: ChatRole;
+  content: string;
+  createdAt: string;
+  citations?: Citation[];
+  steps?: AgentStep[];
+  attachments?: AttachmentMeta[];
+  pendingApproval?: boolean;
+  plan?: AgentStep[];
+};
+
+export type AttachmentMeta = {
+  id: string;
+  name: string;
+  mime: string;
+  size: number;
+  text: string;
+};
+
+export type Conversation = {
+  id: string;
+  matterId: string;
+  title: string;
+  updatedAt: string;
+  pinned?: boolean;
+  status: "en curso" | "requiere aprobación" | "lista";
+  messages: ChatMessage[];
+};
+
+export type JurisprudenceRecord = {
+  id: string;
+  entity: EntityKind;
+  organ: string;
+  caseNumber: string;
+  date: string;
+  year: number;
+  materia: string;
+  title: string;
+  sumilla: string;
+  ratio: string;
+  excerpt: string;
+  url: string;
+  keywords: string[];
+  demo: true;
+};
+
+export type TemplateVariableType =
+  | "text"
+  | "textarea"
+  | "date"
+  | "number"
+  | "select"
+  | "currency";
+
+export type TemplateVariable = {
+  id: string;
+  label: string;
+  type: TemplateVariableType;
+  group: string;
+  required?: boolean;
+  placeholder?: string;
+  options?: { value: string; label: string }[];
+  defaultValue?: string;
+};
+
+export type ClauseVariant = "favorable" | "neutral" | "protectora";
+
+export type ClauseOption = {
+  id: string;
+  title: string;
+  variant: ClauseVariant;
+  note: string;
+  body: string;
+  defaultOn?: boolean;
+};
+
+export type ContractTemplate = {
+  id: string;
+  name: string;
+  summary: string;
+  legalBasis: string;
+  variables: TemplateVariable[];
+  clauses: ClauseOption[];
+  body: string;
+};
+
+export type FindingStatus = "abierto" | "aplicado" | "descartado";
+
+export type Finding = {
+  id: string;
+  severity: Severity;
+  title: string;
+  explanation: string;
+  location: string;
+  original: string;
+  proposed: string;
+  citationIds: string[];
+  status: FindingStatus;
+};
+
+export type SampleContract = {
+  id: string;
+  name: string;
+  type: string;
+  description: string;
+  text: string;
+};
+
+export type LlmProviderName = "mock" | "openai" | "anthropic";
