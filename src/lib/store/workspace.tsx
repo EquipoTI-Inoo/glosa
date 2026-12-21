@@ -18,7 +18,7 @@ import type {
   Matter,
 } from "@/lib/types";
 
-const STORAGE_KEY = "lexia.workspace.v1";
+const STORAGE_KEY = "glosa.workspace.v1";
 
 type Theme = "light" | "dark";
 
@@ -69,20 +69,18 @@ function persist(next: Snapshot) {
       activeConversationId: next.activeConversationId,
     }),
   );
-  localStorage.setItem("lexia.theme", next.theme);
+  localStorage.setItem("glosa.theme", next.theme);
   document.documentElement.classList.toggle("dark", next.theme === "dark");
 }
 
 function hydrate() {
   if (hydrated || typeof window === "undefined") return;
   hydrated = true;
-  const storedTheme = localStorage.getItem("lexia.theme");
+  const storedTheme = localStorage.getItem("glosa.theme");
   const theme: Theme =
     storedTheme === "dark" || storedTheme === "light"
       ? storedTheme
-      : window.matchMedia("(prefers-color-scheme: dark)").matches
-        ? "dark"
-        : "light";
+      : "light";
   let conversations = seedConversations;
   let activeMatterId = matters[0].id;
   let activeConversationId = seedConversations[0].id;

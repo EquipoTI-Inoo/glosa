@@ -39,7 +39,7 @@ function renderInline(
       <button
         key={`${keyPrefix}-${index}`}
         type="button"
-        className="mx-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded bg-accent-soft px-1 text-[11px] font-semibold text-accent"
+        className="mx-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded bg-tinta-subtle px-1 text-[11px] font-semibold text-tinta"
         onClick={() => onCite(citation)}
         aria-label={`Abrir cita ${cite[1]}: ${citation.title}`}
       >
@@ -65,12 +65,12 @@ function StepTrace({ steps }: { steps: AgentStep[] }) {
           <span
             className={cn(
               "mt-1 h-1.5 w-1.5 shrink-0 rounded-full",
-              step.status === "hecho" ? "bg-bajo" : step.status === "en curso" ? "bg-accent" : "bg-line",
+              step.status === "hecho" ? "bg-bajo" : step.status === "en curso" ? "bg-tinta" : "bg-line",
             )}
           />
           <span>
             <span className="font-medium">{step.title}.</span>{" "}
-            <span className="text-muted">{step.detail}</span>
+            <span className="text-ink-2">{step.detail}</span>
           </span>
         </li>
       ))}
@@ -221,13 +221,13 @@ export function ChatView() {
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 lg:px-8">
         {empty ? (
           <div className="mx-auto max-w-2xl pt-8">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-2">
               {brand.name} · {activeMatter.code}
             </p>
             <h1 className="mt-2 font-serif text-3xl leading-tight">
               ¿Qué necesita el asunto hoy?
             </h1>
-            <p className="mt-3 max-w-xl text-sm leading-6 text-muted">
+            <p className="mt-3 max-w-xl text-sm leading-6 text-ink-2">
               El agente planifica, consulta fuentes y deja citas verificables. Usted aprueba las
               tareas largas y decide qué sale del estudio.
             </p>
@@ -256,14 +256,14 @@ export function ChatView() {
                     : "mr-4 border-line bg-surface",
                 )}
               >
-                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-2">
                   {message.role === "user" ? "Estudio" : brand.name}
                 </p>
                 <div className="mt-2 text-sm leading-6">
                   {renderContent(message.content, message.citations, setSource)}
                 </div>
                 {message.attachments?.length ? (
-                  <p className="mt-2 text-xs text-muted">
+                  <p className="mt-2 text-xs text-ink-2">
                     Adjuntos: {message.attachments.map((item) => item.name).join(", ")}
                   </p>
                 ) : null}
@@ -297,7 +297,7 @@ export function ChatView() {
                 )}
               </article>
             ))}
-            {busy && <p className="text-sm text-muted">El agente está trabajando…</p>}
+            {busy && <p className="text-sm text-ink-2">El agente está trabajando…</p>}
             {error && <p className="text-sm text-alto">{error}</p>}
             <div ref={endRef} />
           </div>

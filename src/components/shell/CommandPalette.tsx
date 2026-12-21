@@ -2,13 +2,11 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { allNavItems } from "@/components/shell/nav";
 import { useWorkspace } from "@/lib/store/workspace";
 
 const actions = [
-  { id: "chat", label: "Ir al chat y agente", href: "/" },
-  { id: "redactor", label: "Abrir redactor de contratos", href: "/redactor" },
-  { id: "revisor", label: "Abrir revisor de contratos", href: "/revisor" },
-  { id: "juris", label: "Buscar jurisprudencia", href: "/jurisprudencia" },
+  ...allNavItems.map((item) => ({ id: item.href, label: `Ir a ${item.label}`, href: item.href })),
   { id: "review", label: "Acción: revisar contrato", prompt: "Revisa este contrato y señala incongruencias." },
   { id: "clause", label: "Acción: redactar cláusula", prompt: "Redacta una cláusula de protección de datos conforme a la Ley 29733." },
   { id: "search", label: "Acción: buscar jurisprudencia", prompt: "Busca jurisprudencia sobre cláusula penal excesiva." },
@@ -68,13 +66,13 @@ export function CommandPalette() {
     if ("href" in item && item.href) router.push(item.href);
     if ("prompt" in item && item.prompt) {
       setPendingPrompt(item.prompt);
-      router.push("/");
+      router.push("/chat");
     }
     if ("matterId" in item && item.matterId) setActiveMatterId(item.matterId);
     if (item.id === "theme") toggleTheme();
     if (item.id === "new") {
       createConversation();
-      router.push("/");
+      router.push("/chat");
     }
     setCommandOpen(false);
     setQuery("");
@@ -86,7 +84,7 @@ export function CommandPalette() {
         role="dialog"
         aria-modal="true"
         aria-label="Paleta de comandos"
-        className="mx-auto w-full max-w-xl overflow-hidden rounded-xl border border-line bg-surface shadow-none"
+        className="mx-auto w-full max-w-xl overflow-hidden rounded-xl border border-border bg-card shadow-pop"
       >
         <input
           autoFocus
@@ -104,7 +102,7 @@ export function CommandPalette() {
             if (event.key === "Enter" && items[index]) run(items[index]);
           }}
           placeholder="Buscar asunto, módulo o acción…"
-          className="w-full border-b border-line bg-transparent px-4 py-3 text-sm outline-none"
+          className="w-full border-b border-border bg-transparent px-4 py-3 text-sm"
         />
         <ul className="max-h-80 overflow-y-auto p-2">
           {items.map((item, itemIndex) => (

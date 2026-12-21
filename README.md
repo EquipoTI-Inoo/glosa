@@ -1,15 +1,30 @@
-# Lexia
+# Glosa
 
-MVP de un practicante interno de IA para estudios jurídicos en Perú y LatAm.
+Plataforma de IA para estudios jurídicos en Perú y LatAm.
 
-La IA propone y el abogado decide. Cada respuesta relevante puede abrir la fuente citada. El corpus de este MVP es de demostración y no sustituye la consulta en las fuentes oficiales.
+Glosa propone y el abogado decide. Cada afirmación jurídica relevante puede abrir la fuente citada. El corpus de este MVP es de demostración y no sustituye la consulta en las fuentes oficiales.
+
+## Acceso de demostración
+
+Abra `/login`. Puede entrar con cualquier contraseña, con Microsoft 365 o Google Workspace en modo demo, o con uno de estos perfiles:
+
+- Elena Vargas · Socia Senior
+- Mateo Ríos · Asociado Corporativo
+- Lucía Paredes · Litigante
 
 ## Módulos
 
+- **Inicio:** resumen de plazos, horas y contradicciones.
 - **Chat y agente:** plan visible, aprobación de tareas largas, adjuntos y citas.
-- **Redactor:** plantillas peruanas, variables, cláusulas opcionales y exportación `.docx`.
-- **Revisor:** hallazgos por severidad, aplicar o descartar, diff visual.
-- **Jurisprudencia:** búsqueda y filtros sobre el corpus de demostración.
+- **Notas y reuniones:** minuta, acuerdos, riesgos, preguntas y correo de seguimiento.
+- **Radar de plazos:** vencimientos procesales y contractuales, con cuenta regresiva.
+- **Horas facturables:** registro por expediente, abogado y glosa.
+- **Redactor:** plantillas peruanas y exportación `.docx`.
+- **Revisor:** hallazgos, redline y contraste con el playbook.
+- **Due diligence:** matriz comparativa de contratos.
+- **Playbook:** posiciones estándar, de repliegue y líneas rojas.
+- **Cronología:** línea de tiempo y contradicciones fácticas.
+- **Jurisprudencia:** búsqueda sobre el corpus de demostración.
 
 ## Cómo correrlo
 
@@ -31,11 +46,11 @@ Si el proveedor remoto falla, la app vuelve al motor de demostración.
 
 ## Branding
 
-Nombre, aviso y textos provisionales están en `src/lib/brand.ts`. La paleta clara y oscura está en `src/app/globals.css`.
+Nombre y avisos en `src/lib/brand.ts`. Tokens en `src/app/globals.css`. Logos en `public/brand/`.
 
 ## Scripts
 
 - `npm run dev` — desarrollo
 - `npm run build` — build de producción
 - `npm run lint` — ESLint
-- `npm test` — pruebas unitarias
+- `npm test` — pruebas

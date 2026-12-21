@@ -1,14 +1,13 @@
 "use client";
 
-import { Menu, Moon, Sun } from "lucide-react";
-import { brand } from "@/lib/brand";
+import { Menu, Moon, Search, Sun } from "lucide-react";
 import { useWorkspace } from "@/lib/store/workspace";
 
 export function Topbar() {
   const { activeMatter, theme, toggleTheme, setSidebarOpen, setCommandOpen } = useWorkspace();
 
   return (
-    <header className="no-print flex items-center justify-between gap-3 border-b border-line bg-surface px-3 py-2.5 lg:px-5">
+    <header className="no-print flex items-center justify-between gap-3 border-b border-border bg-card px-3 py-2.5 lg:px-5">
       <div className="flex min-w-0 flex-1 items-center gap-2">
         <button
           type="button"
@@ -20,7 +19,7 @@ export function Topbar() {
         </button>
         <div className="min-w-0">
           <p className="truncate text-sm font-medium">{activeMatter.title}</p>
-          <p className="truncate text-xs text-muted">
+          <p className="cite truncate text-tinta">
             {activeMatter.code} · {activeMatter.client}
           </p>
         </div>
@@ -29,9 +28,11 @@ export function Topbar() {
         <button
           type="button"
           onClick={() => setCommandOpen(true)}
-          className="hidden whitespace-nowrap rounded-md border border-line px-2.5 py-1.5 text-xs text-muted md:inline"
+          className="inline-flex items-center gap-2 rounded-md border border-border bg-surface-2 px-2.5 py-1.5 text-xs text-ink-2"
         >
-          Buscar · Ctrl K
+          <Search size={14} />
+          <span className="hidden sm:inline">Buscar</span>
+          <kbd className="hidden rounded border border-border px-1 font-mono text-[10px] md:inline">⌘K</kbd>
         </button>
         <button
           type="button"
@@ -41,7 +42,6 @@ export function Topbar() {
         >
           {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
         </button>
-        <span className="hidden text-xs text-muted xl:inline">{brand.tagline}</span>
       </div>
     </header>
   );

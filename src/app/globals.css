@@ -1,94 +1,288 @@
+
 @import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* ============================================================
+   tokens.css — Sistema de diseño «Glosa» v0.1 (IA para estudios jurídicos)
+   Light = modo principal (lectura de contratos). Dark = sobrio, carbón cálido.
+   Compatible con Tailwind v4 (@theme inline) y v3 (ver style-guide.md), shadcn/ui y 21st.dev.
+   Pegar en app/globals.css DESPUÉS de @import "tailwindcss";
+   ============================================================ */
+
 :root {
-  --bg: #f3efe6;
-  --surface: #fbf8f2;
-  --surface-2: #e8e1d4;
-  --ink: #1c1915;
-  --muted: #5e584e;
-  --line: #d5cdbf;
-  --primary: #1b3a4b;
-  --primary-fg: #f7f3ea;
-  --accent: #8a6230;
-  --accent-soft: #efe4d0;
-  --alto: #9b2c2c;
-  --alto-soft: #f6e4e1;
-  --medio: #9a4d12;
-  --medio-soft: #f6eadb;
-  --bajo: #3d5c2a;
-  --bajo-soft: #e5eedc;
-  --focus: #1b3a4b;
-  --shadow: 0 1px 0 rgba(28, 25, 21, 0.04);
+  --bg: #FAF9F6;
+  --surface: #FFFFFF;
+  --surface-2: #F2F0EC;
+  --surface-3: #EAE7E0;
+  --border: #E3E0D8;
+  --border-strong: #CFCAC0;
+  --ink: #141413;
+  --ink-2: #57534E;
+  --ink-3: #6B665F;
+  --primary: #6E1F2F;
+  --primary-hover: #571725;
+  --primary-fg: #FFFFFF;
+  --primary-text: #6E1F2F;
+  --primary-subtle: #F4E9EA;
+  --tinta: #254A7C;
+  --tinta-subtle: #E8EEF6;
+  --risk-high: #A4231B;
+  --risk-high-soft: #FCEDEA;
+  --risk-high-line: #E6A59D;
+  --risk-high-solid: #B8301F;
+  --risk-medium: #7A4B06;
+  --risk-medium-soft: #FBF0D9;
+  --risk-medium-line: #E0BA6C;
+  --risk-medium-solid: #A8700F;
+  --risk-low: #2C5E43;
+  --risk-low-soft: #E7F1EA;
+  --risk-low-line: #A6C8B2;
+  --risk-low-solid: #3F7A58;
+  --redline-ins: #1D4F8F;
+  --redline-ins-soft: #E6EEF9;
+  --redline-ins-line: #9DB9E0;
+  --redline-ins-solid: #2F6BB8;
+  --redline-del: #8A3340;
+  --redline-del-soft: #F8E9EB;
+  --redline-del-line: #DDAAB2;
+  --redline-del-solid: #B04A5A;
+  /* alias shadcn/ui · 21st.dev (bg-background, text-foreground, bg-card, bg-primary, border-border...) */
+  --background: #FAF9F6;
+  --foreground: #141413;
+  --card: #FFFFFF;
+  --card-foreground: #141413;
+  --popover: #FFFFFF;
+  --popover-foreground: #141413;
+  --primary-foreground: #FFFFFF;
+  --secondary: #F2F0EC;
+  --secondary-foreground: #141413;
+  --muted: #F2F0EC;
+  --muted-foreground: #57534E;
+  --accent: #EAE7E0;
+  --accent-foreground: #141413;
+  --destructive: #A4231B;
+  --destructive-foreground: #FFFFFF;
+  --input: #CFCAC0;
+  --ring: #6E1F2F;
+  --sidebar: #F2F0EC;
+  --sidebar-foreground: #141413;
+  --sidebar-primary: #6E1F2F;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #EAE7E0;
+  --sidebar-accent-foreground: #141413;
+  --sidebar-border: #E3E0D8;
+  --sidebar-ring: #6E1F2F;
+
+  /* Forma y elevación (sobrio: casi sin sombras) */
+  --radius: 4px;
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 6px;
+  --radius-xl: 8px;
+  --elev-hairline: 0 0 0 1px var(--border);
+  --elev-sm: 0 1px 2px 0 rgb(20 20 19 / 0.04);
+  --elev-pop: 0 8px 24px -8px rgb(20 20 19 / 0.14), 0 0 0 1px var(--border);
+  color-scheme: light;
+
+  /* Tipografía (las variables --font-* las inyecta next/font en layout.tsx) */
+  --font-display: var(--font-newsreader), "Newsreader", Georgia, "Times New Roman", serif;
+  --font-ui: var(--font-inter), "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-clause: var(--font-plex-mono), "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
 }
 
 .dark {
-  --bg: #12110f;
-  --surface: #1b1916;
-  --surface-2: #26231e;
-  --ink: #f3eee4;
-  --muted: #b3aa9c;
-  --line: #3a342c;
-  --primary: #d7c4a3;
-  --primary-fg: #1a1713;
-  --accent: #d4b483;
-  --accent-soft: #2c261c;
-  --alto: #f0a8a0;
-  --alto-soft: #3a2220;
-  --medio: #e8b57a;
-  --medio-soft: #3a2c1c;
-  --bajo: #b7d39a;
-  --bajo-soft: #24301c;
-  --focus: #d7c4a3;
-  --shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+  --bg: #111110;
+  --surface: #1A1918;
+  --surface-2: #232220;
+  --surface-3: #2C2B29;
+  --border: #2F2D2A;
+  --border-strong: #45423E;
+  --ink: #F4F3EF;
+  --ink-2: #A39E96;
+  --ink-3: #8E8982;
+  --primary: #9E2F44;
+  --primary-hover: #B23A51;
+  --primary-fg: #FFFFFF;
+  --primary-text: #E8A0AB;
+  --primary-subtle: #2B1A1E;
+  --tinta: #8DB0E3;
+  --tinta-subtle: #16212F;
+  --risk-high: #FF9E92;
+  --risk-high-soft: #3A1C1A;
+  --risk-high-line: #7A3731;
+  --risk-high-solid: #F0705F;
+  --risk-medium: #E8BD6A;
+  --risk-medium-soft: #33270F;
+  --risk-medium-line: #6E5420;
+  --risk-medium-solid: #D9A441;
+  --risk-low: #8FCBA3;
+  --risk-low-soft: #17291E;
+  --risk-low-line: #3A6048;
+  --risk-low-solid: #5FAE7E;
+  --redline-ins: #8DB8F0;
+  --redline-ins-soft: #14233A;
+  --redline-ins-line: #365A8E;
+  --redline-ins-solid: #5B94E0;
+  --redline-del: #E59AA5;
+  --redline-del-soft: #3A1B21;
+  --redline-del-line: #7A3A46;
+  --redline-del-solid: #D8707F;
+  /* alias shadcn/ui · 21st.dev (bg-background, text-foreground, bg-card, bg-primary, border-border...) */
+  --background: #111110;
+  --foreground: #F4F3EF;
+  --card: #1A1918;
+  --card-foreground: #F4F3EF;
+  --popover: #1A1918;
+  --popover-foreground: #F4F3EF;
+  --primary-foreground: #FFFFFF;
+  --secondary: #232220;
+  --secondary-foreground: #F4F3EF;
+  --muted: #232220;
+  --muted-foreground: #A39E96;
+  --accent: #2C2B29;
+  --accent-foreground: #F4F3EF;
+  --destructive: #F0705F;
+  --destructive-foreground: #111110;
+  --input: #45423E;
+  --ring: #C9606F;
+  --sidebar: #232220;
+  --sidebar-foreground: #F4F3EF;
+  --sidebar-primary: #9E2F44;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #2C2B29;
+  --sidebar-accent-foreground: #F4F3EF;
+  --sidebar-border: #2F2D2A;
+  --sidebar-ring: #C9606F;
+  --elev-sm: none;
+  --elev-pop: 0 12px 32px -12px rgb(0 0 0 / 0.6), 0 0 0 1px var(--border);
+  color-scheme: dark;
 }
+
+/* ---------- Tailwind v4: expone los tokens como utilidades ---------- */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  /* Marca y papel */
+  --color-paper: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-border-strong: var(--border-strong);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-text: var(--primary-text);
+  --color-primary-subtle: var(--primary-subtle);
+  --color-tinta: var(--tinta);
+  --color-tinta-subtle: var(--tinta-subtle);
+
+  /* Riesgo y redline: text-risk-high, bg-risk-high-soft, border-risk-high-line, bg-risk-high-solid */
+  --color-risk-high: var(--risk-high);          --color-risk-high-soft: var(--risk-high-soft);       --color-risk-high-line: var(--risk-high-line);       --color-risk-high-solid: var(--risk-high-solid);
+  --color-risk-medium: var(--risk-medium);      --color-risk-medium-soft: var(--risk-medium-soft);   --color-risk-medium-line: var(--risk-medium-line);   --color-risk-medium-solid: var(--risk-medium-solid);
+  --color-risk-low: var(--risk-low);            --color-risk-low-soft: var(--risk-low-soft);         --color-risk-low-line: var(--risk-low-line);         --color-risk-low-solid: var(--risk-low-solid);
+  --color-redline-ins: var(--redline-ins);      --color-redline-ins-soft: var(--redline-ins-soft);   --color-redline-ins-line: var(--redline-ins-line);   --color-redline-ins-solid: var(--redline-ins-solid);
+  --color-redline-del: var(--redline-del);      --color-redline-del-soft: var(--redline-del-soft);   --color-redline-del-line: var(--redline-del-line);   --color-redline-del-solid: var(--redline-del-solid);
+
+  --font-sans: var(--font-ui);
+  --font-serif: var(--font-display);
+  --font-mono: var(--font-clause);
+
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 6px;
+  --radius-xl: 8px;
+  --shadow-hairline: var(--elev-hairline);
+  --shadow-sm: var(--elev-sm);
+  --shadow-pop: var(--elev-pop);
+}
+
+/* ---------- Base ---------- */
+@layer base {
+  * { border-color: var(--border); }
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-ui);
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection { background: var(--primary-subtle); color: var(--ink); }
+}
+
+/* ---------- Componentes de dominio jurídico (Tailwind-ready, clases planas) ---------- */
+@layer components {
+  /* Lectura de contrato: serif editorial, medida cómoda (~68 caracteres) */
+  .doc-prose { font-family: var(--font-display); font-size: 1.0625rem; line-height: 1.7; max-width: 68ch; color: var(--ink); font-variation-settings: "opsz" 16; }
+  .doc-heading { font-family: var(--font-display); font-weight: 500; letter-spacing: -0.01em; font-variation-settings: "opsz" 48; }
+  .font-clause, .cite { font-family: var(--font-clause); font-size: 0.8125rem; letter-spacing: 0; }
+  .cite { color: var(--tinta); background: var(--tinta-subtle); padding: 0 .35em; border-radius: var(--radius-sm); }
+
+  /* Hallazgos por severidad: resaltado de cláusula (bloque) */
+  .risk-high   { color: var(--risk-high);   background: var(--risk-high-soft);   box-shadow: inset 3px 0 0 var(--risk-high-solid); }
+  .risk-medium { color: var(--risk-medium); background: var(--risk-medium-soft); box-shadow: inset 3px 0 0 var(--risk-medium-solid); }
+  .risk-low    { color: var(--risk-low);    background: var(--risk-low-soft);    box-shadow: inset 3px 0 0 var(--risk-low-solid); }
+  /* El texto del contrato dentro del bloque sigue en --ink; solo etiquetas/badges usan el color de riesgo */
+  .risk-mark-high   { background: var(--risk-high-soft);   box-shadow: inset 3px 0 0 var(--risk-high-solid); }
+  .risk-mark-medium { background: var(--risk-medium-soft); box-shadow: inset 3px 0 0 var(--risk-medium-solid); }
+  .risk-mark-low    { background: var(--risk-low-soft);    box-shadow: inset 3px 0 0 var(--risk-low-solid); }
+
+  /* Badge de severidad: SIEMPRE texto + color (no depender solo del color) */
+  .badge-risk { display: inline-flex; align-items: center; gap: .35em; font: 600 .6875rem/1 var(--font-ui); letter-spacing: .04em; text-transform: uppercase; padding: .3em .55em; border: 1px solid; border-radius: var(--radius-sm); }
+  .badge-risk-high   { color: var(--risk-high);   background: var(--risk-high-soft);   border-color: var(--risk-high-line); }
+  .badge-risk-medium { color: var(--risk-medium); background: var(--risk-medium-soft); border-color: var(--risk-medium-line); }
+  .badge-risk-low    { color: var(--risk-low);    background: var(--risk-low-soft);    border-color: var(--risk-low-line); }
+
+  /* Control de cambios (redline) */
+  .redline-ins { color: var(--redline-ins); background: var(--redline-ins-soft); text-decoration: underline; text-decoration-color: var(--redline-ins-solid); text-decoration-thickness: 1.5px; text-underline-offset: 3px; border-radius: 1px; }
+  .redline-del { color: var(--redline-del); background: var(--redline-del-soft); text-decoration: line-through; text-decoration-color: var(--redline-del-solid); text-decoration-thickness: 1.5px; border-radius: 1px; }
+}
+
 
 @theme inline {
   --color-bg: var(--bg);
-  --color-surface: var(--surface);
-  --color-surface-2: var(--surface-2);
-  --color-ink: var(--ink);
-  --color-muted: var(--muted);
-  --color-line: var(--line);
-  --color-primary: var(--primary);
+  --color-line: var(--border);
   --color-primary-fg: var(--primary-fg);
-  --color-accent: var(--accent);
-  --color-accent-soft: var(--accent-soft);
-  --color-alto: var(--alto);
-  --color-alto-soft: var(--alto-soft);
-  --color-medio: var(--medio);
-  --color-medio-soft: var(--medio-soft);
-  --color-bajo: var(--bajo);
-  --color-bajo-soft: var(--bajo-soft);
-  --font-sans: var(--font-sans);
-  --font-serif: var(--font-serif);
-  --font-mono: var(--font-mono);
+  --color-accent-soft: var(--tinta-subtle);
+  --color-alto: var(--risk-high);
+  --color-alto-soft: var(--risk-high-soft);
+  --color-medio: var(--risk-medium);
+  --color-medio-soft: var(--risk-medium-soft);
+  --color-bajo: var(--risk-low);
+  --color-bajo-soft: var(--risk-low-soft);
 }
 
-* {
-  border-color: var(--line);
-}
-
-html,
-body {
-  min-height: 100%;
-  background: var(--bg);
-  color: var(--ink);
-}
-
-body {
-  font-family: var(--font-sans), "Source Sans 3", sans-serif;
-  overflow-x: hidden;
-}
+html, body { min-height: 100%; }
+body { overflow-x: hidden; }
 
 :focus-visible {
-  outline: 2px solid var(--focus);
+  outline: 2px solid var(--ring);
   outline-offset: 2px;
-}
-
-.font-serif {
-  font-family: var(--font-serif), "Newsreader", serif;
 }
 
 .skip-link {
@@ -96,28 +290,15 @@ body {
   left: 0.75rem;
   top: -3rem;
   z-index: 80;
-  border-radius: 0.5rem;
+  border-radius: var(--radius-md);
   background: var(--primary);
   color: var(--primary-fg);
   padding: 0.5rem 0.75rem;
 }
-
-.skip-link:focus {
-  top: 0.75rem;
-}
+.skip-link:focus { top: 0.75rem; }
 
 @media print {
-  body {
-    background: white;
-    color: black;
-  }
-
-  .no-print {
-    display: none !important;
-  }
-
-  .print-document {
-    box-shadow: none !important;
-    border: 0 !important;
-  }
+  body { background: white; color: black; }
+  .no-print { display: none !important; }
+  .print-document { box-shadow: none !important; border: 0 !important; }
 }

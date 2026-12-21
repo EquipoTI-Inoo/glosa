@@ -29,6 +29,15 @@ export const matters: Matter[] = [
     updatedAt: "2026-12-16",
   },
   {
+    id: "mat-0064",
+    code: "EXP-2026-0064",
+    title: "Desalojo por falta de pago en Av. Arequipa",
+    client: "Inmobiliaria Costa Verde S.A.C.",
+    area: "Litigio civil",
+    status: "activo",
+    updatedAt: "2026-12-19",
+  },
+  {
     id: "mat-0081",
     code: "EXP-2026-0081",
     title: "Contrato de trabajo sujeto a modalidad",

@@ -8,6 +8,7 @@ import {
   missingRequired,
   renderContract,
 } from "@/lib/contracts/render";
+import { RegisterTimeLink } from "@/components/ui/RegisterTimeLink";
 import { cn } from "@/lib/cn";
 
 export function RedactorView() {
@@ -60,11 +61,11 @@ export function RedactorView() {
   return (
     <div className="flex h-full min-w-0 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
       <section className="w-full border-b border-line p-4 lg:min-h-0 lg:w-[42%] lg:overflow-y-auto lg:border-b-0 lg:border-r lg:p-6">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-2">
           Redactor
         </p>
         <h1 className="mt-1 font-serif text-3xl">Contratos repetitivos</h1>
-        <p className="mt-2 text-sm text-muted">{template.legalBasis}</p>
+        <p className="mt-2 text-sm text-ink-2">{template.legalBasis}</p>
 
         <div className="mt-4 grid gap-2">
           {templates.map((item) => (
@@ -74,11 +75,11 @@ export function RedactorView() {
               onClick={() => selectTemplate(item.id)}
               className={cn(
                 "rounded-lg border px-3 py-2 text-left",
-                item.id === template.id ? "border-primary bg-accent-soft" : "border-line bg-surface",
+                item.id === template.id ? "border-primary bg-tinta-subtle" : "border-line bg-surface",
               )}
             >
               <span className="block text-sm font-medium">{item.name}</span>
-              <span className="block text-xs text-muted">{item.summary}</span>
+              <span className="block text-xs text-ink-2">{item.summary}</span>
             </button>
           ))}
         </div>
@@ -109,7 +110,7 @@ export function RedactorView() {
                   .filter((variable) => variable.group === group)
                   .map((variable) => (
                     <label key={variable.id} className="block text-sm">
-                      <span className="mb-1 block text-muted">{variable.label}</span>
+                      <span className="mb-1 block text-ink-2">{variable.label}</span>
                       {variable.type === "textarea" ? (
                         <textarea
                           value={values[variable.id] ?? ""}
@@ -178,7 +179,7 @@ export function RedactorView() {
                     />
                     <span>
                       <span className="block text-sm font-medium">{clause.title}</span>
-                      <span className="block text-xs text-muted">
+                      <span className="block text-xs text-ink-2">
                         {clause.variant} · {clause.note}
                       </span>
                     </span>
@@ -192,7 +193,7 @@ export function RedactorView() {
 
       <section className="flex min-h-[70vh] min-w-0 flex-1 flex-col lg:min-h-0">
         <div className="no-print flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
-          <p className="text-sm text-muted">
+          <p className="text-sm text-ink-2">
             {missing.length ? `Faltan: ${missing.join(", ")}` : "Vista previa en vivo"}
           </p>
           <div className="flex flex-wrap gap-2">
@@ -202,6 +203,11 @@ export function RedactorView() {
             <button type="button" className="rounded-md border border-line px-3 py-1.5 text-sm" onClick={() => window.print()}>
               Imprimir
             </button>
+            <RegisterTimeLink
+              task="Redacción de contrato"
+              narrative={`Redacción de ${template.name} para el asunto activo.`}
+              minutes={45}
+            />
             <button type="button" className="rounded-md bg-primary px-3 py-1.5 text-sm text-primary-fg" onClick={() => void downloadDocx()}>
               Descargar .docx
             </button>

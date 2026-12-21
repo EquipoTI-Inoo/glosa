@@ -1,0 +1,45 @@
+"use client";
+
+import { useEffect, type ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { AppShell } from "@/components/shell/AppShell";
+import { useAuth } from "@/lib/auth/AuthProvider";
+import { canAccess } from "@/lib/auth/session";
+import Link from "next/link";
+
+export function AuthGate({ children }: { children: ReactNode }) {
+  const { ready, session } = useAuth();
+  const router = useRouter();
+  const pathname = usePathname();
+
+  useEffect(() => {
+    if (ready && !session) router.replace("/login");
+  }, [ready, session, router]);
+
+  if (!ready || !session) {
+    return (
+      <div className="grid min-h-dvh place-items-center bg-background text-sm text-ink-2">
+        Abriendo el estudio…
+      </div>
+    );
+  }
+
+  if (!canAccess(session.role, pathname)) {
+    return (
+      <AppShell>
+        <div className="mx-auto max-w-lg px-6 py-16">
+          <h1 className="font-serif text-3xl">Módulo fuera de esta vista</h1>
+          <p className="mt-3 text-sm leading-6 text-ink-2">
+            El perfil {session.roleLabel} no incluye esta pantalla. Cambie de perfil en el inicio de
+            sesión para revisar el resto del estudio.
+          </p>
+          <Link href="/" className="mt-6 inline-block text-sm text-primary-text underline">
+            Volver al inicio
+          </Link>
+        </div>
+      </AppShell>
+    );
+  }
+
+  return <AppShell>{children}</AppShell>;
+}

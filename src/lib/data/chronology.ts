@@ -1,0 +1,86 @@
+import type { Contradiction, Milestone } from "@/lib/modules/types";
+
+export const seedMilestones: Milestone[] = [
+  {
+    id: "hit-1",
+    matterId: "mat-0064",
+    date: "2026-03-12",
+    title: "Acta de entrega del inmueble",
+    source: "Acta de entrega",
+    folio: "f. 14",
+    summary: "El acta consigna que las llaves se entregaron a la arrendataria el 12 de marzo de 2026.",
+  },
+  {
+    id: "hit-2",
+    matterId: "mat-0064",
+    date: "2026-03-20",
+    title: "Carta notarial de requerimiento",
+    source: "Carta notarial N.° 188-2026",
+    folio: "f. 22",
+    summary: "La arrendadora afirma que las llaves nunca fueron entregadas y requiere la desocupación.",
+  },
+  {
+    id: "hit-3",
+    matterId: "mat-0064",
+    date: "2026-04-08",
+    title: "Factura de rentas adeudadas",
+    source: "Factura E001-442",
+    folio: "f. 31",
+    summary: "La factura liquida rentas por S/ 36,500.",
+  },
+  {
+    id: "hit-4",
+    matterId: "mat-0064",
+    date: "2026-11-04",
+    title: "Demanda de desalojo",
+    source: "Demanda",
+    folio: "f. 1",
+    summary: "La demanda reclama S/ 42,000 y afirma que no hubo entrega de llaves.",
+  },
+  {
+    id: "hit-5",
+    matterId: "mat-0064",
+    date: "2026-12-02",
+    title: "Contestación de demanda",
+    source: "Contestación",
+    folio: "f. 48",
+    summary: "La demandada sostiene que recibió las llaves y pagó S/ 6,000 en abril.",
+  },
+  {
+    id: "hit-6",
+    matterId: "mat-0064",
+    date: "2026-12-12",
+    title: "Resolución que observa la demanda",
+    source: "Resolución N.° 2",
+    folio: "f. 61",
+    summary: "El juzgado concede tres días para subsanar el petitorio y acompañar la liquidación.",
+  },
+  {
+    id: "hit-7",
+    matterId: "mat-0142",
+    date: "2026-12-18",
+    title: "Reunión de negociación",
+    source: "Nota interna",
+    folio: "—",
+    summary: "El cliente rechazó la renta en dólares y pidió revisar la penalidad.",
+  },
+];
+
+export const seedContradictions: Contradiction[] = [
+  {
+    id: "con-1",
+    matterId: "mat-0064",
+    title: "Fecha y hecho de la entrega",
+    left: "Acta de entrega, f. 14: las llaves se entregaron el 12 de marzo de 2026.",
+    right: "Carta notarial, f. 22, y demanda, f. 1: las llaves nunca fueron entregadas.",
+    detail: "La fecha de entrega condiciona el inicio de la renta y la causal de desalojo.",
+  },
+  {
+    id: "con-2",
+    matterId: "mat-0064",
+    title: "Monto reclamado",
+    left: "Demanda, f. 1: se reclaman S/ 42,000.",
+    right: "Factura E001-442, f. 31: la liquidación es de S/ 36,500.",
+    detail: "La diferencia de S/ 5,500 debe explicarse antes de subsanar el petitorio.",
+  },
+];

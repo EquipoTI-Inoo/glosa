@@ -5,6 +5,9 @@ import { citationsFromIds } from "@/lib/citations";
 import { sampleContracts } from "@/lib/data/sample-contracts";
 import { applyFinding, reviewContract, severityLabel } from "@/lib/review/engine";
 import { cn } from "@/lib/cn";
+import { RegisterTimeLink } from "@/components/ui/RegisterTimeLink";
+import { playbookConflicts } from "@/lib/modules/playbook";
+import { useOps } from "@/lib/store/ops";
 import { useWorkspace } from "@/lib/store/workspace";
 import type { Finding } from "@/lib/types";
 
@@ -19,10 +22,12 @@ function Diff({ original, proposed }: { original: string; proposed: string }) {
 
 export function RevisorView() {
   const { setSource } = useWorkspace();
+  const { rules } = useOps();
   const [text, setText] = useState(sampleContracts[0].text);
   const [findings, setFindings] = useState<Finding[]>(() => reviewContract(sampleContracts[0].text));
   const [activeId, setActiveId] = useState<string | null>(findings[0]?.id ?? null);
   const [error, setError] = useState<string | null>(null);
+  const conflicts = playbookConflicts(text, rules);
 
   const active = findings.find((item) => item.id === activeId) ?? null;
   const openCount = findings.filter((item) => item.status === "abierto").length;
@@ -126,11 +131,21 @@ export function RevisorView() {
         <button type="button" className="rounded-md border border-line px-3 py-1.5 text-xs" onClick={() => void downloadDocx()}>
           Exportar .docx
         </button>
+        <RegisterTimeLink
+          task="Revisión de contrato"
+          narrative="Revisión y redline del contrato del asunto activo, con contraste frente al playbook del estudio."
+          minutes={60}
+        />
       </div>
+      {conflicts.length > 0 && (
+        <div className="border-b border-border bg-risk-medium-soft px-4 py-2 text-xs text-risk-medium">
+          Playbook: {conflicts.map((item) => item.title).join(" · ")}
+        </div>
+      )}
       {error && <p className="px-4 py-2 text-sm text-alto">{error}</p>}
       <div className="grid min-h-0 flex-1 overflow-y-auto lg:grid-cols-2 lg:overflow-hidden">
         <section className="flex min-h-[46vh] flex-col border-b border-line lg:min-h-0 lg:border-b-0 lg:border-r">
-          <div className="border-b border-line px-4 py-2 text-xs text-muted">
+          <div className="border-b border-line px-4 py-2 text-xs text-ink-2">
             Documento · {openCount} hallazgos abiertos
             {active ? ` · pasaje: ${active.location}` : ""}
           </div>
@@ -165,7 +180,7 @@ export function RevisorView() {
                       {severityLabel(finding.severity)}
                     </span>
                     <span className="ml-2 text-sm font-medium">{finding.title}</span>
-                    <span className="mt-1 block text-xs text-muted">{finding.location}</span>
+                    <span className="mt-1 block text-xs text-ink-2">{finding.location}</span>
                     <span className="mt-2 block text-sm leading-6">{finding.explanation}</span>
                   </button>
                   <div className="mt-2 flex flex-wrap gap-2">
@@ -173,7 +188,7 @@ export function RevisorView() {
                       <button
                         key={citation.id}
                         type="button"
-                        className="rounded bg-accent-soft px-1.5 py-0.5 text-[11px] text-accent"
+                        className="rounded bg-tinta-subtle px-1.5 py-0.5 text-[11px] text-tinta"
                         onClick={() => setSource(citation)}
                       >
                         [{index + 1}] {citation.locator}
@@ -202,7 +217,7 @@ export function RevisorView() {
                     </>
                   )}
                   {finding.status !== "abierto" && (
-                    <p className="mt-2 text-xs text-muted">
+                    <p className="mt-2 text-xs text-ink-2">
                       {finding.status === "aplicado" ? "Corrección aplicada." : "Hallazgo descartado."}
                     </p>
                   )}

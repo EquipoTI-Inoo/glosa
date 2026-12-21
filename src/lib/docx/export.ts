@@ -19,9 +19,9 @@ export async function textToDocx(title: string, body: string) {
   });
 
   const doc = new Document({
-    creator: "Lexia",
+    creator: "Glosa",
     title,
-    description: "Documento generado por Lexia. Requiere revisión de un abogado.",
+    description: "Documento generado por Glosa. Requiere revisión de un abogado.",
     sections: [
       {
         properties: {},

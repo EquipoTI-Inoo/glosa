@@ -25,7 +25,7 @@ export function SourcePanel() {
     >
       <div className="flex items-start justify-between gap-3 border-b border-line px-4 py-3">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-2">
             Fuente verificable
           </p>
           <h2 className="mt-1 font-serif text-xl leading-snug">{source.title}</h2>
@@ -40,7 +40,7 @@ export function SourcePanel() {
         </button>
       </div>
       <div className="space-y-4 overflow-y-auto px-4 py-4 text-sm">
-        <p className="text-muted">{source.locator}</p>
+        <p className="text-ink-2">{source.locator}</p>
         <blockquote className="border-l-2 border-accent pl-3 font-serif text-base leading-relaxed">
           {source.excerpt}
         </blockquote>
@@ -49,12 +49,12 @@ export function SourcePanel() {
             href={source.url}
             target="_blank"
             rel="noreferrer"
-            className="inline-block text-accent underline"
+            className="inline-block text-tinta underline"
           >
             Abrir fuente oficial
           </a>
         )}
-        <p className="text-xs text-muted">{brand.demoNotice}</p>
+        <p className="text-xs text-ink-2">{brand.demoNotice}</p>
       </div>
     </aside>
   );

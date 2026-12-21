@@ -38,16 +38,16 @@ export function JurisprudenciaView() {
     setPendingPrompt(
       `Usa esta ficha en el análisis: ${record.caseNumber}. ${record.title}. ${record.sumilla}`,
     );
-    router.push("/");
+    router.push("/chat");
   }
 
   return (
     <div className="h-full overflow-y-auto px-4 py-5 lg:px-8">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">
+      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-2">
         Investigación
       </p>
       <h1 className="mt-1 font-serif text-3xl">Jurisprudencia y doctrina</h1>
-      <p className="mt-2 max-w-2xl text-sm text-muted">{brand.demoNotice}</p>
+      <p className="mt-2 max-w-2xl text-sm text-ink-2">{brand.demoNotice}</p>
 
       <form
         className="mt-5 grid gap-2 md:grid-cols-4"
@@ -97,19 +97,19 @@ export function JurisprudenciaView() {
             <option key={item}>{item}</option>
           ))}
         </select>
-        <p className="self-center text-sm text-muted">{results.length} fichas</p>
+        <p className="self-center text-sm text-ink-2">{results.length} fichas</p>
       </form>
 
       <ul className="mt-5 grid gap-3">
         {results.map((record) => (
           <li key={record.id}>
             <article className="rounded-xl border border-line bg-surface p-4">
-              <p className="text-xs text-muted">
+              <p className="text-xs text-ink-2">
                 {record.entity} · {record.caseNumber} · {record.date} · {record.materia}
               </p>
               <h2 className="mt-1 font-serif text-xl">{record.title}</h2>
               <p className="mt-2 text-sm leading-6">{record.sumilla}</p>
-              <p className="mt-2 text-sm leading-6 text-muted">
+              <p className="mt-2 text-sm leading-6 text-ink-2">
                 <span className="font-medium text-ink">Ratio decidendi. </span>
                 {record.ratio}
               </p>
