@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Paperclip, Send } from "lucide-react";
 import { SaveToCase } from "@/components/cases/SaveToCase";
+import { SourceSelector } from "@/components/sources/SourceSelector";
+import { selectedSourceNames, useSourceSelection } from "@/lib/sources/selection";
 import { WordEditor } from "@/components/editor/WordEditor";
 import { brand } from "@/lib/brand";
 import { cn } from "@/lib/cn";
@@ -93,6 +95,7 @@ export function ChatView() {
   } = useWorkspace();
   const [draft, setDraft] = useState("");
   const [editingDraft, setEditingDraft] = useState<{ id: string; text: string } | null>(null);
+  const sourceSelection = useSourceSelection();
   const [attachments, setAttachments] = useState<AttachmentMeta[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -150,7 +153,13 @@ export function ChatView() {
         const planResponse = await fetch("/api/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ message, attachments, matterId: activeMatter.id, mode: "plan" }),
+          body: JSON.stringify({
+            message,
+            attachments,
+            matterId: activeMatter.id,
+            sourceNames: selectedSourceNames(sourceSelection),
+            mode: "plan",
+          }),
         });
         const planData = await planResponse.json();
         if (planData.needsApproval) {
@@ -181,6 +190,7 @@ export function ChatView() {
           message,
           attachments,
           matterId: activeMatter.id,
+          sourceNames: selectedSourceNames(sourceSelection),
           approved: true,
           mode: "execute",
         }),
@@ -334,6 +344,9 @@ export function ChatView() {
         }}
       >
         <div className="mx-auto max-w-3xl">
+          <div className="mb-2">
+            <SourceSelector compact />
+          </div>
           <div className="mb-2 flex flex-wrap gap-1.5">
             {QUICK_ACTIONS.map((action) => (
               <button

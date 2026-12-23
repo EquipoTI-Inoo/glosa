@@ -3,7 +3,7 @@ import { citationsFromIds } from "@/lib/citations";
 import { getSampleContract } from "@/lib/data/sample-contracts";
 import { templates } from "@/lib/data/templates";
 import { reviewContract } from "@/lib/review/engine";
-import { searchJurisprudence } from "@/lib/search/jurisprudence";
+import { getLegalSourceAdapter } from "@/lib/sources/adapter";
 import type { AgentStep, AttachmentMeta } from "@/lib/types";
 import type { AgentPlan, AgentRequest, AgentResult } from "@/lib/llm/types";
 
@@ -146,8 +146,10 @@ export function runMockAgent(request: AgentRequest): AgentResult {
       .split(/\s+/)
       .filter((token) => token && !stop.has(token))
       .join(" ");
-    const results = searchJurisprudence({ query }).slice(0, 4);
-    const fallback = results.length ? results : searchJurisprudence({}).slice(0, 4);
+    const adapter = getLegalSourceAdapter();
+    const sourceNames = request.sourceNames ?? null;
+    const results = adapter.search({ query, sourceNames }).slice(0, 4);
+    const fallback = results.length ? results : adapter.search({ sourceNames }).slice(0, 4);
     const citations = citationsFromIds(fallback.map((item) => item.id));
     return {
       provider: "mock",
@@ -158,7 +160,7 @@ export function runMockAgent(request: AgentRequest): AgentResult {
         "",
         ...fallback.map(
           (item, index) =>
-            `[${index + 1}] **${item.title}** (${item.entity}, ${item.caseNumber}). ${item.sumilla}`,
+            `[${index + 1}] **${item.title}** (Demo · ${item.sourceName}, ${item.caseNumber}). ${item.sumilla}`,
         ),
         "",
         brand.demoNotice,
@@ -220,9 +222,11 @@ export function runMockAgent(request: AgentRequest): AgentResult {
     };
   }
 
-  const results = searchJurisprudence({ query: request.message }).slice(0, 3);
+  const adapter = getLegalSourceAdapter();
+  const sourceNames = request.sourceNames ?? null;
+  const results = adapter.search({ query: request.message, sourceNames }).slice(0, 3);
   const citations = citationsFromIds(
-    (results.length ? results : searchJurisprudence({ materia: "Obligaciones" })).map(
+    (results.length ? results : adapter.search({ materia: "Obligaciones", sourceNames })).map(
       (item) => item.id,
     ),
   );

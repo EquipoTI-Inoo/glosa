@@ -11,7 +11,7 @@ export const brand = {
   confidentiality:
     "La información del estudio está sujeta a secreto profesional y a la Ley 29733 de Protección de Datos Personales. Glosa no usa los documentos del cliente para entrenar modelos.",
   demoNotice:
-    "Corpus de demostración del MVP. Las fichas ilustran el flujo de trabajo y no sustituyen la consulta en el Poder Judicial, el Tribunal Constitucional, Indecopi, el Tribunal Fiscal o el SPIJ.",
+    "Corpus de demostración. Las fichas ilustran el flujo y no provienen en vivo de las entidades del directorio. No sustituyen la consulta en la fuente oficial.",
   loginQuote:
     "El resumen que encabeza toda resolución y el escrito en Perú. Glosa anota al margen, cita la fuente y deja la decisión en manos del abogado.",
 } as const;

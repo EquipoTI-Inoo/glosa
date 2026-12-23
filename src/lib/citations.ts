@@ -1,4 +1,5 @@
 import { jurisprudence } from "@/lib/data/jurisprudence";
+import { demoSourceName } from "@/lib/sources/adapter";
 import type { Citation } from "@/lib/types";
 
 export function citationFromSource(sourceId: string, index?: number): Citation | null {
@@ -9,7 +10,7 @@ export function citationFromSource(sourceId: string, index?: number): Citation |
     sourceId: record.id,
     label: index ? String(index) : record.caseNumber,
     title: record.title,
-    locator: `${record.entity} · ${record.caseNumber} · ${record.date}`,
+    locator: `Demo · ${demoSourceName(record)} · ${record.caseNumber} · ${record.date}`,
     excerpt: record.excerpt,
     url: record.url,
     kind: record.entity === "Doctrina" ? "doctrina" : "jurisprudencia",

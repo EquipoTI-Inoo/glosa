@@ -11,6 +11,7 @@ export type AgentRequest = {
   history?: ChatTurn[];
   attachments?: AttachmentMeta[];
   approved?: boolean;
+  sourceNames?: string[] | null;
 };
 
 export type AgentPlan = {

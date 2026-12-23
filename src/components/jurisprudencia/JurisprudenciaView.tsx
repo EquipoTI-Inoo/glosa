@@ -4,24 +4,33 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { brand } from "@/lib/brand";
 import { citationFromSource } from "@/lib/citations";
-import { entities, materias } from "@/lib/data/jurisprudence";
-import { searchJurisprudence, yearsAvailable } from "@/lib/search/jurisprudence";
+import { materias } from "@/lib/data/jurisprudence";
+import { yearsAvailable } from "@/lib/search/jurisprudence";
+import { getLegalSourceAdapter } from "@/lib/sources/adapter";
+import { selectedSourceNames, useSourceSelection } from "@/lib/sources/selection";
 import { SaveToCase } from "@/components/cases/SaveToCase";
+import { SourceSelector } from "@/components/sources/SourceSelector";
 import { useWorkspace } from "@/lib/store/workspace";
-import type { EntityKind, JurisprudenceRecord } from "@/lib/types";
+import type { JurisprudenceRecord } from "@/lib/types";
 
 export function JurisprudenciaView() {
   const router = useRouter();
   const { setSource, setPendingPrompt } = useWorkspace();
+  const selection = useSourceSelection();
   const [query, setQuery] = useState("");
-  const [entity, setEntity] = useState<EntityKind | "Todas">("Todas");
   const [materia, setMateria] = useState("Todas");
   const [year, setYear] = useState<number | "Todos">("Todos");
   const [copied, setCopied] = useState<string | null>(null);
 
   const results = useMemo(
-    () => searchJurisprudence({ query, entity, materia, year }),
-    [query, entity, materia, year],
+    () =>
+      getLegalSourceAdapter().search({
+        query,
+        materia,
+        year,
+        sourceNames: selectedSourceNames(selection),
+      }),
+    [query, materia, year, selection],
   );
 
   function openSource(record: JurisprudenceRecord) {
@@ -29,8 +38,8 @@ export function JurisprudenciaView() {
     if (citation) setSource(citation);
   }
 
-  async function copyCite(record: JurisprudenceRecord) {
-    const line = `${record.title}. ${record.entity}, ${record.caseNumber} (${record.date}). ${record.excerpt}`;
+  async function copyCite(record: JurisprudenceRecord & { sourceName?: string }) {
+    const line = `${record.title}. Demo. ${record.sourceName ?? record.entity}, ${record.caseNumber} (${record.date}). ${record.excerpt}`;
     await navigator.clipboard.writeText(line);
     setCopied(record.id);
   }
@@ -47,14 +56,21 @@ export function JurisprudenciaView() {
       <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-2">
         Investigación
       </p>
-      <h1 className="mt-1 font-serif text-3xl">Jurisprudencia y doctrina</h1>
+      <div className="mt-1 flex flex-wrap items-center gap-2">
+        <h1 className="font-serif text-3xl">Jurisprudencia y doctrina</h1>
+        <span className="rounded-full bg-risk-medium-soft px-2 py-0.5 text-xs text-risk-medium">Demo</span>
+      </div>
       <p className="mt-2 max-w-2xl text-sm text-ink-2">{brand.demoNotice}</p>
 
+      <div className="mt-4">
+        <SourceSelector compact />
+      </div>
+
       <form
-        className="mt-5 grid gap-2 md:grid-cols-4"
+        className="mt-5 grid gap-2 md:grid-cols-3"
         onSubmit={(event) => event.preventDefault()}
       >
-        <label className="md:col-span-4 text-sm">
+        <label className="md:col-span-3 text-sm">
           <span className="sr-only">Buscar</span>
           <input
             value={query}
@@ -63,17 +79,6 @@ export function JurisprudenciaView() {
             className="w-full rounded-md border border-line bg-surface px-3 py-2"
           />
         </label>
-        <select
-          value={entity}
-          onChange={(event) => setEntity(event.target.value as EntityKind | "Todas")}
-          className="rounded-md border border-line bg-surface px-3 py-2 text-sm"
-          aria-label="Entidad"
-        >
-          <option>Todas</option>
-          {entities.map((item) => (
-            <option key={item}>{item}</option>
-          ))}
-        </select>
         <select
           value={materia}
           onChange={(event) => setMateria(event.target.value)}
@@ -98,15 +103,24 @@ export function JurisprudenciaView() {
             <option key={item}>{item}</option>
           ))}
         </select>
-        <p className="self-center text-sm text-ink-2">{results.length} fichas</p>
+        <p className="self-center text-sm text-ink-2">{results.length} fichas de demostración</p>
       </form>
+
+      {results.length === 0 ? (
+        <p className="mt-5 text-sm text-ink-2">
+          No hay fichas de demostración para las fuentes elegidas. El índice en vivo de esas entidades todavía no está conectado.
+        </p>
+      ) : null}
 
       <ul className="mt-5 grid gap-3">
         {results.map((record) => (
           <li key={record.id}>
             <article className="rounded-xl border border-line bg-surface p-4">
               <p className="text-xs text-ink-2">
-                {record.entity} · {record.caseNumber} · {record.date} · {record.materia}
+                <span className="mr-2 rounded-full bg-risk-medium-soft px-1.5 py-0.5 text-[10px] font-semibold text-risk-medium">
+                  Demo
+                </span>
+                {record.sourceName} · {record.caseNumber} · {record.date} · {record.materia}
               </p>
               <h2 className="mt-1 font-serif text-xl">{record.title}</h2>
               <p className="mt-2 text-sm leading-6">{record.sumilla}</p>
@@ -142,7 +156,7 @@ export function JurisprudenciaView() {
                 <SaveToCase
                   kind={record.entity === "Doctrina" ? "literatura" : "jurisprudencia"}
                   title={record.title}
-                  body={`${record.caseNumber}. ${record.sumilla}`}
+                  body={`${record.sourceName}. ${record.caseNumber}. ${record.sumilla}`}
                   href="/jurisprudencia"
                 />
               </div>

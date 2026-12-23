@@ -1,5 +1,6 @@
 import {
   BookOpen,
+  Library,
   CalendarClock,
   FilePenLine,
   FolderOpen,
@@ -36,6 +37,7 @@ export const navGroups = [
     items: [
       { href: "/cronologia", label: "Cronología", icon: Gavel },
       { href: "/jurisprudencia", label: "Jurisprudencia", icon: BookOpen },
+      { href: "/fuentes", label: "Fuentes", icon: Library },
     ],
   },
 ] as const;

@@ -1,10 +1,12 @@
 import { citationsFromIds } from "@/lib/citations";
-import { searchJurisprudence } from "@/lib/search/jurisprudence";
+import { getLegalSourceAdapter } from "@/lib/sources/adapter";
 import type { AgentRequest, AgentResult } from "@/lib/llm/types";
 import { planAgent, runMockAgent } from "@/lib/llm/mock-agent";
 
 function retrievedContext(request: AgentRequest) {
-  const hits = searchJurisprudence({ query: request.message }).slice(0, 5);
+  const hits = getLegalSourceAdapter()
+    .search({ query: request.message, sourceNames: request.sourceNames ?? null })
+    .slice(0, 5);
   const attachments = (request.attachments ?? [])
     .map((file) => `### ${file.name}\n${file.text.slice(0, 6000)}`)
     .join("\n\n");
