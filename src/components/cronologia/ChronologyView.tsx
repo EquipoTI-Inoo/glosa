@@ -85,7 +85,7 @@ export function ChronologyView() {
       <aside className="border-t border-border bg-card p-4 lg:overflow-y-auto lg:border-l lg:border-t-0">
         <h2 className="text-sm font-medium">Contradicciones fácticas</h2>
         {issues.length === 0 ? (
-          <p className="mt-3 text-sm text-ink-2">No hay contradicciones registradas para este asunto.</p>
+          <p className="mt-3 text-sm text-ink-2">No hay contradicciones registradas para este caso.</p>
         ) : (
           <ul className="mt-3 space-y-3">
             {issues.map((item) => (

@@ -7,15 +7,39 @@ export type EntityKind =
   | "Tribunal Fiscal"
   | "Doctrina";
 
-export type MatterStatus = "activo" | "en revisión" | "cerrado";
+export type MatterStatus = "activo" | "en espera" | "cerrado";
 
 export type Matter = {
   id: string;
   code: string;
   title: string;
   client: string;
+  counterparty: string;
   area: string;
+  forum: string;
   status: MatterStatus;
+  lawyer: string;
+  description: string;
+  notes: string;
+  updatedAt: string;
+};
+
+export type CaseItemKind =
+  | "escrito"
+  | "jurisprudencia"
+  | "literatura"
+  | "conversacion"
+  | "minuta"
+  | "cronologia"
+  | "plazo";
+
+export type CaseItem = {
+  id: string;
+  caseId: string;
+  kind: CaseItemKind;
+  title: string;
+  body: string;
+  href: string;
   updatedAt: string;
 };
 

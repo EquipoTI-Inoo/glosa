@@ -10,7 +10,7 @@ const actions = [
   { id: "review", label: "Acción: revisar contrato", prompt: "Revisa este contrato y señala incongruencias." },
   { id: "clause", label: "Acción: redactar cláusula", prompt: "Redacta una cláusula de protección de datos conforme a la Ley 29733." },
   { id: "search", label: "Acción: buscar jurisprudencia", prompt: "Busca jurisprudencia sobre cláusula penal excesiva." },
-  { id: "summary", label: "Acción: resumir expediente", prompt: "Resume el expediente del asunto activo." },
+  { id: "summary", label: "Acción: resumir expediente", prompt: "Resume el expediente del caso activo." },
 ];
 
 export function CommandPalette() {
@@ -79,18 +79,23 @@ export function CommandPalette() {
   }
 
   return (
-    <div className="no-print fixed inset-0 z-50 grid place-items-start bg-ink/40 px-4 pt-[12vh]">
+    <div
+      className="no-print fixed inset-0 z-50 grid place-items-start bg-ink/40 px-4 pt-[12vh]"
+      onClick={() => setCommandOpen(false)}
+    >
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Paleta de comandos"
         className="mx-auto w-full max-w-xl overflow-hidden rounded-xl border border-border bg-card shadow-pop"
+        onClick={(event) => event.stopPropagation()}
       >
         <input
           autoFocus
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={(event) => {
+            if (event.key === "Escape") setCommandOpen(false);
             if (event.key === "ArrowDown") {
               event.preventDefault();
               setIndex((current) => Math.min(current + 1, items.length - 1));
@@ -101,7 +106,7 @@ export function CommandPalette() {
             }
             if (event.key === "Enter" && items[index]) run(items[index]);
           }}
-          placeholder="Buscar asunto, módulo o acción…"
+          placeholder="Buscar caso, módulo o acción…"
           className="w-full border-b border-border bg-transparent px-4 py-3 text-sm"
         />
         <ul className="max-h-80 overflow-y-auto p-2">

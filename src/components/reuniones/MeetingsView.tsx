@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { SaveToCase } from "@/components/cases/SaveToCase";
+import { WordEditor } from "@/components/editor/WordEditor";
 import { meetingExamples } from "@/lib/data/meetings";
 import { analyzeMeeting } from "@/lib/modules/meetings";
 import type { MeetingAnalysis } from "@/lib/modules/types";
@@ -85,7 +87,12 @@ export function MeetingsView() {
           <div className="space-y-5">
             <div>
               <h2 className="text-sm font-medium">Minuta estructurada</h2>
-              <pre className="doc-prose mt-2 whitespace-pre-wrap text-[15px]">{analysis.minute}</pre>
+              <div className="mt-2 h-[420px] overflow-hidden rounded-md border border-border">
+                <WordEditor docId="reunion-minuta" title="Minuta de reunión" initialText={analysis.minute} />
+              </div>
+              <div className="mt-2">
+                <SaveToCase kind="minuta" title="Minuta de reunión" body={analysis.minute} href="/reuniones" />
+              </div>
             </div>
             <div>
               <h2 className="text-sm font-medium">Acuerdos y compromisos</h2>
@@ -131,29 +138,15 @@ export function MeetingsView() {
                   {copied ? "Copiado" : "Copiar"}
                 </button>
               </div>
-              <pre className="mt-2 whitespace-pre-wrap rounded-md border border-border bg-card p-3 text-sm leading-6">
-                {analysis.email}
-              </pre>
+              <div className="mt-2 h-[380px] overflow-hidden rounded-md border border-border">
+                <WordEditor docId="reunion-correo" title="Correo de seguimiento" initialText={analysis.email} />
+              </div>
             </div>
             <div className="flex flex-wrap gap-2">
               <button type="button" className="rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground" onClick={sendToRadar}>
                 Enviar tareas al radar
               </button>
-              <button
-                type="button"
-                className="rounded-md border border-border px-3 py-2 text-sm"
-                onClick={() => {
-                  const params = new URLSearchParams({
-                    matter: activeMatter.id,
-                    task: "Análisis de reunión",
-                    glosa: `Minuta y seguimiento de la reunión del asunto ${activeMatter.code}.`,
-                    minutes: "45",
-                  });
-                  router.push(`/horas?${params.toString()}`);
-                }}
-              >
-                Registrar horas
-              </button>
+              <SaveToCase kind="escrito" title="Correo de seguimiento" body={analysis.email} href="/reuniones" />
             </div>
           </div>
         )}

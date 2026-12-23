@@ -105,7 +105,7 @@ export function Sidebar() {
           })}
 
           <div className={cn("mt-2 border-t border-border pt-3", collapsed && "lg:hidden")}>
-            <p className="px-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-3">Asuntos</p>
+            <p className="px-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-3">Casos</p>
             <ul className="mt-2 space-y-1">
               {matters.map((matter) => (
                 <li key={matter.id}>

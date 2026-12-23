@@ -8,7 +8,8 @@ import {
   missingRequired,
   renderContract,
 } from "@/lib/contracts/render";
-import { RegisterTimeLink } from "@/components/ui/RegisterTimeLink";
+import { SaveToCase } from "@/components/cases/SaveToCase";
+import { WordEditor } from "@/components/editor/WordEditor";
 import { cn } from "@/lib/cn";
 
 export function RedactorView() {
@@ -17,11 +18,13 @@ export function RedactorView() {
   const [values, setValues] = useState(() => defaultValues(template));
   const [clauses, setClauses] = useState(() => defaultClauses(template));
   const [step, setStep] = useState(0);
+  const [editorKey, setEditorKey] = useState(0);
 
   const preview = useMemo(
     () => renderContract(template, values, clauses),
     [template, values, clauses],
   );
+  const [draft, setDraft] = useState(preview);
   const missing = missingRequired(template, values);
   const groups = [...new Set(template.variables.map((variable) => variable.group))];
 
@@ -31,25 +34,12 @@ export function RedactorView() {
     setValues(defaultValues(next));
     setClauses(defaultClauses(next));
     setStep(0);
-  }
-
-  async function downloadDocx() {
-    const response = await fetch("/api/export-docx", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title: template.name, text: preview }),
-    });
-    const blob = await response.blob();
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `${template.id}.docx`;
-    link.click();
-    URL.revokeObjectURL(url);
+    setDraft(renderContract(next, defaultValues(next), defaultClauses(next)));
+    setEditorKey((value) => value + 1);
   }
 
   function downloadMarkdown() {
-    const blob = new Blob([preview], { type: "text/markdown;charset=utf-8" });
+    const blob = new Blob([draft], { type: "text/markdown;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
@@ -194,28 +184,35 @@ export function RedactorView() {
       <section className="flex min-h-[70vh] min-w-0 flex-1 flex-col lg:min-h-0">
         <div className="no-print flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
           <p className="text-sm text-ink-2">
-            {missing.length ? `Faltan: ${missing.join(", ")}` : "Vista previa en vivo"}
+            {missing.length ? `Faltan: ${missing.join(", ")}` : "Documento editable"}
           </p>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              className="rounded-md border border-line px-3 py-1.5 text-sm"
+              onClick={() => {
+                localStorage.removeItem(`glosa.doc.redactor-${template.id}`);
+                setDraft(preview);
+                setEditorKey((value) => value + 1);
+              }}
+            >
+              Regenerar desde la plantilla
+            </button>
             <button type="button" className="rounded-md border border-line px-3 py-1.5 text-sm" onClick={downloadMarkdown}>
               Descargar .md
             </button>
-            <button type="button" className="rounded-md border border-line px-3 py-1.5 text-sm" onClick={() => window.print()}>
-              Imprimir
-            </button>
-            <RegisterTimeLink
-              task="Redacción de contrato"
-              narrative={`Redacción de ${template.name} para el asunto activo.`}
-              minutes={45}
-            />
-            <button type="button" className="rounded-md bg-primary px-3 py-1.5 text-sm text-primary-fg" onClick={() => void downloadDocx()}>
-              Descargar .docx
-            </button>
+            <SaveToCase kind="escrito" title={template.name} body={draft} href="/redactor" />
           </div>
         </div>
-        <article className="print-document min-h-0 flex-1 overflow-y-auto bg-surface px-5 py-6 font-serif text-[15px] leading-7 whitespace-pre-wrap lg:px-10">
-          {preview}
-        </article>
+        <div className="min-h-0 flex-1">
+          <WordEditor
+            key={`${template.id}-${editorKey}`}
+            docId={`redactor-${template.id}`}
+            title={template.name}
+            initialText={draft}
+            onChange={({ text }) => setDraft(text)}
+          />
+        </div>
       </section>
     </div>
   );

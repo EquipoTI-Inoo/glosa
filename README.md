@@ -14,17 +14,17 @@ Abra `/login`. Puede entrar con cualquier contraseña, con Microsoft 365 o Googl
 
 ## Módulos
 
-- **Inicio:** resumen de plazos, horas y contradicciones.
+- **Inicio:** resumen de casos, plazos y contradicciones.
+- **Casos:** carpetas con perfil y el trabajo guardado de cada expediente.
 - **Chat y agente:** plan visible, aprobación de tareas largas, adjuntos y citas.
 - **Notas y reuniones:** minuta, acuerdos, riesgos, preguntas y correo de seguimiento.
 - **Radar de plazos:** vencimientos procesales y contractuales, con cuenta regresiva.
-- **Horas facturables:** registro por expediente, abogado y glosa.
-- **Redactor:** plantillas peruanas y exportación `.docx`.
-- **Revisor:** hallazgos, redline y contraste con el playbook.
-- **Due diligence:** matriz comparativa de contratos.
-- **Playbook:** posiciones estándar, de repliegue y líneas rojas.
+- **Redactor:** plantillas peruanas y editor de documento.
+- **Revisor:** hallazgos y redline.
 - **Cronología:** línea de tiempo y contradicciones fácticas.
 - **Jurisprudencia:** búsqueda sobre el corpus de demostración.
+
+Due diligence, playbook y horas facturables quedan en el código, desactivados en `src/lib/features.ts`.
 
 ## Cómo correrlo
 

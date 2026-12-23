@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { AppShell } from "@/components/shell/AppShell";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { canAccess } from "@/lib/auth/session";
+import { isHiddenModule } from "@/lib/features";
 import Link from "next/link";
 
 export function AuthGate({ children }: { children: ReactNode }) {
@@ -14,7 +15,16 @@ export function AuthGate({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (ready && !session) router.replace("/login");
-  }, [ready, session, router]);
+    if (ready && session && isHiddenModule(pathname)) router.replace("/");
+  }, [ready, session, router, pathname]);
+
+  if (ready && session && isHiddenModule(pathname)) {
+    return (
+      <div className="grid min-h-dvh place-items-center bg-background text-sm text-ink-2">
+        Volviendo al inicio…
+      </div>
+    );
+  }
 
   if (!ready || !session) {
     return (

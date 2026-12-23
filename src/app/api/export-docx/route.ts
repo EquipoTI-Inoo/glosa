@@ -1,16 +1,23 @@
-import { textToDocx } from "@/lib/docx/export";
+import { jsonToDocx, textToDocx } from "@/lib/docx/export";
 
 export async function POST(request: Request) {
-  const body = (await request.json()) as { title?: string; text?: string };
-  if (!body.text?.trim()) {
+  const body = (await request.json()) as {
+    title?: string;
+    text?: string;
+    json?: { type: string; content?: unknown[] };
+  };
+  if (!body.text?.trim() && !body.json) {
     return Response.json({ error: "No hay texto para exportar." }, { status: 400 });
   }
-  const buffer = await textToDocx(body.title || "Documento Glosa", body.text);
+  const title = body.title || "Documento Glosa";
+  const buffer = body.json
+    ? await jsonToDocx(title, body.json as Parameters<typeof jsonToDocx>[1], body.text ?? "")
+    : await textToDocx(title, body.text ?? "");
   return new Response(new Uint8Array(buffer), {
     headers: {
       "Content-Type":
         "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-      "Content-Disposition": `attachment; filename="${(body.title || "glosa").replace(/[^\w.-]+/g, "_")}.docx"`,
+      "Content-Disposition": `attachment; filename="${title.replace(/[^\w.-]+/g, "_")}.docx"`,
     },
   });
 }

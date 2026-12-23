@@ -8,10 +8,12 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
-import { matters } from "@/lib/data/matters";
+import { seedCaseItems } from "@/lib/data/case-items";
+import { matters as seedCases } from "@/lib/data/matters";
 import { seedConversations } from "@/lib/data/seed-conversations";
 import type {
   AttachmentMeta,
+  CaseItem,
   ChatMessage,
   Citation,
   Conversation,
@@ -24,6 +26,8 @@ type Theme = "light" | "dark";
 
 type Persisted = {
   conversations: Conversation[];
+  cases: Matter[];
+  caseItems: CaseItem[];
   activeMatterId: string;
   activeConversationId: string;
   theme: Theme;
@@ -41,7 +45,9 @@ type Snapshot = Persisted & Ephemeral;
 
 const serverSnapshot: Snapshot = {
   conversations: seedConversations,
-  activeMatterId: matters[0].id,
+  cases: seedCases,
+  caseItems: seedCaseItems,
+  activeMatterId: seedCases[0].id,
   activeConversationId: seedConversations[0].id,
   theme: "light",
   source: null,
@@ -65,6 +71,8 @@ function persist(next: Snapshot) {
     STORAGE_KEY,
     JSON.stringify({
       conversations: next.conversations,
+      cases: next.cases,
+      caseItems: next.caseItems,
       activeMatterId: next.activeMatterId,
       activeConversationId: next.activeConversationId,
     }),
@@ -82,13 +90,17 @@ function hydrate() {
       ? storedTheme
       : "light";
   let conversations = seedConversations;
-  let activeMatterId = matters[0].id;
+  let cases = seedCases;
+  let caseItems = seedCaseItems;
+  let activeMatterId = seedCases[0].id;
   let activeConversationId = seedConversations[0].id;
   const raw = localStorage.getItem(STORAGE_KEY);
   if (raw) {
     try {
       const parsed = JSON.parse(raw) as Partial<Persisted>;
       if (parsed.conversations?.length) conversations = parsed.conversations;
+      if (parsed.cases?.length) cases = parsed.cases;
+      if (parsed.caseItems?.length) caseItems = parsed.caseItems;
       if (parsed.activeMatterId) activeMatterId = parsed.activeMatterId;
       if (parsed.activeConversationId) activeConversationId = parsed.activeConversationId;
     } catch {
@@ -98,6 +110,8 @@ function hydrate() {
   snapshot = {
     ...snapshot,
     conversations,
+    cases,
+    caseItems,
     activeMatterId,
     activeConversationId,
     theme,
@@ -133,6 +147,11 @@ function uid(prefix: string) {
 
 type WorkspaceContextValue = Snapshot & {
   matters: Matter[];
+  cases: Matter[];
+  caseItems: CaseItem[];
+  saveCase: (matter: Matter) => void;
+  saveCaseItem: (item: CaseItem) => void;
+  moveCaseItem: (itemId: string, caseId: string) => void;
   setActiveMatterId: (id: string) => void;
   setActiveConversationId: (id: string) => void;
   setSource: (citation: Citation | null) => void;
@@ -155,7 +174,7 @@ const WorkspaceContext = createContext<WorkspaceContextValue | null>(null);
 export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const state = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
-  const activeMatter = matters.find((matter) => matter.id === state.activeMatterId) ?? matters[0];
+  const activeMatter = state.cases.find((matter) => matter.id === state.activeMatterId) ?? state.cases[0] ?? seedCases[0];
   const activeConversation =
     state.conversations.find((conversation) => conversation.id === state.activeConversationId) ??
     state.conversations[0];
@@ -235,7 +254,31 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const value = useMemo<WorkspaceContextValue>(
     () => ({
       ...state,
-      matters,
+      matters: state.cases,
+      cases: state.cases,
+      caseItems: state.caseItems,
+      saveCase: (matter) => {
+        const current = getSnapshot();
+        const exists = current.cases.some((item) => item.id === matter.id);
+        update({
+          cases: exists ? current.cases.map((item) => (item.id === matter.id ? matter : item)) : [matter, ...current.cases],
+        });
+      },
+      saveCaseItem: (item) => {
+        const current = getSnapshot();
+        const exists = current.caseItems.some((entry) => entry.id === item.id);
+        update({
+          caseItems: exists
+            ? current.caseItems.map((entry) => (entry.id === item.id ? item : entry))
+            : [item, ...current.caseItems],
+        });
+      },
+      moveCaseItem: (itemId, caseId) => {
+        const current = getSnapshot();
+        update({
+          caseItems: current.caseItems.map((entry) => (entry.id === itemId ? { ...entry, caseId } : entry)),
+        });
+      },
       setActiveMatterId,
       setActiveConversationId: (id) => update({ activeConversationId: id }),
       setSource: (citation) => update({ source: citation }),

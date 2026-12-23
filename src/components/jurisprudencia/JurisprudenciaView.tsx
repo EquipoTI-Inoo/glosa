@@ -6,6 +6,7 @@ import { brand } from "@/lib/brand";
 import { citationFromSource } from "@/lib/citations";
 import { entities, materias } from "@/lib/data/jurisprudence";
 import { searchJurisprudence, yearsAvailable } from "@/lib/search/jurisprudence";
+import { SaveToCase } from "@/components/cases/SaveToCase";
 import { useWorkspace } from "@/lib/store/workspace";
 import type { EntityKind, JurisprudenceRecord } from "@/lib/types";
 
@@ -138,6 +139,12 @@ export function JurisprudenciaView() {
                 >
                   Enviar al chat
                 </button>
+                <SaveToCase
+                  kind={record.entity === "Doctrina" ? "literatura" : "jurisprudencia"}
+                  title={record.title}
+                  body={`${record.caseNumber}. ${record.sumilla}`}
+                  href="/jurisprudencia"
+                />
               </div>
             </article>
           </li>

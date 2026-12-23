@@ -1,26 +1,25 @@
 import {
   BookOpen,
-  Briefcase,
   CalendarClock,
-  Clock3,
   FilePenLine,
+  FolderOpen,
   Gavel,
   LayoutDashboard,
   MessageSquare,
   NotebookPen,
   Scale,
-  Table2,
 } from "lucide-react";
+import { features } from "@/lib/features";
 
 export const navGroups = [
   {
     label: "Trabajo diario",
     items: [
       { href: "/", label: "Inicio", icon: LayoutDashboard },
+      { href: "/casos", label: "Casos", icon: FolderOpen },
       { href: "/chat", label: "Chat y agente", icon: MessageSquare },
       { href: "/reuniones", label: "Notas y reuniones", icon: NotebookPen },
       { href: "/plazos", label: "Radar de plazos", icon: CalendarClock },
-      { href: "/horas", label: "Horas facturables", icon: Clock3 },
     ],
   },
   {
@@ -28,8 +27,8 @@ export const navGroups = [
     items: [
       { href: "/redactor", label: "Redactor", icon: FilePenLine },
       { href: "/revisor", label: "Revisor", icon: Scale },
-      { href: "/due-diligence", label: "Due diligence", icon: Table2 },
-      { href: "/playbook", label: "Playbook", icon: Briefcase },
+      ...(features.dueDiligence ? [{ href: "/due-diligence", label: "Due diligence", icon: Scale }] : []),
+      ...(features.playbook ? [{ href: "/playbook", label: "Playbook", icon: Scale }] : []),
     ],
   },
   {

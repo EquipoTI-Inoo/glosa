@@ -302,3 +302,33 @@ body { overflow-x: hidden; }
   .no-print { display: none !important; }
   .print-document { box-shadow: none !important; border: 0 !important; }
 }
+
+.word-editor .ProseMirror {
+  min-height: 240mm;
+  outline: none;
+  font-family: var(--font-display);
+  font-size: 12pt;
+  line-height: 1.5;
+  color: #141413;
+}
+.word-editor .ProseMirror h1 { font-size: 20pt; font-weight: 600; margin: 0.6em 0 0.3em; }
+.word-editor .ProseMirror h2 { font-size: 16pt; font-weight: 600; margin: 0.6em 0 0.3em; }
+.word-editor .ProseMirror h3 { font-size: 13pt; font-weight: 600; margin: 0.5em 0 0.25em; }
+.word-editor .ProseMirror p { margin: 0 0 0.55em; }
+.word-editor .ProseMirror ul { list-style: disc; padding-left: 1.4em; }
+.word-editor .ProseMirror ol { list-style: decimal; padding-left: 1.4em; }
+.word-editor .ProseMirror table { border-collapse: collapse; width: 100%; margin: 0.6em 0; }
+.word-editor .ProseMirror td, .word-editor .ProseMirror th { border: 1px solid #cfcac0; padding: 4px 6px; vertical-align: top; }
+.word-editor .ProseMirror .cite { color: #254a7c; background: #e8eef6; }
+.word-page {
+  width: min(210mm, 100%);
+  min-height: 297mm;
+  background: #fff;
+  color: #141413;
+  box-shadow: 0 1px 2px rgb(20 20 19 / 0.08), 0 0 0 1px var(--border);
+  padding: 18mm 16mm;
+}
+@media (max-width: 640px) {
+  .word-page { min-height: 70vh; padding: 16px 14px; }
+  .word-editor .ProseMirror { min-height: 50vh; }
+}

@@ -4,7 +4,7 @@ import { Menu, Moon, Search, Sun } from "lucide-react";
 import { useWorkspace } from "@/lib/store/workspace";
 
 export function Topbar() {
-  const { activeMatter, theme, toggleTheme, setSidebarOpen, setCommandOpen } = useWorkspace();
+  const { activeMatter, cases, setActiveMatterId, theme, toggleTheme, setSidebarOpen, setCommandOpen } = useWorkspace();
 
   return (
     <header className="no-print flex items-center justify-between gap-3 border-b border-border bg-card px-3 py-2.5 lg:px-5">
@@ -18,7 +18,21 @@ export function Topbar() {
           <Menu size={18} />
         </button>
         <div className="min-w-0">
-          <p className="truncate text-sm font-medium">{activeMatter.title}</p>
+          <label className="flex min-w-0 items-center gap-2 text-sm">
+            <span className="shrink-0 text-xs text-ink-2">Caso</span>
+            <select
+              value={activeMatter.id}
+              onChange={(event) => setActiveMatterId(event.target.value)}
+              className="min-w-0 max-w-[280px] truncate rounded-md border border-border bg-surface px-2 py-1 text-sm"
+              aria-label="Caso activo"
+            >
+              {cases.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.code} · {item.title}
+                </option>
+              ))}
+            </select>
+          </label>
           <p className="cite truncate text-tinta">
             {activeMatter.code} · {activeMatter.client}
           </p>

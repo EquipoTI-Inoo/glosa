@@ -48,7 +48,7 @@ function stepsFor(intent: ReturnType<typeof detectIntent>): AgentStep[] {
     ],
     summarize: [
       { id: "plan", title: "Planificación", detail: "Delimitar hechos, pretensiones y riesgos.", status: "pendiente" },
-      { id: "read", title: "Lectura del expediente", detail: "Leer adjuntos y notas del asunto.", status: "pendiente" },
+      { id: "read", title: "Lectura del expediente", detail: "Leer adjuntos y notas del caso.", status: "pendiente" },
       { id: "draft", title: "Borrador", detail: "Redactar un resumen para revisión interna.", status: "pendiente" },
     ],
     general: [
@@ -211,7 +211,7 @@ export function runMockAgent(request: AgentRequest): AgentResult {
       content: [
         "Resumen interno del expediente o documento adjunto:",
         "",
-        excerpt || "No hay adjunto. Puedo resumir el asunto activo si carga el expediente.",
+        excerpt || "No hay adjunto. Puedo resumir el caso activo si carga el expediente.",
         "",
         "Puntos para el asociado: identificar partes, obligaciones esenciales, plazos y cualquier remisión rota antes de circular un escrito o un redline. [1]",
         "",

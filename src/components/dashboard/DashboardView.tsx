@@ -4,23 +4,17 @@ import Link from "next/link";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { todayIso } from "@/lib/dates";
 import { countdown, deadlineStatus, statusLabel } from "@/lib/modules/deadlines";
-import { entryAmount, formatMoney } from "@/lib/modules/timesheet";
 import { useOps } from "@/lib/store/ops";
 import { useWorkspace } from "@/lib/store/workspace";
 
 export function DashboardView() {
   const { session } = useAuth();
-  const { matters } = useWorkspace();
-  const { deadlines, entries, contradictions } = useOps();
+  const { cases } = useWorkspace();
+  const { deadlines, contradictions } = useOps();
   const today = "2026-12-21";
   const open = deadlines.filter((item) => !item.done);
   const critical = open.filter((item) => deadlineStatus(item, today) === "critico");
-  const weekMinutes = entries
-    .filter((entry) => entry.date >= "2026-12-15")
-    .reduce((sum, entry) => sum + entry.minutes, 0);
-  const weekAmount = entries
-    .filter((entry) => entry.date >= "2026-12-15" && entry.currency === "PEN")
-    .reduce((sum, entry) => sum + entryAmount(entry), 0);
+  const activeCases = cases.filter((item) => item.status !== "cerrado");
 
   return (
     <div className="h-full overflow-y-auto px-4 py-6 lg:px-8">
@@ -30,12 +24,10 @@ export function DashboardView() {
         {session?.roleLabel} · {session?.firm}. Hoy {todayIso() === today ? "21 de diciembre de 2026" : today}.
       </p>
 
-      <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mt-6 grid gap-3 sm:grid-cols-2">
         {[
-          ["Asuntos activos", String(matters.length)],
+          ["Casos activos", String(activeCases.length)],
           ["Plazos críticos", String(critical.length)],
-          ["Horas de la semana", `${(weekMinutes / 60).toFixed(1)} h`],
-          ["Monto estimado", formatMoney(weekAmount, "PEN")],
         ].map(([label, value]) => (
           <article key={label} className="rounded-lg border border-border bg-card px-4 py-4">
             <p className="text-xs text-ink-2">{label}</p>
@@ -74,9 +66,7 @@ export function DashboardView() {
                     >
                       {statusLabel[status]}
                     </span>
-                    <p className="mt-1 text-xs tabular-nums text-ink-2">
-                      {left.business} d. hábiles
-                    </p>
+                    <p className="mt-1 text-xs tabular-nums text-ink-2">{left.business} d. hábiles</p>
                   </div>
                 </li>
               );

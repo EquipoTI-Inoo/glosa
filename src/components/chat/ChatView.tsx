@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Paperclip, Send } from "lucide-react";
+import { SaveToCase } from "@/components/cases/SaveToCase";
+import { WordEditor } from "@/components/editor/WordEditor";
 import { brand } from "@/lib/brand";
 import { cn } from "@/lib/cn";
 import { newId, useWorkspace } from "@/lib/store/workspace";
@@ -90,6 +92,7 @@ export function ChatView() {
     setPendingPrompt,
   } = useWorkspace();
   const [draft, setDraft] = useState("");
+  const [editingDraft, setEditingDraft] = useState<{ id: string; text: string } | null>(null);
   const [attachments, setAttachments] = useState<AttachmentMeta[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -225,7 +228,7 @@ export function ChatView() {
               {brand.name} · {activeMatter.code}
             </p>
             <h1 className="mt-2 font-serif text-3xl leading-tight">
-              ¿Qué necesita el asunto hoy?
+              ¿Qué necesita el caso hoy?
             </h1>
             <p className="mt-3 max-w-xl text-sm leading-6 text-ink-2">
               El agente planifica, consulta fuentes y deja citas verificables. Usted aprueba las
@@ -268,6 +271,18 @@ export function ChatView() {
                   </p>
                 ) : null}
                 {message.steps && <StepTrace steps={message.steps} />}
+                {message.role === "assistant" && !message.pendingApproval && (
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      className="rounded-md border border-line px-3 py-1.5 text-xs"
+                      onClick={() => setEditingDraft({ id: message.id, text: message.content })}
+                    >
+                      Editar borrador
+                    </button>
+                    <SaveToCase kind="escrito" title="Borrador del chat" body={message.content} href="/chat" />
+                  </div>
+                )}
                 {message.pendingApproval && (
                   <div className="mt-3 flex flex-wrap gap-2">
                     <button
@@ -388,6 +403,19 @@ export function ChatView() {
           </div>
         </div>
       </form>
+      {editingDraft && (
+        <div className="fixed inset-0 z-50 flex flex-col bg-background">
+          <div className="flex items-center justify-between border-b border-border px-4 py-2">
+            <p className="text-sm font-medium">Borrador del chat</p>
+            <button type="button" className="rounded-md border border-border px-3 py-1.5 text-sm" onClick={() => setEditingDraft(null)}>
+              Cerrar
+            </button>
+          </div>
+          <div className="min-h-0 flex-1">
+            <WordEditor docId={`chat-${editingDraft.id}`} title="Borrador del chat" initialText={editingDraft.text} />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

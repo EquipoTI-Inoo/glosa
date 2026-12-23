@@ -5,9 +5,8 @@ import { citationsFromIds } from "@/lib/citations";
 import { sampleContracts } from "@/lib/data/sample-contracts";
 import { applyFinding, reviewContract, severityLabel } from "@/lib/review/engine";
 import { cn } from "@/lib/cn";
-import { RegisterTimeLink } from "@/components/ui/RegisterTimeLink";
-import { playbookConflicts } from "@/lib/modules/playbook";
-import { useOps } from "@/lib/store/ops";
+import { SaveToCase } from "@/components/cases/SaveToCase";
+import { WordEditor } from "@/components/editor/WordEditor";
 import { useWorkspace } from "@/lib/store/workspace";
 import type { Finding } from "@/lib/types";
 
@@ -22,12 +21,11 @@ function Diff({ original, proposed }: { original: string; proposed: string }) {
 
 export function RevisorView() {
   const { setSource } = useWorkspace();
-  const { rules } = useOps();
   const [text, setText] = useState(sampleContracts[0].text);
+  const [editorKey, setEditorKey] = useState(0);
   const [findings, setFindings] = useState<Finding[]>(() => reviewContract(sampleContracts[0].text));
   const [activeId, setActiveId] = useState<string | null>(findings[0]?.id ?? null);
   const [error, setError] = useState<string | null>(null);
-  const conflicts = playbookConflicts(text, rules);
 
   const active = findings.find((item) => item.id === activeId) ?? null;
   const openCount = findings.filter((item) => item.status === "abierto").length;
@@ -57,13 +55,17 @@ export function RevisorView() {
       setError(data.error || "No se pudo leer el archivo");
       return;
     }
+    localStorage.removeItem("glosa.doc.revisor");
     setText(data.text);
+    setEditorKey((value) => value + 1);
     await analyze(data.text);
   }
 
   function apply(finding: Finding) {
     const next = applyFinding(text, finding);
+    localStorage.removeItem("glosa.doc.revisor");
     setText(next);
+    setEditorKey((value) => value + 1);
     setFindings((current) =>
       current.map((item) => (item.id === finding.id ? { ...item, status: "aplicado" } : item)),
     );
@@ -73,21 +75,6 @@ export function RevisorView() {
     setFindings((current) =>
       current.map((item) => (item.id === finding.id ? { ...item, status: "descartado" } : item)),
     );
-  }
-
-  async function downloadDocx() {
-    const response = await fetch("/api/export-docx", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title: "Contrato revisado", text }),
-    });
-    const blob = await response.blob();
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "contrato-revisado.docx";
-    link.click();
-    URL.revokeObjectURL(url);
   }
 
   return (
@@ -100,7 +87,9 @@ export function RevisorView() {
             type="button"
             className="rounded-md border border-line px-2.5 py-1.5 text-xs hover:bg-surface-2"
             onClick={() => {
+              localStorage.removeItem("glosa.doc.revisor");
               setText(contract.text);
+              setEditorKey((value) => value + 1);
               const next = reviewContract(contract.text);
               setFindings(next);
               setActiveId(next[0]?.id ?? null);
@@ -128,20 +117,8 @@ export function RevisorView() {
         >
           Revisar
         </button>
-        <button type="button" className="rounded-md border border-line px-3 py-1.5 text-xs" onClick={() => void downloadDocx()}>
-          Exportar .docx
-        </button>
-        <RegisterTimeLink
-          task="Revisión de contrato"
-          narrative="Revisión y redline del contrato del asunto activo, con contraste frente al playbook del estudio."
-          minutes={60}
-        />
+        <SaveToCase kind="escrito" title="Contrato revisado" body={text} href="/revisor" />
       </div>
-      {conflicts.length > 0 && (
-        <div className="border-b border-border bg-risk-medium-soft px-4 py-2 text-xs text-risk-medium">
-          Playbook: {conflicts.map((item) => item.title).join(" · ")}
-        </div>
-      )}
       {error && <p className="px-4 py-2 text-sm text-alto">{error}</p>}
       <div className="grid min-h-0 flex-1 overflow-y-auto lg:grid-cols-2 lg:overflow-hidden">
         <section className="flex min-h-[46vh] flex-col border-b border-line lg:min-h-0 lg:border-b-0 lg:border-r">
@@ -149,12 +126,15 @@ export function RevisorView() {
             Documento · {openCount} hallazgos abiertos
             {active ? ` · pasaje: ${active.location}` : ""}
           </div>
-          <textarea
-            value={text}
-            onChange={(event) => setText(event.target.value)}
-            className="min-h-[240px] flex-1 resize-none bg-surface px-4 py-4 font-serif text-sm leading-7"
-            aria-label="Texto del contrato"
-          />
+          <div className="min-h-0 flex-1">
+            <WordEditor
+              key={editorKey}
+              docId="revisor"
+              title="Contrato revisado"
+              initialText={text}
+              onChange={({ text: next }) => setText(next)}
+            />
+          </div>
         </section>
         <section className="min-h-[46vh] overflow-y-auto p-4 lg:min-h-0">
           <h2 className="text-sm font-medium">Hallazgos</h2>
