@@ -95,7 +95,23 @@ export type Conversation = {
   messages: ChatMessage[];
 };
 
+export type LegalDocType =
+  | "Jurisprudencia"
+  | "Legislación"
+  | "Gaceta"
+  | "Doctrina"
+  | "Formulario";
+
+export type ResolutionOutcome =
+  | "Fundado"
+  | "Infundado"
+  | "Fundado en parte"
+  | "Improcedente"
+  | "No aplica";
+
 export type JurisprudenceRecord = {
+  docType?: LegalDocType;
+  outcome?: ResolutionOutcome;
   id: string;
   entity: EntityKind;
   organ: string;

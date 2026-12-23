@@ -36,9 +36,9 @@ export const demoProfiles: Session[] = [
 ];
 
 export const roleAccess: Record<RoleId, string[]> = {
-  socia: ["/", "/casos", "/chat", "/reuniones", "/plazos", "/redactor", "/revisor", "/jurisprudencia", "/fuentes", "/cronologia"],
-  asociado: ["/", "/casos", "/chat", "/reuniones", "/plazos", "/redactor", "/revisor", "/jurisprudencia", "/fuentes"],
-  litigante: ["/", "/casos", "/chat", "/reuniones", "/plazos", "/cronologia", "/jurisprudencia", "/fuentes"],
+  socia: ["/", "/casos", "/chat", "/reuniones", "/plazos", "/redactor", "/revisor", "/jurisprudencia", "/fuentes", "/cronologia", "/asistente-documental", "/biblioteca", "/analytics", "/herramientas", "/agenda"],
+  asociado: ["/", "/casos", "/chat", "/reuniones", "/plazos", "/redactor", "/revisor", "/jurisprudencia", "/fuentes", "/asistente-documental", "/biblioteca", "/analytics", "/herramientas", "/agenda"],
+  litigante: ["/", "/casos", "/chat", "/reuniones", "/plazos", "/cronologia", "/jurisprudencia", "/fuentes", "/asistente-documental", "/biblioteca", "/analytics", "/herramientas", "/agenda"],
 };
 
 export function canAccess(role: RoleId, path: string) {
