@@ -9,7 +9,7 @@ export async function POST(request: Request) {
   if (!body.text?.trim() && !body.json) {
     return Response.json({ error: "No hay texto para exportar." }, { status: 400 });
   }
-  const title = body.title || "Documento Glosa";
+  const title = body.title || "Documento LexIA";
   const buffer = body.json
     ? await jsonToDocx(title, body.json as Parameters<typeof jsonToDocx>[1], body.text ?? "")
     : await textToDocx(title, body.text ?? "");

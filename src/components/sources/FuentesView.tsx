@@ -35,7 +35,7 @@ export function FuentesView() {
         <span className="rounded-[12px] bg-risk-medium-soft px-2 py-0.5 text-xs text-risk-medium">Demo</span>
       </div>
       <p className="mt-2 max-w-3xl text-sm leading-6 text-ink-2">
-        Catálogo de {legalSources.length.toLocaleString("es-PE")} entidades. El contenido que Glosa muestra hoy es de
+        Catálogo de {legalSources.length.toLocaleString("es-PE")} entidades. El contenido que LexIA muestra hoy es de
         demostración y no proviene en vivo de estas entidades. El índice oficial se conectará después, sin scraping.
       </p>
 
