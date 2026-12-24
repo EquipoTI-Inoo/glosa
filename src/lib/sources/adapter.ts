@@ -1,11 +1,13 @@
 import { searchJurisprudence } from "@/lib/search/jurisprudence";
-import type { JurisprudenceRecord } from "@/lib/types";
+import type { JurisprudenceRecord, LegalDocType, ResolutionOutcome } from "@/lib/types";
 import { sourceByName } from "@/lib/sources/catalog";
 
 export type SourceSearchInput = {
   query?: string;
   materia?: string | "Todas";
   year?: number | "Todos";
+  docType?: LegalDocType | "Todos";
+  outcome?: ResolutionOutcome | "Todos";
   /** `null` means every source in the catalog. */
   sourceNames: string[] | null;
 };
@@ -53,6 +55,8 @@ export const demoSourceAdapter: LegalSourceAdapter = {
       query: input.query,
       materia: input.materia,
       year: input.year,
+      docType: input.docType,
+      outcome: input.outcome,
     })
       .filter((record) => recordMatchesSources(record, input.sourceNames))
       .map((record) => ({

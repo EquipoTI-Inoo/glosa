@@ -32,10 +32,10 @@ export function FuentesView() {
       <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-3">Directorio</p>
       <div className="mt-1 flex flex-wrap items-end justify-between gap-2">
         <h1 className="font-serif text-3xl">Fuentes</h1>
-        <span className="rounded-full bg-risk-medium-soft px-2 py-0.5 text-xs text-risk-medium">Demo</span>
+        <span className="rounded-[12px] bg-risk-medium-soft px-2 py-0.5 text-xs text-risk-medium">Demo</span>
       </div>
       <p className="mt-2 max-w-3xl text-sm leading-6 text-ink-2">
-        Catálogo de {legalSources.length.toLocaleString("es-PE")} entidades. El contenido que Glosa muestra hoy es de
+        Catálogo de {legalSources.length.toLocaleString("es-PE")} entidades. El contenido que LexIA muestra hoy es de
         demostración y no proviene en vivo de estas entidades. El índice oficial se conectará después, sin scraping.
       </p>
 
@@ -88,7 +88,7 @@ export function FuentesView() {
               key={item.name}
               type="button"
               title={item.name}
-              className="rounded-full border border-border px-2 py-0.5 text-xs hover:bg-surface-2"
+              className="rounded-[12px] border border-border px-2 py-0.5 text-xs hover:bg-surface-2"
               onClick={() => {
                 setQuery(item.name);
                 setLetter("Todas");
@@ -122,7 +122,7 @@ export function FuentesView() {
             <button
               key={name}
               type="button"
-              className="max-w-full truncate rounded-full bg-tinta-subtle px-2 py-0.5 text-xs text-tinta"
+              className="max-w-full truncate rounded-[12px] bg-tinta-subtle px-2 py-0.5 text-xs text-tinta"
               onClick={() => toggleSourceName(name)}
               title={name}
             >
@@ -133,7 +133,7 @@ export function FuentesView() {
         </div>
       )}
 
-      <div className="mt-3 flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-border bg-card">
+      <div className="mt-3 flex min-h-0 flex-1 flex-col overflow-hidden rounded-[12px] border border-border bg-card">
         <VirtualSourceList
           sources={results}
           selected={(name) => isSourceSelected(name, selection)}

@@ -156,9 +156,9 @@ export async function textToDocx(title: string, body: string) {
 export async function jsonToDocx(title: string, json: DocNode | null, fallbackText = "") {
   const children = json?.content?.length ? blocksFrom(json.content) : textParagraphs(fallbackText);
   const doc = new Document({
-    creator: "Glosa",
+    creator: "LexIA",
     title,
-    description: "Documento generado por Glosa. Requiere revisión de un abogado.",
+    description: "Documento generado por LexIA. Requiere revisión de un abogado.",
     numbering: {
       config: [{ reference: "glosa-numbering", levels: numberingLevels }],
     },

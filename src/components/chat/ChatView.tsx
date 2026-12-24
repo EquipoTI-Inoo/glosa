@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Paperclip, Send } from "lucide-react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { ArrowRight, Paperclip, Send } from "lucide-react";
+import { AlexiaMark } from "@/components/brand/Logo";
 import { SaveToCase } from "@/components/cases/SaveToCase";
 import { SourceSelector } from "@/components/sources/SourceSelector";
 import { selectedSourceNames, useSourceSelection } from "@/lib/sources/selection";
@@ -43,7 +46,7 @@ function renderInline(
       <button
         key={`${keyPrefix}-${index}`}
         type="button"
-        className="mx-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded bg-tinta-subtle px-1 text-[11px] font-semibold text-tinta"
+        className="mx-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-[12px] border border-[#6D3BE6]/30 bg-[#7C4DF0] px-1 font-mono text-[11px] font-medium text-white"
         onClick={() => onCite(citation)}
         aria-label={`Abrir cita ${cite[1]}: ${citation.title}`}
       >
@@ -63,12 +66,12 @@ function renderContent(content: string, citations: Citation[] | undefined, onCit
 
 function StepTrace({ steps }: { steps: AgentStep[] }) {
   return (
-    <ol className="mt-3 space-y-1.5 rounded-lg border border-line bg-bg px-3 py-2 text-xs">
+    <ol className="mt-3 space-y-1.5 rounded-[12px] border border-line bg-bg px-3 py-2 text-xs">
       {steps.map((step) => (
         <li key={step.id} className="flex gap-2">
           <span
             className={cn(
-              "mt-1 h-1.5 w-1.5 shrink-0 rounded-full",
+              "mt-1 h-1.5 w-1.5 shrink-0 rounded-[12px]",
               step.status === "hecho" ? "bg-bajo" : step.status === "en curso" ? "bg-tinta" : "bg-line",
             )}
           />
@@ -93,7 +96,10 @@ export function ChatView() {
     pendingPrompt,
     setPendingPrompt,
   } = useWorkspace();
-  const [draft, setDraft] = useState("");
+  const searchParams = useSearchParams();
+  const initialQ = searchParams.get("q") ?? "";
+  const [draft, setDraft] = useState(initialQ);
+  const [selectedCiteId, setSelectedCiteId] = useState<string | null>(null);
   const [editingDraft, setEditingDraft] = useState<{ id: string; text: string } | null>(null);
   const sourceSelection = useSourceSelection();
   const [attachments, setAttachments] = useState<AttachmentMeta[]>([]);
@@ -102,8 +108,13 @@ export function ChatView() {
   const fileRef = useRef<HTMLInputElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
+  const mountedRef = useRef(false);
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: "smooth" });
+    if (!mountedRef.current) {
+      mountedRef.current = true;
+      return;
+    }
+    endRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }, [activeConversation.messages.length, busy]);
 
   const composerValue = draft || pendingPrompt || "";
@@ -224,32 +235,57 @@ export function ChatView() {
     }
   }
 
+  const conversationCitations = useMemo(() => {
+    const map = new Map<string, Citation>();
+    for (const msg of activeConversation.messages) {
+      for (const c of msg.citations ?? []) {
+        if (!map.has(c.id)) map.set(c.id, c);
+      }
+    }
+    return Array.from(map.values());
+  }, [activeConversation.messages]);
+
   const lastUserMessage = useMemo(
     () => [...activeConversation.messages].reverse().find((message) => message.role === "user"),
     [activeConversation.messages],
   );
 
   return (
-    <div className="flex h-full min-w-0 flex-col">
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 lg:px-8">
+    <div className="grid h-full min-w-0 lg:grid-cols-[1fr_320px]">
+      <div className="flex min-h-0 min-w-0 flex-col lg:border-r lg:border-border">
+        {/* Alexia v7 header */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-card px-4 py-3.5 lg:px-8">
+          <div className="flex items-center gap-3">
+            <AlexiaMark size="md" />
+            <div>
+              <h1 className="text-[15px] font-medium text-ink">Alexia</h1>
+              <p className="text-[12px] text-ink-3">
+                Asistente jurídica de LexIA · Pulsa una cita [1] [2] [3] para ver su respaldo
+              </p>
+            </div>
+          </div>
+          <span className="rounded-[12px] border border-border-strong px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.08em] text-ink-3">
+            {activeMatter.code} · Ejemplo
+          </span>
+        </div>
+
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 lg:px-8">
         {empty ? (
           <div className="mx-auto max-w-2xl pt-8">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-2">
-              {brand.name} · {activeMatter.code}
-            </p>
-            <h1 className="mt-2 font-serif text-3xl leading-tight">
-              ¿Qué necesita el caso hoy?
-            </h1>
+            <span className="v6-eyebrow">Alexia · {activeMatter.code}</span>
+            <h2 className="mt-3 text-[28px] font-medium leading-tight tracking-[-0.025em]">
+              ¿Qué necesita el expediente <span className="v6-grad">hoy?</span>
+            </h2>
             <p className="mt-3 max-w-xl text-sm leading-6 text-ink-2">
-              El agente planifica, consulta fuentes y deja citas verificables. Usted aprueba las
-              tareas largas y decide qué sale del estudio.
+              Alexia planifica, consulta fuentes y deja citas verificables. Tú apruebas las
+              tareas largas y decides qué sale del estudio.
             </p>
             <div className="mt-6 grid gap-2 sm:grid-cols-2">
               {QUICK_ACTIONS.map((action) => (
                 <button
                   key={action}
                   type="button"
-                  className="rounded-lg border border-line bg-surface px-4 py-3 text-left text-sm hover:bg-surface-2"
+                  className="rounded-[12px] border border-line bg-surface px-4 py-3 text-left text-sm hover:bg-surface-2"
                   onClick={() => send(action)}
                 >
                   {action}
@@ -263,15 +299,18 @@ export function ChatView() {
               <article
                 key={message.id}
                 className={cn(
-                  "rounded-xl border px-4 py-3",
+                  "rounded-[12px] border px-4 py-3",
                   message.role === "user"
                     ? "ml-8 border-line bg-surface-2"
                     : "mr-4 border-line bg-surface",
                 )}
               >
-                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-2">
-                  {message.role === "user" ? "Estudio" : brand.name}
-                </p>
+                <div className="flex items-center gap-2">
+                  {message.role === "assistant" && <AlexiaMark size="xs" />}
+                  <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-ink-3">
+                    {message.role === "user" ? "Consulta del abogado" : `${brand.agentName} · ${message.citations?.length ?? 0} fuentes enlazadas`}
+                  </p>
+                </div>
                 <div className="mt-2 text-sm leading-6">
                   {renderContent(message.content, message.citations, setSource)}
                 </div>
@@ -322,7 +361,7 @@ export function ChatView() {
                 )}
               </article>
             ))}
-            {busy && <p className="text-sm text-ink-2">El agente está trabajando…</p>}
+            {busy && <p className="text-sm text-ink-2">Alexia está analizando el expediente…</p>}
             {error && <p className="text-sm text-alto">{error}</p>}
             <div ref={endRef} />
           </div>
@@ -352,7 +391,7 @@ export function ChatView() {
               <button
                 key={action}
                 type="button"
-                className="rounded-full border border-line px-2.5 py-1 text-xs hover:bg-surface-2"
+                className="rounded-[12px] border border-line px-2.5 py-1 text-xs hover:bg-surface-2"
                 onClick={() => setDraft(action)}
               >
                 {action}
@@ -368,7 +407,7 @@ export function ChatView() {
               ))}
             </ul>
           )}
-          <div className="flex items-end gap-2 rounded-xl border border-line bg-bg px-3 py-2">
+          <div className="flex items-end gap-2 rounded-[12px] border border-line bg-bg px-3 py-2">
             <button
               type="button"
               className="rounded-md p-2 hover:bg-surface-2"
@@ -416,6 +455,66 @@ export function ChatView() {
           </div>
         </div>
       </form>
+      </div>
+
+      {/* Right panel: Fuentes citadas (v7) */}
+      <aside className="hidden min-h-0 flex-col overflow-y-auto bg-background p-5 lg:flex">
+        <div className="flex items-center justify-between border-b border-border pb-3">
+          <h2 className="text-[14px] font-medium text-ink">Fuentes citadas</h2>
+          <span className="text-[12px] text-ink-3">{conversationCitations.length} enlazadas</span>
+        </div>
+
+        <div className="mt-4 space-y-3">
+          {conversationCitations.length === 0 ? (
+            <p className="rounded-[12px] border border-border bg-card p-3.5 text-[12.5px] leading-5 text-ink-3">
+              Las citas numeradas [1] [2] [3] de Alexia aparecerán aquí con su pasaje literal para verificarlas antes de decidir.
+            </p>
+          ) : (
+            conversationCitations.map((citation, idx) => {
+              const active = selectedCiteId === citation.id;
+              return (
+                <button
+                  key={citation.id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedCiteId(citation.id);
+                    setSource(citation);
+                  }}
+                  className={cn(
+                    "block w-full rounded-[12px] border bg-card p-3.5 text-left transition",
+                    active ? "border-[#6D3BE6] ring-1 ring-[#6D3BE6]/20" : "border-border hover:border-border-strong",
+                  )}
+                >
+                  <div className="flex items-start gap-2">
+                    <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-[12px] bg-[#7C4DF0] font-mono text-[11px] text-white">
+                      {idx + 1}
+                    </span>
+                    <span className="text-[13px] font-medium leading-snug text-ink">{citation.title}</span>
+                  </div>
+                  <p className="mt-1.5 text-[11.5px] text-ink-3">{citation.locator}</p>
+                  <p className="mt-1.5 line-clamp-3 text-[12px] leading-[1.5] text-ink-2">{citation.excerpt}</p>
+                </button>
+              );
+            })
+          )}
+        </div>
+
+        <div className="mt-auto pt-5">
+          <div className="rounded-[12px] bg-[#1B1626] p-4 text-[#F4F3F1]">
+            <p className="text-[13px] font-medium text-white">Trazabilidad directa</p>
+            <p className="mt-1 text-[12px] leading-[1.5] text-white/75">
+              Cada cita de la conversación resalta aquí su pasaje literal para que lo revises antes de decidir.
+            </p>
+            <Link
+              href="/revisor"
+              className="mt-3 inline-flex items-center gap-1 text-[12px] text-[#FFC49A] hover:underline"
+            >
+              Abrir en revisor y redline <ArrowRight size={12} />
+            </Link>
+          </div>
+        </div>
+      </aside>
+
       {editingDraft && (
         <div className="fixed inset-0 z-50 flex flex-col bg-background">
           <div className="flex items-center justify-between border-b border-border px-4 py-2">

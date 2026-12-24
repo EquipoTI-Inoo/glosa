@@ -4,57 +4,70 @@ import { Menu, Moon, Search, Sun } from "lucide-react";
 import { useWorkspace } from "@/lib/store/workspace";
 
 export function Topbar() {
-  const { activeMatter, cases, setActiveMatterId, theme, toggleTheme, setSidebarOpen, setCommandOpen } = useWorkspace();
+  const {
+    matters,
+    activeMatter,
+    setActiveMatterId,
+    setSidebarOpen,
+    setCommandOpen,
+    theme,
+    toggleTheme,
+  } = useWorkspace();
 
   return (
-    <header className="no-print flex items-center justify-between gap-3 border-b border-border bg-card px-3 py-2.5 lg:px-5">
-      <div className="flex min-w-0 flex-1 items-center gap-2">
+    <header className="no-print flex h-[68px] shrink-0 items-center justify-between gap-3 border-b border-border bg-background/95 px-4 backdrop-blur-sm lg:px-8">
+      <div className="flex min-w-0 items-center gap-3">
         <button
           type="button"
-          className="rounded-md p-2 hover:bg-surface-2 lg:hidden"
           onClick={() => setSidebarOpen(true)}
-          aria-label="Abrir navegación"
+          className="rounded-[10px] border border-border bg-card p-2 text-ink hover:bg-surface-2 lg:hidden"
+          aria-label="Abrir menú"
         >
-          <Menu size={18} />
+          <Menu size={17} />
         </button>
-        <div className="min-w-0">
-          <label className="flex min-w-0 items-center gap-2 text-sm">
-            <span className="shrink-0 text-xs text-ink-2">Caso</span>
+
+        <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+          <label className="flex min-w-0 items-center gap-1.5 text-[13.5px] text-ink-2">
+            <span className="hidden text-ink-3 sm:inline">Expediente</span>
             <select
               value={activeMatter.id}
               onChange={(event) => setActiveMatterId(event.target.value)}
-              className="min-w-0 max-w-[280px] truncate rounded-md border border-border bg-surface px-2 py-1 text-sm"
-              aria-label="Caso activo"
+              aria-label="Expediente activo"
+              className="max-w-[180px] truncate rounded-[8px] border border-transparent bg-transparent font-display font-bold text-ink hover:border-border focus:border-border-strong sm:max-w-[320px]"
             >
-              {cases.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.code} · {item.title}
+              {matters.map((matter) => (
+                <option key={matter.id} value={matter.id}>
+                  {matter.code} · {matter.title}
                 </option>
               ))}
             </select>
           </label>
-          <p className="cite truncate text-tinta">
-            {activeMatter.code} · {activeMatter.client}
-          </p>
+          <span className="hidden rounded-[8px] border border-border bg-card px-2.5 py-1 text-[11px] font-medium text-ink-3 md:inline-block">
+            Datos ilustrativos
+          </span>
         </div>
       </div>
+
       <div className="flex shrink-0 items-center gap-2">
         <button
           type="button"
           onClick={() => setCommandOpen(true)}
-          className="inline-flex items-center gap-2 rounded-md border border-border bg-surface-2 px-2.5 py-1.5 text-xs text-ink-2"
+          className="inline-flex h-10 items-center gap-2.5 rounded-[12px] border border-border bg-card px-3.5 text-[13px] text-ink-3 shadow-xs transition hover:border-border-strong sm:min-w-[240px] lg:min-w-[280px]"
         >
-          <Search size={14} />
-          <span className="hidden sm:inline">Buscar</span>
-          <kbd className="hidden rounded border border-border px-1 font-mono text-[10px] md:inline">⌘K</kbd>
+          <Search size={14} className="shrink-0" />
+          <span className="hidden truncate sm:inline">Buscar en el caso o normativa…</span>
+          <kbd className="ml-auto hidden rounded-[6px] border border-border bg-surface-2 px-1.5 py-0.5 font-mono text-[10.5px] text-ink-3 md:inline">
+            ⌘K
+          </kbd>
         </button>
         <button
           type="button"
           onClick={toggleTheme}
-          className="rounded-md p-2 hover:bg-surface-2"
+          className="inline-flex h-10 w-10 items-center justify-center rounded-[12px] border border-border bg-card text-ink-2 transition hover:bg-surface-2 hover:text-ink"
           aria-label={theme === "dark" ? "Activar modo claro" : "Activar modo oscuro"}
+          title={theme === "dark" ? "Modo claro" : "Modo oscuro"}
         >
-          {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
+          {theme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
         </button>
       </div>
     </header>

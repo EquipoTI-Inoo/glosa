@@ -267,7 +267,245 @@ export const jurisprudence: JurisprudenceRecord[] = [
     keywords: ["desalojo", "notificación", "domicilio", "debido proceso"],
     demo: true,
   },
+  {
+    id: "leg-cc-1346-15",
+    entity: "Corte Suprema / PJ",
+    docType: "Legislación",
+    outcome: "No aplica",
+    organ: "Código Civil Peruano (D.L. 295)",
+    caseNumber: "ART-1341-1346-CC",
+    date: "2024-01-15",
+    year: 2024,
+    materia: "Obligaciones",
+    title: "Código Civil — Cláusula penal y reducción equitativa (arts. 1341 a 1346)",
+    sumilla:
+      "Regula el pacto de cláusula penal como liquidación anticipada del daño y faculta al juez, a solicitud del deudor, a reducir equitativamente la pena cuando sea manifiestamente excesiva o la obligación principal hubiese sido cumplida en parte o irregularmente.",
+    ratio:
+      "Art. 1346 CC: El juez, a solicitud del deudor, puede reducir equitativamente la pena cuando sea manifiestamente excesiva o cuando la obligación principal hubiese sido en parte o irregularmente cumplida.",
+    excerpt:
+      "Texto normativo de referencia para la revisión de penalidades contractuales en contratos civiles y mercantiles en Perú.",
+    url: "https://spij.minjus.gob.pe/",
+    keywords: ["codigo civil", "1346", "clausula penal", "legislacion", "obligaciones"],
+    demo: true,
+  },
+  {
+    id: "leg-ley-29733-16",
+    entity: "Doctrina",
+    docType: "Legislación",
+    outcome: "No aplica",
+    organ: "Congreso de la República / MINJUSDH",
+    caseNumber: "LEY-29733-LPDP",
+    date: "2025-03-30",
+    year: 2025,
+    materia: "Protección de datos",
+    title: "Ley N.° 29733 y Nuevo Reglamento (D.S. 016-2024-JUS) — Protección de Datos Personales",
+    sumilla:
+      "Establece los principios de consentimiento previo, informado, expreso e inequívoco, medidas de seguridad, notificación de incidentes en 48 horas y designación de Oficial de Datos Personales según el nuevo reglamento vigente desde 2025.",
+    ratio:
+      "Exige consentimiento válido, deber de información (art. 18), inscripción de bancos de datos y reporte de incidentes de seguridad ante la ANPD.",
+    excerpt:
+      "El nuevo reglamento incorpora la obligación de notificar incidentes de seguridad en un plazo de 48 horas y fortalece la portabilidad de datos.",
+    url: "https://spij.minjus.gob.pe/",
+    keywords: ["29733", "datos personales", "anpd", "reglamento", "privacidad", "016-2024-jus"],
+    demo: true,
+  },
+  {
+    id: "gac-elperuano-2025-17",
+    entity: "Corte Suprema / PJ",
+    docType: "Gaceta",
+    outcome: "Fundado",
+    organ: "Diario Oficial El Peruano — Plenos Casatorios",
+    caseNumber: "DEMO-PLENO-CAS-2025",
+    date: "2025-08-12",
+    year: 2025,
+    materia: "Contratos",
+    title: "Separata Especial El Peruano — Criterios vinculantes sobre resolución extrajudicial de contratos",
+    sumilla:
+      "Publicación de precedentes vinculantes sobre la formalidad de la carta notarial de requerimiento bajo el artículo 1429 del Código Civil y la validez de la cláusula resolutoria expresa del artículo 1430.",
+    ratio:
+      "La comunicación resolutoria debe identificar de manera precisa la prestación incumplida y conceder un plazo no menor de quince días bajo el art. 1429 CC.",
+    excerpt:
+      "El requerimiento genérico sin indicar el apercibimiento expreso de resolución no surte efectos resolutorios automáticos.",
+    url: "https://elperuano.pe/",
+    keywords: ["gaceta", "el peruano", "1429", "1430", "resolucion", "carta notarial"],
+    demo: true,
+  },
+  {
+    id: "form-desalojo-notarial-18",
+    entity: "Doctrina",
+    docType: "Formulario",
+    outcome: "No aplica",
+    organ: "Banco de Formularios Jurídicos (demo)",
+    caseNumber: "DEMO-FORM-CIV-042",
+    date: "2025-05-10",
+    year: 2025,
+    materia: "Arrendamiento",
+    title: "Formulario procesal — Demanda de desalojo con cláusula de allanamiento futuro (Ley 30201)",
+    sumilla:
+      "Modelo estructurado de demanda de desalojo por vencimiento de plazo o falta de pago con firmas legalizadas y cláusula de allanamiento futuro conforme al artículo 594 del Código Procesal Civil.",
+    ratio:
+      "Incluye petitorio, fundamentos de hecho, cuantía, medios probatorios documentales y anexos exigidos por la Ley 30201.",
+    excerpt:
+      "SUMILLA: Interpongo demanda de desalojo por vencimiento de contrato con cláusula de allanamiento futuro (Ley N.° 30201).",
+    url: "https://spij.minjus.gob.pe/",
+    keywords: ["formulario", "desalojo", "30201", "allanamiento futuro", "demanda"],
+    demo: true,
+  },
+  {
+    id: "jur-indecopi-cons-19",
+    entity: "Indecopi",
+    docType: "Jurisprudencia",
+    outcome: "Fundado en parte",
+    organ: "Sala Especializada en Protección al Consumidor (demo)",
+    caseNumber: "DEMO-RES-1840-2024/SPC",
+    date: "2024-10-22",
+    year: 2024,
+    materia: "Consumo",
+    title: "Cláusulas abusivas de limitación absoluta de responsabilidad en contratos de adhesión",
+    sumilla:
+      "Declara fundado en parte el procedimiento contra cláusulas que exoneran totalmente de responsabilidad al proveedor por fallas del servicio digital, vulnerando los artículos 49 y 50 del Código de Protección y Defensa del Consumidor.",
+    ratio:
+      "Las cláusulas de exoneración total en contratos masivos no negociados son ineficaces de pleno derecho por desequilibrio injustificado.",
+    excerpt:
+      "El proveedor no puede trasladar al consumidor el riesgo operativo propio de su plataforma tecnológica mediante cláusulas estándar.",
+    url: "https://servicio.indecopi.gob.pe/",
+    keywords: ["indecopi", "clausula abusiva", "consumidor", "adhesion", "responsabilidad"],
+    demo: true,
+  },
+  {
+    id: "jur-tf-igv-20",
+    entity: "Tribunal Fiscal",
+    docType: "Jurisprudencia",
+    outcome: "Infundado",
+    organ: "Sala 4 del Tribunal Fiscal (demo)",
+    caseNumber: "DEMO-RTF-06214-4-2024",
+    date: "2024-07-19",
+    year: 2024,
+    materia: "Tributario",
+    title: "Fehaciencia de servicios intragrupo y sustento documental del crédito fiscal",
+    sumilla:
+      "Declara infundada la apelación del contribuyente al no acreditar con entregables, actas ni correos la prestación efectiva de servicios de consultoría facturados entre partes vinculadas.",
+    ratio:
+      "La sola emisión de comprobantes de pago y contratos marco no basta para acreditar la fehaciencia de la operación ni la causalidad del gasto.",
+    excerpt:
+      "Corresponde al contribuyente conservar documentación mínima razonable que demuestre la realización real del servicio.",
+    url: "https://www.mef.gob.pe/",
+    keywords: ["tribunal fiscal", "fehaciencia", "credito fiscal", "sunat", "gasto deducible"],
+    demo: true,
+  },
+  {
+    id: "jur-pj-lab-21",
+    entity: "Corte Suprema / PJ",
+    docType: "Jurisprudencia",
+    outcome: "Fundado",
+    organ: "Segunda Sala de Derecho Constitucional y Social (demo)",
+    caseNumber: "DEMO-CAS-LAB-11420-2024-LIMA",
+    date: "2025-02-11",
+    year: 2025,
+    materia: "Laboral",
+    title: "Indemnización por despido arbitrario y cálculo de beneficios sociales en trabajadores de confianza",
+    sumilla:
+      "Declara fundado el recurso de casación y precisa que el retiro de confianza en trabajadores que ascendieron desde puestos ordinarios habilita el retorno al puesto anterior o la indemnización legal.",
+    ratio:
+      "El retiro de confianza no extingue automáticamente la protección contra el despido cuando el trabajador tuvo vínculo ordinario previo.",
+    excerpt:
+      "Debe distinguirse entre el trabajador de confianza exclusivo desde el inicio y aquel promovido internamente.",
+    url: "https://jurisprudencia.pj.gob.pe/",
+    keywords: ["laboral", "confianza", "despido arbitrario", "casacion", "indemnizacion"],
+    demo: true,
+  },
+  {
+    id: "jur-tc-amp-22",
+    entity: "Tribunal Constitucional",
+    docType: "Jurisprudencia",
+    outcome: "Improcedente",
+    organ: "Sala Segunda del Tribunal Constitucional (demo)",
+    caseNumber: "DEMO-EXP-03112-2024-PA/TC",
+    date: "2025-01-28",
+    year: 2025,
+    materia: "Debido proceso",
+    title: "Improcedencia del amparo contra laudo arbitral sin agotamiento del recurso de anulación",
+    sumilla:
+      "Declara improcedente la demanda de amparo al existir vía igualmente satisfactoria mediante el recurso de anulación de laudo previsto en el Decreto Legislativo N.° 1071.",
+    ratio:
+      "El recurso de anulación constituye la vía específica e idónea para cuestionar vicios del debido proceso en sede arbitral, salvo supuestos excepcionales del precedente María Julia.",
+    excerpt:
+      "No corresponde acudir directamente al amparo constitucional sin agotar los mecanismos previstos en la Ley de Arbitraje.",
+    url: "https://jurisprudencia.sedetc.gob.pe/",
+    keywords: ["amparo", "arbitraje", "laudo", "anulacion", "1071", "improcedente"],
+    demo: true,
+  },
+  {
+    id: "jur-pj-soc-23",
+    entity: "Corte Suprema / PJ",
+    docType: "Jurisprudencia",
+    outcome: "Infundado",
+    organ: "Sala Civil Permanente (demo)",
+    caseNumber: "DEMO-CAS-4921-2023-LIMA",
+    date: "2024-04-09",
+    year: 2024,
+    materia: "Societario",
+    title: "Impugnación de acuerdos societarios y caducidad bajo la Ley General de Sociedades",
+    sumilla:
+      "Declara infundada la casación y ratifica que el plazo de caducidad del artículo 142 de la Ley General de Sociedades opera de manera objetiva desde la fecha del acuerdo o su inscripción registral.",
+    ratio:
+      "La caducidad extingue el derecho y la acción correspondiente, sin admitir interrupción ni suspensión salvo imposibilidad de reclamar ante tribunal peruano.",
+    excerpt:
+      "El accionista disidente que asistió a la junta cuenta con dos meses desde la adopción del acuerdo para impugnarlo.",
+    url: "https://jurisprudencia.pj.gob.pe/",
+    keywords: ["societario", "impugnacion", "acuerdos", "caducidad", "142", "lgs"],
+    demo: true,
+  },
+  {
+    id: "form-carta-resolucion-24",
+    entity: "Doctrina",
+    docType: "Formulario",
+    outcome: "No aplica",
+    organ: "Banco de Formularios Jurídicos (demo)",
+    caseNumber: "DEMO-FORM-OBL-019",
+    date: "2025-09-03",
+    year: 2025,
+    materia: "Obligaciones",
+    title: "Formulario notarial — Carta de requerimiento previo a resolución contractual (art. 1429 CC)",
+    sumilla:
+      "Plantilla lista para remisión notarial con identificación precisa de obligaciones incumplidas, plazo de quince días calendario y apercibimiento expreso de resolución de pleno derecho.",
+    ratio:
+      "Cumple los requisitos jurisprudenciales de intimación en mora y resolución por autoridad del acreedor.",
+    excerpt:
+      "Señores [...]: Mediante la presente carta notarial les requerimos el cumplimiento íntegro en el plazo improrrogable de quince (15) días...",
+    url: "https://spij.minjus.gob.pe/",
+    keywords: ["formulario", "carta notarial", "1429", "resolucion", "mora"],
+    demo: true,
+  }
 ];
+
+const DEFAULT_OUTCOMES: Record<string, JurisprudenceRecord["outcome"]> = {
+  "jur-pj-arr-01": "Fundado",
+  "jur-pj-pen-02": "Fundado en parte",
+  "jur-pj-loc-03": "Fundado",
+  "jur-tc-deb-04": "Fundado",
+  "jur-ind-pub-05": "Fundado",
+  "jur-ind-mar-06": "Fundado en parte",
+  "jur-tf-ren-07": "Infundado",
+  "jur-pj-res-08": "Fundado",
+  "jur-pj-dan-09": "Fundado en parte",
+  "jur-tc-pro-10": "Fundado",
+  "jur-doc-dat-11": "No aplica",
+  "jur-doc-pen-12": "No aplica",
+  "jur-pj-arb-13": "Infundado",
+  "jur-tc-arr-14": "Fundado",
+};
+
+export function inferDocType(record: JurisprudenceRecord): NonNullable<JurisprudenceRecord["docType"]> {
+  if (record.docType) return record.docType;
+  return record.entity === "Doctrina" ? "Doctrina" : "Jurisprudencia";
+}
+
+export function inferOutcome(record: JurisprudenceRecord): NonNullable<JurisprudenceRecord["outcome"]> {
+  if (record.outcome) return record.outcome;
+  if (record.entity === "Doctrina") return "No aplica";
+  return DEFAULT_OUTCOMES[record.id] ?? "Fundado";
+}
 
 export const materias = Array.from(
   new Set(jurisprudence.map((item) => item.materia)),

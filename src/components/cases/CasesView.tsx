@@ -73,7 +73,7 @@ export function CasesView() {
       </div>
 
       {creating && (
-        <div className="mt-4 rounded-lg border border-border bg-card p-4">
+        <div className="mt-4 rounded-[12px] border border-border bg-card p-4">
           <p className="text-sm">Se creará una carpeta vacía. Podrá completar el perfil al abrirla.</p>
           <div className="mt-3 flex gap-2">
             <button type="button" className="rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground" onClick={createCase}>
@@ -94,7 +94,7 @@ export function CasesView() {
               <Link
                 href={`/casos/${item.id}`}
                 onClick={() => setActiveMatterId(item.id)}
-                className="block rounded-lg border border-border bg-card p-4 hover:bg-surface-2"
+                className="block rounded-[12px] border border-border bg-card p-4 hover:bg-surface-2"
               >
                 <p className="cite text-tinta">{item.code}</p>
                 <h2 className="mt-1 font-serif text-xl leading-snug">{item.title}</h2>

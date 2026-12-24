@@ -97,7 +97,7 @@ export function DiligenceView() {
         </select>
       </div>
 
-      <div className="mt-4 overflow-x-auto rounded-lg border border-border bg-card">
+      <div className="mt-4 overflow-x-auto rounded-[12px] border border-border bg-card">
         <table className="w-full min-w-[860px] text-left text-sm">
           <thead className="border-b border-border text-xs text-ink-2">
             <tr>
@@ -127,7 +127,7 @@ export function DiligenceView() {
       </div>
 
       {excerpt && (
-        <aside className="mt-4 rounded-lg border border-border bg-card p-4">
+        <aside className="mt-4 rounded-[12px] border border-border bg-card p-4">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-medium">Extracto</h2>
             <button type="button" className="text-xs text-ink-2" onClick={() => setExcerpt(null)}>
