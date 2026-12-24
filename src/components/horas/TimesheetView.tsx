@@ -37,28 +37,28 @@ export function TimesheetView() {
           <h1 className="font-serif text-3xl">Horas facturables</h1>
           <p className="mt-1 text-sm text-ink-2">Registro del día y de la semana, con monto estimado.</p>
         </div>
-        <button type="button" className="rounded-md border border-border px-3 py-2 text-sm" onClick={() => downloadText("horas-glosa.csv", timesheetCsv(entries))}>
+        <button type="button" className="rounded-md border border-border px-3 py-2 text-sm" onClick={() => downloadText("horas-lexia.csv", timesheetCsv(entries))}>
           Exportar CSV
         </button>
       </div>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-3">
-        <article className="rounded-lg border border-border bg-card px-4 py-3">
+        <article className="rounded-[12px] border border-border bg-card px-4 py-3">
           <p className="text-xs text-ink-2">Hoy</p>
           <p className="mt-1 font-serif text-3xl tabular-nums">{(dayTotal / 60).toFixed(1)} h</p>
         </article>
-        <article className="rounded-lg border border-border bg-card px-4 py-3">
+        <article className="rounded-[12px] border border-border bg-card px-4 py-3">
           <p className="text-xs text-ink-2">Semana</p>
           <p className="mt-1 font-serif text-3xl tabular-nums">{(weekTotal / 60).toFixed(1)} h</p>
         </article>
-        <article className="rounded-lg border border-border bg-card px-4 py-3">
+        <article className="rounded-[12px] border border-border bg-card px-4 py-3">
           <p className="text-xs text-ink-2">Estimado en soles</p>
           <p className="mt-1 font-serif text-3xl tabular-nums">{formatMoney(amount, "PEN")}</p>
         </article>
       </div>
 
       <form
-        className="mt-4 grid gap-2 rounded-lg border border-border bg-card p-4 md:grid-cols-2"
+        className="mt-4 grid gap-2 rounded-[12px] border border-border bg-card p-4 md:grid-cols-2"
         onSubmit={(event) => {
           event.preventDefault();
           setEntries([
@@ -111,7 +111,7 @@ export function TimesheetView() {
         </button>
       </form>
 
-      <div className="mt-4 overflow-x-auto rounded-lg border border-border bg-card">
+      <div className="mt-4 overflow-x-auto rounded-[12px] border border-border bg-card">
         <table className="w-full min-w-[720px] text-left text-sm">
           <thead className="border-b border-border text-xs text-ink-2">
             <tr>

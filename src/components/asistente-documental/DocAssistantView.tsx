@@ -103,7 +103,7 @@ export function DocAssistantView() {
       </p>
       <div className="mt-1 flex flex-wrap items-center gap-2">
         <h1 className="font-serif text-3xl">Asistente documental</h1>
-        <span className="rounded-full bg-risk-medium-soft px-2 py-0.5 text-xs text-risk-medium">Demo</span>
+        <span className="rounded-[12px] bg-risk-medium-soft px-2 py-0.5 text-xs text-risk-medium">Demo</span>
       </div>
       <p className="mt-2 max-w-3xl text-sm text-ink-2">
         Sube o pega documentos para resumirlos, extraer datos jurídicos estructurados, comparar dos versiones cláusula por cláusula o solicitar una resolución que no figure en la base de datos.
@@ -141,7 +141,7 @@ export function DocAssistantView() {
 
       {tab === "analizar" && (
         <div className="mt-5 grid gap-5 xl:grid-cols-[1fr_1.15fr]">
-          <section className="rounded-lg border border-border bg-card p-4">
+          <section className="rounded-[12px] border border-border bg-card p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-sm font-medium">Documento de entrada</h2>
               <div className="flex flex-wrap items-center gap-2">
@@ -199,21 +199,21 @@ export function DocAssistantView() {
 
           <section className="space-y-4">
             <div className="grid grid-cols-3 gap-3">
-              <article className="rounded-lg border border-border bg-card p-3">
+              <article className="rounded-[12px] border border-border bg-card p-3">
                 <p className="text-[11px] text-ink-2">Palabras</p>
                 <p className="mt-1 font-serif text-2xl tabular-nums">{analysis.wordCount}</p>
               </article>
-              <article className="rounded-lg border border-border bg-card p-3">
+              <article className="rounded-[12px] border border-border bg-card p-3">
                 <p className="text-[11px] text-ink-2">Lectura estimada</p>
                 <p className="mt-1 font-serif text-2xl tabular-nums">{analysis.readingMinutes} min</p>
               </article>
-              <article className="rounded-lg border border-border bg-card p-3">
+              <article className="rounded-[12px] border border-border bg-card p-3">
                 <p className="text-[11px] text-ink-2">Normas detectadas</p>
                 <p className="mt-1 font-serif text-2xl tabular-nums">{analysis.norms.length}</p>
               </article>
             </div>
 
-            <article className="rounded-lg border border-border bg-card p-4">
+            <article className="rounded-[12px] border border-border bg-card p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-sm font-medium">Resumen ejecutivo</h2>
                 <div className="flex flex-wrap items-center gap-2">
@@ -235,7 +235,7 @@ export function DocAssistantView() {
               <p className="mt-2 text-sm leading-6 text-ink">{analysis.summary}</p>
             </article>
 
-            <article className="rounded-lg border border-border bg-card p-4">
+            <article className="rounded-[12px] border border-border bg-card p-4">
               <h2 className="text-sm font-medium">Extracción estructurada</h2>
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
                 <div>
@@ -265,7 +265,7 @@ export function DocAssistantView() {
               </div>
             </article>
 
-            <article className="rounded-lg border border-border bg-card p-4">
+            <article className="rounded-[12px] border border-border bg-card p-4">
               <h2 className="text-sm font-medium">Obligaciones y cláusulas clave</h2>
               <ul className="mt-2 space-y-2 text-xs leading-5 text-ink">
                 {analysis.obligations.length ? (
@@ -286,7 +286,7 @@ export function DocAssistantView() {
       {tab === "comparar" && (
         <div className="mt-5 space-y-4">
           <div className="grid gap-4 lg:grid-cols-2">
-            <section className="rounded-lg border border-border bg-card p-4">
+            <section className="rounded-[12px] border border-border bg-card p-4">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="text-sm font-medium">Versión A (Base)</h2>
                 <label className="cursor-pointer rounded border border-border bg-surface px-2 py-1 text-[11px] text-ink hover:bg-surface-2">
@@ -311,7 +311,7 @@ export function DocAssistantView() {
               />
             </section>
 
-            <section className="rounded-lg border border-border bg-card p-4">
+            <section className="rounded-[12px] border border-border bg-card p-4">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="text-sm font-medium">Versión B (Propuesta)</h2>
                 <label className="cursor-pointer rounded border border-border bg-surface px-2 py-1 text-[11px] text-ink hover:bg-surface-2">
@@ -337,7 +337,7 @@ export function DocAssistantView() {
             </section>
           </div>
 
-          <section className="rounded-lg border border-border bg-card p-4">
+          <section className="rounded-[12px] border border-border bg-card p-4">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
               <h2 className="text-sm font-medium">Resultado de comparación cláusula por cláusula</h2>
               <div className="flex flex-wrap gap-2 text-xs tabular-nums">
@@ -378,7 +378,7 @@ export function DocAssistantView() {
 
       {tab === "solicitar" && (
         <div className="mt-5 grid gap-5 lg:grid-cols-[1fr_1.1fr]">
-          <form onSubmit={submitDocRequest} className="rounded-lg border border-border bg-card p-4 space-y-3">
+          <form onSubmit={submitDocRequest} className="rounded-[12px] border border-border bg-card p-4 space-y-3">
             <h2 className="text-sm font-medium">Solicitar documento no hallado en base de datos</h2>
             <p className="text-xs text-ink-2">
               Replica el servicio de localización documental: indica la casación, sentencia o norma que necesitas. En modo demo, la solicitud se registra localmente en tu sesión.
@@ -445,7 +445,7 @@ export function DocAssistantView() {
             )}
           </form>
 
-          <section className="rounded-lg border border-border bg-card p-4">
+          <section className="rounded-[12px] border border-border bg-card p-4">
             <h2 className="text-sm font-medium">Solicitudes recientes ({requests.length})</h2>
             <ul className="mt-3 space-y-3">
               {requests.map((item) => (

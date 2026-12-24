@@ -1,165 +1,194 @@
-
 @import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ============================================================
-   tokens.css — Sistema de diseño «Glosa» v0.1 (IA para estudios jurídicos)
-   Light = modo principal (lectura de contratos). Dark = sobrio, carbón cálido.
-   Compatible con Tailwind v4 (@theme inline) y v3 (ver style-guide.md), shadcn/ui y 21st.dev.
-   Pegar en app/globals.css DESPUÉS de @import "tailwindcss";
+   LexIA v6 — Dirección AGG
+   Fotografía cálida, titulares Plus Jakarta Sans con degradado
+   durazno → rosa → violeta, Inter en interfaz, radios 20/22/12px.
    ============================================================ */
 
 :root {
-  --bg: #FAF9F6;
-  --surface: #FFFFFF;
-  --surface-2: #F2F0EC;
-  --surface-3: #EAE7E0;
-  --border: #E3E0D8;
-  --border-strong: #CFCAC0;
-  --ink: #141413;
-  --ink-2: #57534E;
-  --ink-3: #6B665F;
-  --primary: #6E1F2F;
-  --primary-hover: #571725;
-  --primary-fg: #FFFFFF;
-  --primary-text: #6E1F2F;
-  --primary-subtle: #F4E9EA;
-  --tinta: #254A7C;
-  --tinta-subtle: #E8EEF6;
-  --risk-high: #A4231B;
-  --risk-high-soft: #FCEDEA;
-  --risk-high-line: #E6A59D;
-  --risk-high-solid: #B8301F;
-  --risk-medium: #7A4B06;
-  --risk-medium-soft: #FBF0D9;
-  --risk-medium-line: #E0BA6C;
-  --risk-medium-solid: #A8700F;
-  --risk-low: #2C5E43;
-  --risk-low-soft: #E7F1EA;
-  --risk-low-line: #A6C8B2;
-  --risk-low-solid: #3F7A58;
-  --redline-ins: #1D4F8F;
-  --redline-ins-soft: #E6EEF9;
-  --redline-ins-line: #9DB9E0;
-  --redline-ins-solid: #2F6BB8;
-  --redline-del: #8A3340;
-  --redline-del-soft: #F8E9EB;
-  --redline-del-line: #DDAAB2;
-  --redline-del-solid: #B04A5A;
-  /* alias shadcn/ui · 21st.dev (bg-background, text-foreground, bg-card, bg-primary, border-border...) */
-  --background: #FAF9F6;
-  --foreground: #141413;
-  --card: #FFFFFF;
-  --card-foreground: #141413;
-  --popover: #FFFFFF;
-  --popover-foreground: #141413;
-  --primary-foreground: #FFFFFF;
-  --secondary: #F2F0EC;
-  --secondary-foreground: #141413;
-  --muted: #F2F0EC;
-  --muted-foreground: #57534E;
-  --accent: #EAE7E0;
-  --accent-foreground: #141413;
-  --destructive: #A4231B;
-  --destructive-foreground: #FFFFFF;
-  --input: #CFCAC0;
-  --ring: #6E1F2F;
-  --sidebar: #F2F0EC;
-  --sidebar-foreground: #141413;
-  --sidebar-primary: #6E1F2F;
-  --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: #EAE7E0;
-  --sidebar-accent-foreground: #141413;
-  --sidebar-border: #E3E0D8;
-  --sidebar-ring: #6E1F2F;
+  --noche: #120E1B;
+  --noche-2: #1B1626;
+  --noche-3: #251C33;
+  --crema: #F6F1EC;
+  --crema-2: #EFE8E1;
+  --lavanda: #F1ECF4;
+  --blanco: #FFFFFF;
+  --tinta-base: #1B1626;
+  --tinta-2: #4A4356;
+  --tinta-3: #665F72;
+  --violeta: #6D3BE6;
+  --violeta-2: #7C4DF0;
+  --violeta-oscuro: #5B2BC4;
+  --durazno: #FFC49A;
+  --rosa: #F49AB6;
+  --lila: #B98AF0;
+  --grad: linear-gradient(100deg, #FFC49A 0%, #F49AB6 48%, #B98AF0 100%);
+  --grad-btn: linear-gradient(135deg, #7C4DF0 0%, #5B2BC4 100%);
 
-  /* Forma y elevación (sobrio: casi sin sombras) */
-  --radius: 4px;
-  --radius-sm: 2px;
-  --radius-md: 4px;
-  --radius-lg: 6px;
-  --radius-xl: 8px;
+  /* Tokens de aplicación (modo claro crema) */
+  --bg: #F6F1EC;
+  --surface: #FFFFFF;
+  --surface-2: #EFE8E1;
+  --surface-3: #E6DDD4;
+  --border: rgba(27, 22, 38, 0.10);
+  --border-strong: rgba(27, 22, 38, 0.18);
+  --ink: #1B1626;
+  --ink-2: #4A4356;
+  --ink-3: #665F72;
+
+  --primary: #6D3BE6;
+  --primary-hover: #5B2BC4;
+  --primary-fg: #FFFFFF;
+  --primary-text: #5B2BC4;
+  --primary-subtle: #F1ECF4;
+
+  --tinta: #6D3BE6;
+  --tinta-subtle: #F1ECF4;
+
+  --risk-high: #B42336;
+  --risk-high-soft: #FCECEE;
+  --risk-high-line: #F1BCC4;
+  --risk-high-solid: #C93549;
+  --risk-medium: #9A5B13;
+  --risk-medium-soft: #FDF3E3;
+  --risk-medium-line: #EED0A2;
+  --risk-medium-solid: #C27B24;
+  --risk-low: #256347;
+  --risk-low-soft: #E9F5EE;
+  --risk-low-line: #AED7BF;
+  --risk-low-solid: #31825C;
+
+  --redline-ins: #5B2BC4;
+  --redline-ins-soft: #F1ECF4;
+  --redline-ins-line: #CDBDF2;
+  --redline-ins-solid: #6D3BE6;
+  --redline-del: #B42336;
+  --redline-del-soft: #FCECEE;
+  --redline-del-line: #F1BCC4;
+  --redline-del-solid: #C93549;
+
+  /* Alias shadcn/ui */
+  --background: #F6F1EC;
+  --foreground: #1B1626;
+  --card: #FFFFFF;
+  --card-foreground: #1B1626;
+  --popover: #FFFFFF;
+  --popover-foreground: #1B1626;
+  --primary-foreground: #FFFFFF;
+  --secondary: #EFE8E1;
+  --secondary-foreground: #1B1626;
+  --muted: #EFE8E1;
+  --muted-foreground: #4A4356;
+  --accent: #F1ECF4;
+  --accent-foreground: #1B1626;
+  --destructive: #B42336;
+  --destructive-foreground: #FFFFFF;
+  --input: rgba(27, 22, 38, 0.16);
+  --ring: #6D3BE6;
+
+  /* Sidebar siempre azul noche v6 */
+  --sidebar: #120E1B;
+  --sidebar-foreground: #FFFFFF;
+  --sidebar-primary: #7C4DF0;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #1B1626;
+  --sidebar-accent-foreground: #FFFFFF;
+  --sidebar-border: rgba(255, 255, 255, 0.10);
+  --sidebar-ring: #B98AF0;
+
+  /* Radios v6: botones 12px, tarjetas 20px, fotos 22px */
+  --radius: 12px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
   --elev-hairline: 0 0 0 1px var(--border);
-  --elev-sm: 0 1px 2px 0 rgb(20 20 19 / 0.04);
-  --elev-pop: 0 8px 24px -8px rgb(20 20 19 / 0.14), 0 0 0 1px var(--border);
+  --elev-sm: 0 14px 32px -24px rgba(27, 22, 38, 0.25);
+  --elev-pop: 0 20px 44px -20px rgba(27, 22, 38, 0.3), 0 0 0 1px var(--border);
   color-scheme: light;
 
-  /* Tipografía (las variables --font-* las inyecta next/font en layout.tsx) */
-  --font-display: var(--font-newsreader), "Newsreader", Georgia, "Times New Roman", serif;
-  --font-ui: var(--font-inter), "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Tipografías v6 */
+  --font-display: var(--font-jakarta), "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-ui: var(--font-inter), "Inter", system-ui, -apple-system, sans-serif;
   --font-clause: var(--font-plex-mono), "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
 }
 
 .dark {
-  --bg: #111110;
-  --surface: #1A1918;
-  --surface-2: #232220;
-  --surface-3: #2C2B29;
-  --border: #2F2D2A;
-  --border-strong: #45423E;
-  --ink: #F4F3EF;
-  --ink-2: #A39E96;
-  --ink-3: #8E8982;
-  --primary: #9E2F44;
-  --primary-hover: #B23A51;
+  --bg: #120E1B;
+  --surface: #1B1626;
+  --surface-2: #251C33;
+  --surface-3: #302442;
+  --border: rgba(255, 255, 255, 0.12);
+  --border-strong: rgba(255, 255, 255, 0.22);
+  --ink: #F8F5FB;
+  --ink-2: #C7BFD3;
+  --ink-3: #9E94AD;
+
+  --primary: #7C4DF0;
+  --primary-hover: #6D3BE6;
   --primary-fg: #FFFFFF;
-  --primary-text: #E8A0AB;
-  --primary-subtle: #2B1A1E;
-  --tinta: #8DB0E3;
-  --tinta-subtle: #16212F;
-  --risk-high: #FF9E92;
-  --risk-high-soft: #3A1C1A;
-  --risk-high-line: #7A3731;
-  --risk-high-solid: #F0705F;
-  --risk-medium: #E8BD6A;
-  --risk-medium-soft: #33270F;
-  --risk-medium-line: #6E5420;
-  --risk-medium-solid: #D9A441;
-  --risk-low: #8FCBA3;
-  --risk-low-soft: #17291E;
-  --risk-low-line: #3A6048;
-  --risk-low-solid: #5FAE7E;
-  --redline-ins: #8DB8F0;
-  --redline-ins-soft: #14233A;
-  --redline-ins-line: #365A8E;
-  --redline-ins-solid: #5B94E0;
-  --redline-del: #E59AA5;
-  --redline-del-soft: #3A1B21;
-  --redline-del-line: #7A3A46;
-  --redline-del-solid: #D8707F;
-  /* alias shadcn/ui · 21st.dev (bg-background, text-foreground, bg-card, bg-primary, border-border...) */
-  --background: #111110;
-  --foreground: #F4F3EF;
-  --card: #1A1918;
-  --card-foreground: #F4F3EF;
-  --popover: #1A1918;
-  --popover-foreground: #F4F3EF;
+  --primary-text: #D3B4FA;
+  --primary-subtle: #251C33;
+
+  --tinta: #B98AF0;
+  --tinta-subtle: #251C33;
+
+  --risk-high: #FF9BA8;
+  --risk-high-soft: #361924;
+  --risk-high-line: #6F2E41;
+  --risk-high-solid: #F26B7E;
+  --risk-medium: #FFC49A;
+  --risk-medium-soft: #332319;
+  --risk-medium-line: #694731;
+  --risk-medium-solid: #F0A36B;
+  --risk-low: #8CD6B1;
+  --risk-low-soft: #162B22;
+  --risk-low-line: #2F5C49;
+  --risk-low-solid: #58B88A;
+
+  --redline-ins: #B98AF0;
+  --redline-ins-soft: #251C33;
+  --redline-ins-line: #4C376B;
+  --redline-ins-solid: #9F6CE8;
+  --redline-del: #F49AB6;
+  --redline-del-soft: #341A26;
+  --redline-del-line: #6E334E;
+  --redline-del-solid: #E37497;
+
+  --background: #120E1B;
+  --foreground: #F8F5FB;
+  --card: #1B1626;
+  --card-foreground: #F8F5FB;
+  --popover: #1B1626;
+  --popover-foreground: #F8F5FB;
   --primary-foreground: #FFFFFF;
-  --secondary: #232220;
-  --secondary-foreground: #F4F3EF;
-  --muted: #232220;
-  --muted-foreground: #A39E96;
-  --accent: #2C2B29;
-  --accent-foreground: #F4F3EF;
-  --destructive: #F0705F;
-  --destructive-foreground: #111110;
-  --input: #45423E;
-  --ring: #C9606F;
-  --sidebar: #232220;
-  --sidebar-foreground: #F4F3EF;
-  --sidebar-primary: #9E2F44;
+  --secondary: #251C33;
+  --secondary-foreground: #F8F5FB;
+  --muted: #251C33;
+  --muted-foreground: #C7BFD3;
+  --accent: #251C33;
+  --accent-foreground: #F8F5FB;
+  --destructive: #FF9BA8;
+  --destructive-foreground: #120E1B;
+  --input: rgba(255, 255, 255, 0.22);
+  --ring: #B98AF0;
+
+  --sidebar: #120E1B;
+  --sidebar-foreground: #FFFFFF;
+  --sidebar-primary: #7C4DF0;
   --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: #2C2B29;
-  --sidebar-accent-foreground: #F4F3EF;
-  --sidebar-border: #2F2D2A;
-  --sidebar-ring: #C9606F;
+  --sidebar-accent: #1B1626;
+  --sidebar-accent-foreground: #FFFFFF;
+  --sidebar-border: rgba(255, 255, 255, 0.12);
+  --sidebar-ring: #B98AF0;
   --elev-sm: none;
-  --elev-pop: 0 12px 32px -12px rgb(0 0 0 / 0.6), 0 0 0 1px var(--border);
+  --elev-pop: 0 20px 44px -16px rgba(0, 0, 0, 0.65), 0 0 0 1px var(--border);
   color-scheme: dark;
 }
 
-/* ---------- Tailwind v4: expone los tokens como utilidades ---------- */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -188,7 +217,6 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
 
-  /* Marca y papel */
   --color-paper: var(--bg);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
@@ -203,7 +231,6 @@
   --color-tinta: var(--tinta);
   --color-tinta-subtle: var(--tinta-subtle);
 
-  /* Riesgo y redline: text-risk-high, bg-risk-high-soft, border-risk-high-line, bg-risk-high-solid */
   --color-risk-high: var(--risk-high);          --color-risk-high-soft: var(--risk-high-soft);       --color-risk-high-line: var(--risk-high-line);       --color-risk-high-solid: var(--risk-high-solid);
   --color-risk-medium: var(--risk-medium);      --color-risk-medium-soft: var(--risk-medium-soft);   --color-risk-medium-line: var(--risk-medium-line);   --color-risk-medium-solid: var(--risk-medium-solid);
   --color-risk-low: var(--risk-low);            --color-risk-low-soft: var(--risk-low-soft);         --color-risk-low-line: var(--risk-low-line);         --color-risk-low-solid: var(--risk-low-solid);
@@ -212,59 +239,17 @@
 
   --font-sans: var(--font-ui);
   --font-serif: var(--font-display);
+  --font-display: var(--font-display);
   --font-mono: var(--font-clause);
 
-  --radius-sm: 2px;
-  --radius-md: 4px;
-  --radius-lg: 6px;
-  --radius-xl: 8px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
   --shadow-hairline: var(--elev-hairline);
   --shadow-sm: var(--elev-sm);
   --shadow-pop: var(--elev-pop);
-}
 
-/* ---------- Base ---------- */
-@layer base {
-  * { border-color: var(--border); }
-  body {
-    background: var(--background);
-    color: var(--foreground);
-    font-family: var(--font-ui);
-    -webkit-font-smoothing: antialiased;
-  }
-  ::selection { background: var(--primary-subtle); color: var(--ink); }
-}
-
-/* ---------- Componentes de dominio jurídico (Tailwind-ready, clases planas) ---------- */
-@layer components {
-  /* Lectura de contrato: serif editorial, medida cómoda (~68 caracteres) */
-  .doc-prose { font-family: var(--font-display); font-size: 1.0625rem; line-height: 1.7; max-width: 68ch; color: var(--ink); font-variation-settings: "opsz" 16; }
-  .doc-heading { font-family: var(--font-display); font-weight: 500; letter-spacing: -0.01em; font-variation-settings: "opsz" 48; }
-  .font-clause, .cite { font-family: var(--font-clause); font-size: 0.8125rem; letter-spacing: 0; }
-  .cite { color: var(--tinta); background: var(--tinta-subtle); padding: 0 .35em; border-radius: var(--radius-sm); }
-
-  /* Hallazgos por severidad: resaltado de cláusula (bloque) */
-  .risk-high   { color: var(--risk-high);   background: var(--risk-high-soft);   box-shadow: inset 3px 0 0 var(--risk-high-solid); }
-  .risk-medium { color: var(--risk-medium); background: var(--risk-medium-soft); box-shadow: inset 3px 0 0 var(--risk-medium-solid); }
-  .risk-low    { color: var(--risk-low);    background: var(--risk-low-soft);    box-shadow: inset 3px 0 0 var(--risk-low-solid); }
-  /* El texto del contrato dentro del bloque sigue en --ink; solo etiquetas/badges usan el color de riesgo */
-  .risk-mark-high   { background: var(--risk-high-soft);   box-shadow: inset 3px 0 0 var(--risk-high-solid); }
-  .risk-mark-medium { background: var(--risk-medium-soft); box-shadow: inset 3px 0 0 var(--risk-medium-solid); }
-  .risk-mark-low    { background: var(--risk-low-soft);    box-shadow: inset 3px 0 0 var(--risk-low-solid); }
-
-  /* Badge de severidad: SIEMPRE texto + color (no depender solo del color) */
-  .badge-risk { display: inline-flex; align-items: center; gap: .35em; font: 600 .6875rem/1 var(--font-ui); letter-spacing: .04em; text-transform: uppercase; padding: .3em .55em; border: 1px solid; border-radius: var(--radius-sm); }
-  .badge-risk-high   { color: var(--risk-high);   background: var(--risk-high-soft);   border-color: var(--risk-high-line); }
-  .badge-risk-medium { color: var(--risk-medium); background: var(--risk-medium-soft); border-color: var(--risk-medium-line); }
-  .badge-risk-low    { color: var(--risk-low);    background: var(--risk-low-soft);    border-color: var(--risk-low-line); }
-
-  /* Control de cambios (redline) */
-  .redline-ins { color: var(--redline-ins); background: var(--redline-ins-soft); text-decoration: underline; text-decoration-color: var(--redline-ins-solid); text-decoration-thickness: 1.5px; text-underline-offset: 3px; border-radius: 1px; }
-  .redline-del { color: var(--redline-del); background: var(--redline-del-soft); text-decoration: line-through; text-decoration-color: var(--redline-del-solid); text-decoration-thickness: 1.5px; border-radius: 1px; }
-}
-
-
-@theme inline {
   --color-bg: var(--bg);
   --color-line: var(--border);
   --color-primary-fg: var(--primary-fg);
@@ -277,8 +262,163 @@
   --color-bajo-soft: var(--risk-low-soft);
 }
 
+/* ---------- Base ---------- */
+@layer base {
+  * { border-color: var(--border); }
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-ui);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+  }
+  ::selection { background: #F1ECF4; color: #1B1626; }
+}
+
+/* ---------- Utilidades LexIA v6 (AGG) ---------- */
+@layer components {
+  .v6-grad {
+    background: var(--grad);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+  }
+  .v6-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--font-display);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #5B2BC4;
+  }
+  .v6-eyebrow::before {
+    content: "";
+    width: 22px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--grad);
+    flex: 0 0 auto;
+  }
+  .dark .v6-eyebrow {
+    color: #E3C3F6;
+  }
+  .v6-eyebrow-dark {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--font-display);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #E3C3F6;
+  }
+  .v6-eyebrow-dark::before {
+    content: "";
+    width: 22px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--grad);
+    flex: 0 0 auto;
+  }
+
+  .v6-btn-violet {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    border-radius: 12px;
+    padding: 12px 18px;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 14px;
+    letter-spacing: -0.01em;
+    color: #FFFFFF;
+    background: var(--grad-btn);
+    box-shadow: 0 10px 26px -12px rgba(109, 59, 230, 0.72);
+    transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+    cursor: pointer;
+  }
+  .v6-btn-violet:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 14px 30px -12px rgba(109, 59, 230, 0.85);
+  }
+  .v6-btn-white {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    border-radius: 12px;
+    padding: 12px 18px;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 14px;
+    letter-spacing: -0.01em;
+    color: #1B1626;
+    background: #FFFFFF;
+    transition: transform 0.15s ease, background-color 0.15s ease;
+    cursor: pointer;
+  }
+  .v6-btn-white:hover {
+    background: #F6F1EC;
+  }
+  .v6-btn-dark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border-radius: 12px;
+    padding: 10px 16px;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 13.5px;
+    color: #FFFFFF;
+    background: #1B1626;
+    transition: background-color 0.15s ease;
+    cursor: pointer;
+  }
+  .v6-btn-dark:hover {
+    background: #251C33;
+  }
+  .v6-card {
+    border-radius: 20px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    box-shadow: var(--elev-sm);
+  }
+
+  /* Componentes de dominio jurídico */
+  .doc-prose { font-family: var(--font-ui); font-size: 0.96875rem; line-height: 1.7; max-width: 68ch; color: var(--ink); }
+  .doc-heading { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.025em; }
+  .font-clause, .cite { font-family: var(--font-clause); font-size: 0.78rem; letter-spacing: 0; }
+  .cite { color: var(--primary-text); background: var(--primary-subtle); padding: 0.1em 0.45em; border-radius: 6px; }
+
+  .risk-high   { color: var(--risk-high);   background: var(--risk-high-soft);   box-shadow: inset 3px 0 0 var(--risk-high-solid); }
+  .risk-medium { color: var(--risk-medium); background: var(--risk-medium-soft); box-shadow: inset 3px 0 0 var(--risk-medium-solid); }
+  .risk-low    { color: var(--risk-low);    background: var(--risk-low-soft);    box-shadow: inset 3px 0 0 var(--risk-low-solid); }
+  .risk-mark-high   { background: var(--risk-high-soft);   box-shadow: inset 3px 0 0 var(--risk-high-solid); }
+  .risk-mark-medium { background: var(--risk-medium-soft); box-shadow: inset 3px 0 0 var(--risk-medium-solid); }
+  .risk-mark-low    { background: var(--risk-low-soft);    box-shadow: inset 3px 0 0 var(--risk-low-solid); }
+
+  .badge-risk { display: inline-flex; align-items: center; gap: 0.35em; font: 700 0.6875rem/1 var(--font-display); letter-spacing: 0.04em; text-transform: uppercase; padding: 0.4em 0.7em; border: 1px solid; border-radius: 8px; }
+  .badge-risk-high   { color: var(--risk-high);   background: var(--risk-high-soft);   border-color: var(--risk-high-line); }
+  .badge-risk-medium { color: var(--risk-medium); background: var(--risk-medium-soft); border-color: var(--risk-medium-line); }
+  .badge-risk-low    { color: var(--risk-low);    background: var(--risk-low-soft);    border-color: var(--risk-low-line); }
+
+  .redline-ins { color: var(--redline-ins); background: var(--redline-ins-soft); text-decoration: underline; text-decoration-color: var(--redline-ins-solid); text-decoration-thickness: 1.5px; text-underline-offset: 3px; border-radius: 4px; }
+  .redline-del { color: var(--redline-del); background: var(--redline-del-soft); text-decoration: line-through; text-decoration-color: var(--redline-del-solid); text-decoration-thickness: 1.5px; border-radius: 4px; }
+}
+
 html, body { min-height: 100%; }
-body { overflow-x: hidden; }
 
 :focus-visible {
   outline: 2px solid var(--ring);
@@ -290,7 +430,7 @@ body { overflow-x: hidden; }
   left: 0.75rem;
   top: -3rem;
   z-index: 80;
-  border-radius: var(--radius-md);
+  border-radius: 12px;
   background: var(--primary);
   color: var(--primary-fg);
   padding: 0.5rem 0.75rem;
@@ -306,29 +446,31 @@ body { overflow-x: hidden; }
 .word-editor .ProseMirror {
   min-height: 240mm;
   outline: none;
-  font-family: var(--font-display);
-  font-size: 12pt;
-  line-height: 1.5;
-  color: #141413;
+  font-family: var(--font-ui);
+  font-size: 11pt;
+  line-height: 1.6;
+  color: #1B1626;
 }
-.word-editor .ProseMirror h1 { font-size: 20pt; font-weight: 600; margin: 0.6em 0 0.3em; }
-.word-editor .ProseMirror h2 { font-size: 16pt; font-weight: 600; margin: 0.6em 0 0.3em; }
-.word-editor .ProseMirror h3 { font-size: 13pt; font-weight: 600; margin: 0.5em 0 0.25em; }
+.word-editor .ProseMirror h1 { font-size: 18pt; font-weight: 700; margin: 0.6em 0 0.3em; }
+.word-editor .ProseMirror h2 { font-size: 14pt; font-weight: 700; margin: 0.6em 0 0.3em; }
+.word-editor .ProseMirror h3 { font-size: 12pt; font-weight: 700; margin: 0.5em 0 0.25em; }
 .word-editor .ProseMirror p { margin: 0 0 0.55em; }
 .word-editor .ProseMirror ul { list-style: disc; padding-left: 1.4em; }
 .word-editor .ProseMirror ol { list-style: decimal; padding-left: 1.4em; }
 .word-editor .ProseMirror table { border-collapse: collapse; width: 100%; margin: 0.6em 0; }
-.word-editor .ProseMirror td, .word-editor .ProseMirror th { border: 1px solid #cfcac0; padding: 4px 6px; vertical-align: top; }
-.word-editor .ProseMirror .cite { color: #254a7c; background: #e8eef6; }
+.word-editor .ProseMirror td, .word-editor .ProseMirror th { border: 1px solid rgba(27, 22, 38, 0.14); padding: 4px 6px; vertical-align: top; }
+.word-editor .ProseMirror .cite { color: #5B2BC4; background: #F1ECF4; }
 .word-page {
   width: min(210mm, 100%);
   min-height: 297mm;
-  background: #fff;
-  color: #141413;
-  box-shadow: 0 1px 2px rgb(20 20 19 / 0.08), 0 0 0 1px var(--border);
+  background: #FFFFFF;
+  color: #1B1626;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  box-shadow: 0 18px 40px -32px rgba(27, 22, 38, 0.3);
   padding: 18mm 16mm;
 }
 @media (max-width: 640px) {
-  .word-page { min-height: 70vh; padding: 16px 14px; }
+  .word-page { min-height: 70vh; padding: 16px 14px; border-radius: 14px; }
   .word-editor .ProseMirror { min-height: 50vh; }
 }

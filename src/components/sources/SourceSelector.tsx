@@ -44,7 +44,7 @@ export function SourceSelector({ compact = false }: { compact?: boolean }) {
             <button
               key={name}
               type="button"
-              className="max-w-full truncate rounded-full bg-tinta-subtle px-2 py-0.5 text-xs text-tinta"
+              className="max-w-full truncate rounded-[12px] bg-tinta-subtle px-2 py-0.5 text-xs text-tinta"
               onClick={() => toggleSourceName(name)}
               title={name}
             >
@@ -58,7 +58,7 @@ export function SourceSelector({ compact = false }: { compact?: boolean }) {
         </div>
       )}
       {open && (
-        <div className="mt-2 rounded-lg border border-border bg-card p-3">
+        <div className="mt-2 rounded-[12px] border border-border bg-card p-3">
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
@@ -72,7 +72,7 @@ export function SourceSelector({ compact = false }: { compact?: boolean }) {
                 key={item.name}
                 type="button"
                 title={item.name}
-                className="rounded-full border border-border px-2 py-0.5 text-xs hover:bg-surface-2"
+                className="rounded-[12px] border border-border px-2 py-0.5 text-xs hover:bg-surface-2"
                 onClick={() => {
                   if (selection.all) setSourceSelection({ all: false, names: [item.name] });
                   else toggleSourceName(item.name);

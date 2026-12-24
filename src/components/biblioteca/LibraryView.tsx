@@ -131,7 +131,7 @@ export function LibraryView() {
       </p>
       <div className="mt-1 flex flex-wrap items-center gap-2">
         <h1 className="font-serif text-3xl">Biblioteca virtual</h1>
-        <span className="rounded-full bg-risk-medium-soft px-2 py-0.5 text-xs text-risk-medium">Demo</span>
+        <span className="rounded-[12px] bg-risk-medium-soft px-2 py-0.5 text-xs text-risk-medium">Demo</span>
       </div>
       <p className="mt-2 max-w-3xl text-sm text-ink-2">
         Consulta tratados, revistas jurídicas, compendios legislativos y boletines de actualidad normativa en el lector interactivo con búsqueda interna, marcadores, notas al margen y citas bibliográficas.
@@ -177,7 +177,7 @@ export function LibraryView() {
                   <button
                     type="button"
                     onClick={() => selectWork(work)}
-                    className={`w-full rounded-lg border p-3.5 text-left transition ${
+                    className={`w-full rounded-[12px] border p-3.5 text-left transition ${
                       selected
                         ? "border-primary bg-primary-subtle/50"
                         : "border-border bg-card hover:bg-surface-2"
@@ -203,7 +203,7 @@ export function LibraryView() {
 
         {/* Lector interactivo */}
         <section className="min-w-0 space-y-4">
-          <article className="rounded-lg border border-border bg-card p-5">
+          <article className="rounded-[12px] border border-border bg-card p-5">
             <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-4">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -341,7 +341,7 @@ export function LibraryView() {
           </article>
 
           {/* Notas personales del capítulo */}
-          <article className="rounded-lg border border-border bg-card p-4">
+          <article className="rounded-[12px] border border-border bg-card p-4">
             <h2 className="inline-flex items-center gap-1.5 text-sm font-medium text-ink">
               <StickyNote className="h-4 w-4 text-primary-text" aria-hidden="true" />
               Notas y glosas personales ({chapterNotes.length})

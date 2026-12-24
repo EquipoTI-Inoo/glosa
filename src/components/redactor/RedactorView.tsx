@@ -64,7 +64,7 @@ export function RedactorView() {
               type="button"
               onClick={() => selectTemplate(item.id)}
               className={cn(
-                "rounded-lg border px-3 py-2 text-left",
+                "rounded-[12px] border px-3 py-2 text-left",
                 item.id === template.id ? "border-primary bg-tinta-subtle" : "border-line bg-surface",
               )}
             >
@@ -81,7 +81,7 @@ export function RedactorView() {
                 type="button"
                 onClick={() => setStep(index)}
                 className={cn(
-                  "rounded-full px-3 py-1",
+                  "rounded-[12px] px-3 py-1",
                   step === index ? "bg-primary text-primary-fg" : "bg-surface-2",
                 )}
               >
@@ -154,7 +154,7 @@ export function RedactorView() {
             {template.clauses.map((clause) => {
               const checked = clauses.includes(clause.id);
               return (
-                <label key={clause.id} className="block rounded-lg border border-line bg-surface p-3">
+                <label key={clause.id} className="block rounded-[12px] border border-line bg-surface p-3">
                   <span className="flex items-start gap-2">
                     <input
                       type="checkbox"

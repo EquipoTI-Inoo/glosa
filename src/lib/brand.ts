@@ -1,19 +1,21 @@
 export const brand = {
-  name: "Glosa",
-  legalName: "Glosa",
-  tagline: "Anotación, cita y criterio para el estudio",
-  productLine: "Plataforma de IA para estudios jurídicos en Perú y LatAm",
+  name: "LexIA",
+  legalName: "LexIA",
+  agentName: "Alexia",
+  agentMonogram: "Ax",
+  tagline: "Inteligencia jurídica con fuentes verificables",
+  productLine: "Plataforma de inteligencia jurídica para estudios corporativos",
   locale: "es-PE",
   jurisdiction: "Perú",
-  supportEmail: "hola@glosa.legal",
+  supportEmail: "[correo@dominio.pe · CONFIRMAR]",
   disclaimer:
-    "Glosa propone y el abogado decide. Toda afirmación jurídica relevante debe contrastarse con la fuente citada. Nada sale del estudio sin revisión humana.",
+    "Alexia usa IA y puede cometer errores. Contrasta siempre con la fuente citada; la decisión final es del abogado. Nada sale del estudio sin revisión humana.",
   confidentiality:
-    "La información del estudio está sujeta a secreto profesional y a la Ley 29733 de Protección de Datos Personales. Glosa no usa los documentos del cliente para entrenar modelos.",
+    "Tratamiento alineado a la Ley N.º 29733 y al secreto profesional. Alexia usa IA y puede cometer errores; toda afirmación debe contrastarse con su fuente citada.",
   demoNotice:
-    "Corpus de demostración. Las fichas ilustran el flujo y no provienen en vivo de las entidades del directorio. No sustituyen la consulta en la fuente oficial.",
+    "Datos ilustrativos. El corpus mostrado es de demostración y no proviene en vivo de las entidades del directorio. No sustituye la consulta en la fuente oficial.",
   loginQuote:
-    "El resumen que encabeza toda resolución y el escrito en Perú. Glosa anota al margen, cita la fuente y deja la decisión en manos del abogado.",
+    "Retoma tus expedientes, revisa contratos con calma y trabaja junto a Alexia en un entorno diseñado para la reserva profesional.",
 } as const;
 
 export type Brand = typeof brand;

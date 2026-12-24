@@ -87,7 +87,7 @@ export function CommandPalette() {
         role="dialog"
         aria-modal="true"
         aria-label="Paleta de comandos"
-        className="mx-auto w-full max-w-xl overflow-hidden rounded-xl border border-border bg-card shadow-pop"
+        className="mx-auto w-full max-w-xl overflow-hidden rounded-[12px] border border-border bg-card shadow-pop"
         onClick={(event) => event.stopPropagation()}
       >
         <input

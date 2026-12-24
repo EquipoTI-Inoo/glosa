@@ -164,7 +164,7 @@ export function ToolsView() {
       </p>
       <div className="mt-1 flex flex-wrap items-center gap-2">
         <h1 className="font-serif text-3xl">Herramientas jurídicas</h1>
-        <span className="rounded-full bg-risk-medium-soft px-2 py-0.5 text-xs text-risk-medium">Demo</span>
+        <span className="rounded-[12px] bg-risk-medium-soft px-2 py-0.5 text-xs text-risk-medium">Demo</span>
       </div>
       <p className="mt-2 max-w-3xl text-sm text-ink-2">
         Diccionario jurídico peruano, traductor jurídico bilingüe, conversor de divisas y unidades procesales (UIT/URP) y dictado por voz.
@@ -198,7 +198,7 @@ export function ToolsView() {
       {/* Diccionario */}
       {tab === "diccionario" && (
         <div className="mt-5 space-y-4">
-          <div className="grid gap-3 rounded-lg border border-border bg-card p-4 sm:grid-cols-[1fr_220px]">
+          <div className="grid gap-3 rounded-[12px] border border-border bg-card p-4 sm:grid-cols-[1fr_220px]">
             <label className="text-xs text-ink-2">
               Buscar voz jurídica
               <input
@@ -230,7 +230,7 @@ export function ToolsView() {
 
           <div className="grid gap-3 md:grid-cols-2">
             {dictResults.map((entry) => (
-              <article key={entry.id} className="rounded-lg border border-border bg-card p-4">
+              <article key={entry.id} className="rounded-[12px] border border-border bg-card p-4">
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="font-serif text-lg text-ink">{entry.term}</h2>
                   <span className="rounded bg-tinta-subtle px-2 py-0.5 text-[11px] text-tinta">
@@ -260,7 +260,7 @@ export function ToolsView() {
       {/* Traductor jurídico */}
       {tab === "traductor" && (
         <div className="mt-5 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-card px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-[12px] border border-border bg-card px-4 py-3">
             <div className="flex items-center gap-2 text-xs">
               <span className="font-medium text-ink">Dirección:</span>
               <button
@@ -284,7 +284,7 @@ export function ToolsView() {
           </div>
 
           <div className="grid gap-4 lg:grid-cols-2">
-            <section className="rounded-lg border border-border bg-card p-4">
+            <section className="rounded-[12px] border border-border bg-card p-4">
               <label className="block text-xs font-medium text-ink-2">
                 Texto original ({direction === "es-en" ? "Español" : "Inglés"})
                 <textarea
@@ -296,7 +296,7 @@ export function ToolsView() {
               </label>
             </section>
 
-            <section className="rounded-lg border border-border bg-card p-4">
+            <section className="rounded-[12px] border border-border bg-card p-4">
               <div className="flex items-center justify-between">
                 <h2 className="text-xs font-medium text-ink-2">
                   Traducción jurídica ({direction === "es-en" ? "Inglés" : "Español"})
@@ -337,7 +337,7 @@ export function ToolsView() {
       {/* Conversor de divisas y UIT */}
       {tab === "conversor" && (
         <div className="mt-5 grid gap-5 lg:grid-cols-[1.1fr_0.9fr]">
-          <section className="rounded-lg border border-border bg-card p-5 space-y-4">
+          <section className="rounded-[12px] border border-border bg-card p-5 space-y-4">
             <div className="rounded-md border border-risk-medium-line bg-risk-medium-soft px-3 py-2 text-xs text-risk-medium">
               <strong>Tipos de cambio y valores UIT/URP de ejemplo:</strong> no corresponden a una cotización SBS ni SUNAT en vivo. Verifica siempre el tipo de cambio oficial del día antes de liquidar cuantías o tasas.
             </div>
@@ -385,7 +385,7 @@ export function ToolsView() {
               </label>
             </div>
 
-            <div className="rounded-lg border border-border bg-surface-2 p-4">
+            <div className="rounded-[12px] border border-border bg-surface-2 p-4">
               <p className="text-xs text-ink-2">Resultado estimado (demo)</p>
               <p className="mt-1 font-serif text-3xl tabular-nums text-ink">
                 {convertedValue.toLocaleString("es-PE", {
@@ -404,7 +404,7 @@ export function ToolsView() {
             </div>
           </section>
 
-          <section className="rounded-lg border border-border bg-card p-5">
+          <section className="rounded-[12px] border border-border bg-card p-5">
             <h2 className="text-sm font-medium text-ink">Tabla de referencia utilizada (demo)</h2>
             <ul className="mt-3 space-y-2 text-xs">
               {(Object.entries(DEMO_RATES_IN_PEN) as [CurrencyUnit, { rate: number; label: string }][]).map(
@@ -428,7 +428,7 @@ export function ToolsView() {
       {/* Dictado y comandos de voz */}
       {tab === "dictado" && (
         <div className="mt-5 space-y-4">
-          <section className="rounded-lg border border-border bg-card p-5">
+          <section className="rounded-[12px] border border-border bg-card p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-sm font-medium text-ink">Dictado jurídico por voz (es-PE)</h2>

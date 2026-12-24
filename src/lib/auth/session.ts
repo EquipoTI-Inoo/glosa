@@ -8,8 +8,9 @@ export type Session = {
   firm: string;
 };
 
-export const SESSION_KEY = "glosa.session";
-export const SESSION_COOKIE = "glosa_session";
+export const SESSION_KEY = "lexia.session";
+export const LEGACY_SESSION_KEY = "glosa.session";
+export const SESSION_COOKIE = "lexia_session";
 
 export const demoProfiles: Session[] = [
   {
@@ -36,9 +37,9 @@ export const demoProfiles: Session[] = [
 ];
 
 export const roleAccess: Record<RoleId, string[]> = {
-  socia: ["/", "/casos", "/chat", "/reuniones", "/plazos", "/redactor", "/revisor", "/jurisprudencia", "/fuentes", "/cronologia", "/asistente-documental", "/biblioteca", "/analytics", "/herramientas", "/agenda"],
-  asociado: ["/", "/casos", "/chat", "/reuniones", "/plazos", "/redactor", "/revisor", "/jurisprudencia", "/fuentes", "/asistente-documental", "/biblioteca", "/analytics", "/herramientas", "/agenda"],
-  litigante: ["/", "/casos", "/chat", "/reuniones", "/plazos", "/cronologia", "/jurisprudencia", "/fuentes", "/asistente-documental", "/biblioteca", "/analytics", "/herramientas", "/agenda"],
+  socia: ["/", "/inicio", "/casos", "/chat", "/reuniones", "/plazos", "/redactor", "/revisor", "/jurisprudencia", "/fuentes", "/cronologia", "/asistente-documental", "/biblioteca", "/analytics", "/herramientas", "/agenda"],
+  asociado: ["/", "/inicio", "/casos", "/chat", "/reuniones", "/plazos", "/redactor", "/revisor", "/jurisprudencia", "/fuentes", "/asistente-documental", "/biblioteca", "/analytics", "/herramientas", "/agenda"],
+  litigante: ["/", "/inicio", "/casos", "/chat", "/reuniones", "/plazos", "/cronologia", "/jurisprudencia", "/fuentes", "/asistente-documental", "/biblioteca", "/analytics", "/herramientas", "/agenda"],
 };
 
 export function canAccess(role: RoleId, path: string) {
@@ -47,7 +48,7 @@ export function canAccess(role: RoleId, path: string) {
 
 export function readSession(): Session | null {
   if (typeof window === "undefined") return null;
-  const raw = localStorage.getItem(SESSION_KEY);
+  const raw = localStorage.getItem(SESSION_KEY) ?? localStorage.getItem(LEGACY_SESSION_KEY);
   if (!raw) return null;
   try {
     return JSON.parse(raw) as Session;
@@ -63,5 +64,6 @@ export function writeSession(session: Session) {
 
 export function clearSession() {
   localStorage.removeItem(SESSION_KEY);
+  localStorage.removeItem(LEGACY_SESSION_KEY);
   document.cookie = `${SESSION_COOKIE}=; path=/; Max-Age=0; SameSite=Lax`;
 }

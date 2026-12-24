@@ -89,7 +89,7 @@ export function CaseDetailView({ caseId }: { caseId: string }) {
         </button>
       </div>
 
-      <div className="mt-4 grid gap-3 rounded-lg border border-border bg-card p-4 md:grid-cols-2">
+      <div className="mt-4 grid gap-3 rounded-[12px] border border-border bg-card p-4 md:grid-cols-2">
         {(
           [
             ["title", "Nombre del caso"],
@@ -128,7 +128,7 @@ export function CaseDetailView({ caseId }: { caseId: string }) {
         {groups.map((group) => {
           const rows = items.filter((item) => item.kind === group.kind);
           return (
-            <section key={group.kind} className="rounded-lg border border-border bg-card">
+            <section key={group.kind} className="rounded-[12px] border border-border bg-card">
               <h2 className="border-b border-border px-4 py-2 text-sm font-medium">{group.label}</h2>
               {rows.length === 0 ? (
                 <p className="px-4 py-3 text-sm text-ink-2">Sin elementos.</p>
@@ -173,7 +173,7 @@ export function CaseDetailView({ caseId }: { caseId: string }) {
       </div>
 
       {open && (
-        <div className="mt-6 h-[70vh] overflow-hidden rounded-lg border border-border">
+        <div className="mt-6 h-[70vh] overflow-hidden rounded-[12px] border border-border">
           <WordEditor docId={open.id} title={open.title} initialText={open.body} />
         </div>
       )}

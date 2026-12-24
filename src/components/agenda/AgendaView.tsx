@@ -76,7 +76,7 @@ export function AgendaView() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "agenda-glosa.ics";
+    a.download = "agenda-lexia.ics";
     a.click();
     URL.revokeObjectURL(url);
   }
@@ -94,7 +94,7 @@ export function AgendaView() {
       <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="font-serif text-3xl">Agenda y calendario</h1>
-          <span className="rounded-full bg-risk-medium-soft px-2 py-0.5 text-xs text-risk-medium">Demo</span>
+          <span className="rounded-[12px] bg-risk-medium-soft px-2 py-0.5 text-xs text-risk-medium">Demo</span>
         </div>
         <button
           type="button"
@@ -112,7 +112,7 @@ export function AgendaView() {
       <div className="mt-5 grid gap-5 xl:grid-cols-[1.35fr_0.85fr]">
         {/* Lista cronológica */}
         <section className="space-y-4">
-          <div className="grid gap-3 rounded-lg border border-border bg-card p-3.5 sm:grid-cols-2">
+          <div className="grid gap-3 rounded-[12px] border border-border bg-card p-3.5 sm:grid-cols-2">
             <label className="text-xs text-ink-2">
               Expediente / caso
               <select
@@ -148,7 +148,7 @@ export function AgendaView() {
             {visibleEvents.map((ev) => (
               <li
                 key={ev.id}
-                className="flex flex-wrap items-start justify-between gap-3 rounded-lg border border-border bg-card p-4"
+                className="flex flex-wrap items-start justify-between gap-3 rounded-[12px] border border-border bg-card p-4"
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -181,7 +181,7 @@ export function AgendaView() {
         </section>
 
         {/* Nuevo evento */}
-        <form onSubmit={addEvent} className="h-fit rounded-lg border border-border bg-card p-4 space-y-3">
+        <form onSubmit={addEvent} className="h-fit rounded-[12px] border border-border bg-card p-4 space-y-3">
           <h2 className="inline-flex items-center gap-1.5 text-sm font-medium text-ink">
             <Plus className="h-4 w-4 text-primary-text" aria-hidden="true" />
             Programar audiencia o evento

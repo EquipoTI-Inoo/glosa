@@ -60,7 +60,7 @@ export function PlaybookView() {
 
       <div className="mt-4 grid gap-3">
         {visible.map((rule) => (
-          <article key={rule.id} className="rounded-lg border border-border bg-card p-4">
+          <article key={rule.id} className="rounded-[12px] border border-border bg-card p-4">
             <div className="flex items-start justify-between gap-3">
               <h2 className="font-serif text-xl">{rule.title}</h2>
               <button type="button" className="text-xs text-primary-text" onClick={() => setEditing(rule)}>
@@ -88,7 +88,7 @@ export function PlaybookView() {
 
       {editing && (
         <form
-          className="mt-4 grid gap-2 rounded-lg border border-border bg-card p-4"
+          className="mt-4 grid gap-2 rounded-[12px] border border-border bg-card p-4"
           onSubmit={(event) => {
             event.preventDefault();
             save(editing);

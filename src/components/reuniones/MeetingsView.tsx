@@ -49,7 +49,7 @@ export function MeetingsView() {
       <section className="flex shrink-0 flex-col border-b border-border lg:min-h-0 lg:shrink lg:overflow-hidden lg:border-b-0 lg:border-r">
         <div className="border-b border-border px-4 py-3">
           <h1 className="font-serif text-3xl">Notas y reuniones</h1>
-          <p className="mt-1 text-sm text-ink-2">Pegue notas o una transcripción. Glosa propone la minuta; el abogado la revisa.</p>
+          <p className="mt-1 text-sm text-ink-2">Pegue notas o una transcripción. Alexia propone la minuta; el abogado la revisa.</p>
           <div className="mt-3 flex flex-wrap gap-2">
             {meetingExamples.map((example) => (
               <button

@@ -46,11 +46,11 @@ function escapeIcs(value: string): string {
   return value.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\n/g, "\\n");
 }
 
-export function generateIcsCalendar(events: AgendaEvent[], calendarName = "Agenda Glosa"): string {
+export function generateIcsCalendar(events: AgendaEvent[], calendarName = "Agenda LexIA"): string {
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Glosa//Agenda Juridica//ES",
+    "PRODID:-//LexIA//Agenda Juridica//ES",
     `X-WR-CALNAME:${escapeIcs(calendarName)}`,
   ];
 
@@ -58,7 +58,7 @@ export function generateIcsCalendar(events: AgendaEvent[], calendarName = "Agend
     const dt = ev.date.replace(/-/g, "");
     lines.push(
       "BEGIN:VEVENT",
-      `UID:${ev.id}@glosa.legal`,
+      `UID:${ev.id}@lexia.legal`,
       `DTSTART;VALUE=DATE:${dt}`,
       `SUMMARY:${escapeIcs(`[${ev.kind.toUpperCase()}] ${ev.title}`)}`,
       `DESCRIPTION:${escapeIcs(ev.detail)}`,

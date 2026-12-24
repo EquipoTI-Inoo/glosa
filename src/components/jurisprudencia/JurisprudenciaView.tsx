@@ -105,12 +105,16 @@ export function JurisprudenciaView() {
 
   return (
     <div className="h-full overflow-y-auto px-4 py-5 lg:px-8">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-2">
-        Base de datos jurídica
-      </p>
-      <div className="mt-1 flex flex-wrap items-center gap-2">
-        <h1 className="font-serif text-3xl">Buscador jurídico avanzado</h1>
-        <span className="rounded-full bg-risk-medium-soft px-2 py-0.5 text-xs text-risk-medium">Demo</span>
+      <span className="v6-eyebrow">Buscador especializado · Corpus ilustrativo</span>
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h1 className="text-[28px] font-medium tracking-[-0.025em] sm:text-[32px]">
+            Jurisprudencia, normativa <span className="v6-grad">y doctrina</span>
+          </h1>
+          <span className="rounded-[12px] border border-border-strong px-2 py-0.5 text-[10.5px] font-medium uppercase tracking-[0.08em] text-ink-3">
+            Demo
+          </span>
+        </div>
       </div>
       <p className="mt-2 max-w-3xl text-sm text-ink-2">{brand.demoNotice}</p>
 
@@ -120,7 +124,7 @@ export function JurisprudenciaView() {
 
       {/* Buscador con operadores */}
       <form
-        className="mt-5 rounded-lg border border-border bg-card p-4"
+        className="mt-5 rounded-[12px] border border-border bg-card p-4"
         onSubmit={(event) => event.preventDefault()}
       >
         <div className="grid gap-3 md:grid-cols-4">
@@ -235,7 +239,7 @@ export function JurisprudenciaView() {
       {/* Facetas + resultados */}
       <div className="mt-5 grid gap-5 lg:grid-cols-[240px_1fr]">
         <aside aria-label="Facetas de resultados" className="space-y-4">
-          <section className="rounded-lg border border-border bg-card p-3.5">
+          <section className="rounded-[12px] border border-border bg-card p-3.5">
             <h2 className="text-xs font-semibold uppercase tracking-wider text-ink-2">
               Por tipo ({results.length})
             </h2>
@@ -263,7 +267,7 @@ export function JurisprudenciaView() {
             </ul>
           </section>
 
-          <section className="rounded-lg border border-border bg-card p-3.5">
+          <section className="rounded-[12px] border border-border bg-card p-3.5">
             <h2 className="text-xs font-semibold uppercase tracking-wider text-ink-2">
               Sentido del fallo
             </h2>
@@ -291,7 +295,7 @@ export function JurisprudenciaView() {
             </ul>
           </section>
 
-          <section className="rounded-lg border border-border bg-card p-3.5">
+          <section className="rounded-[12px] border border-border bg-card p-3.5">
             <h2 className="text-xs font-semibold uppercase tracking-wider text-ink-2">
               Materias activas
             </h2>
@@ -322,7 +326,7 @@ export function JurisprudenciaView() {
           </p>
 
           {results.length === 0 ? (
-            <div className="rounded-lg border border-border bg-card p-6 text-center">
+            <div className="rounded-[12px] border border-border bg-card p-6 text-center">
               <p className="text-sm font-medium text-ink">No hay documentos que coincidan con los filtros.</p>
               <p className="mt-1 text-xs text-ink-2">
                 Prueba quitando un operador NOT o limpiando las facetas seleccionadas.
@@ -342,7 +346,7 @@ export function JurisprudenciaView() {
               return (
                 <article
                   key={record.id}
-                  className="rounded-lg border border-border bg-card p-4"
+                  className="rounded-[12px] border border-border bg-card p-4"
                 >
                   <div className="flex flex-wrap items-center gap-2 text-xs">
                     <span className="rounded bg-tinta-subtle px-2 py-0.5 font-medium text-tinta">

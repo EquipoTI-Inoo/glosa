@@ -40,7 +40,7 @@ export function ChronologyView() {
           {items.map((item) => (
             <li key={item.id} className="grid grid-cols-[88px_1fr] gap-4 border-l border-border pb-6 pl-4">
               <p className="cite text-tinta">{item.date}</p>
-              <article className="rounded-lg border border-border bg-card p-3">
+              <article className="rounded-[12px] border border-border bg-card p-3">
                 <p className="text-sm font-medium">{item.title}</p>
                 <p className="cite mt-1 text-tinta">
                   {item.source} · {item.folio}
@@ -52,7 +52,7 @@ export function ChronologyView() {
         </ol>
 
         <form
-          className="mt-2 rounded-lg border border-border bg-card p-4"
+          className="mt-2 rounded-[12px] border border-border bg-card p-4"
           onSubmit={(event) => {
             event.preventDefault();
             if (!title.trim()) return;

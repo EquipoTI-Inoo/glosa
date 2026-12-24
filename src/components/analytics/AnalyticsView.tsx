@@ -45,7 +45,7 @@ export function AnalyticsView() {
       <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="font-serif text-3xl">Analytics jurídico</h1>
-          <span className="rounded-full bg-risk-medium-soft px-2 py-0.5 text-xs text-risk-medium">Demo</span>
+          <span className="rounded-[12px] bg-risk-medium-soft px-2 py-0.5 text-xs text-risk-medium">Demo</span>
         </div>
         <button
           type="button"
@@ -60,7 +60,7 @@ export function AnalyticsView() {
       </p>
 
       {/* Filtros */}
-      <div className="mt-5 grid gap-3 rounded-lg border border-border bg-card p-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-5 grid gap-3 rounded-[12px] border border-border bg-card p-4 sm:grid-cols-2 lg:grid-cols-4">
         <label className="text-xs text-ink-2">
           Órgano jurisdiccional
           <select
@@ -121,22 +121,22 @@ export function AnalyticsView() {
 
       {/* KPIs */}
       <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <article className="rounded-lg border border-border bg-card p-4">
+        <article className="rounded-[12px] border border-border bg-card p-4">
           <p className="text-xs text-ink-2">Documentos analizados</p>
           <p className="mt-1 font-serif text-3xl tabular-nums text-ink">{stats.total}</p>
           <p className="mt-1 text-[11px] text-ink-3">{stats.judicialCount} con sentido de fallo</p>
         </article>
-        <article className="rounded-lg border border-border bg-card p-4">
+        <article className="rounded-[12px] border border-border bg-card p-4">
           <p className="text-xs text-ink-2">Tasa fundada</p>
           <p className="mt-1 font-serif text-3xl tabular-nums text-risk-low">{stats.fundadoPct}%</p>
           <p className="mt-1 text-[11px] text-ink-3">+{stats.fundadoEnPartePct}% fundada en parte</p>
         </article>
-        <article className="rounded-lg border border-border bg-card p-4">
+        <article className="rounded-[12px] border border-border bg-card p-4">
           <p className="text-xs text-ink-2">Tasa infundada</p>
           <p className="mt-1 font-serif text-3xl tabular-nums text-risk-high">{stats.infundadoPct}%</p>
           <p className="mt-1 text-[11px] text-ink-3">Sobre resoluciones con fallo</p>
         </article>
-        <article className="rounded-lg border border-border bg-card p-4">
+        <article className="rounded-[12px] border border-border bg-card p-4">
           <p className="text-xs text-ink-2">Órgano predominante</p>
           <p className="mt-1 font-serif text-xl leading-snug text-ink">{stats.topEntity}</p>
           <p className="mt-1 text-[11px] text-ink-3">Mayor volumen en la selección</p>
@@ -146,7 +146,7 @@ export function AnalyticsView() {
       {/* Gráficas */}
       <div className="mt-5 grid gap-5 xl:grid-cols-2">
         {/* Distribución de fallos */}
-        <section className="rounded-lg border border-border bg-card p-4">
+        <section className="rounded-[12px] border border-border bg-card p-4">
           <h2 className="text-sm font-medium text-ink">Distribución porcentual de fallos</h2>
           <p className="mt-0.5 text-xs text-ink-2">Proporción por sentido resolutivo en la muestra filtrada.</p>
           <div className="mt-4 space-y-3">
@@ -167,9 +167,9 @@ export function AnalyticsView() {
                       {item.count} ({item.pct}%)
                     </span>
                   </div>
-                  <div className="mt-1 h-2.5 w-full overflow-hidden rounded-full bg-surface-2">
+                  <div className="mt-1 h-2.5 w-full overflow-hidden rounded-[12px] bg-surface-2">
                     <div
-                      className={`h-full rounded-full ${barColor}`}
+                      className={`h-full rounded-[12px] ${barColor}`}
                       style={{ width: `${Math.max(4, item.pct)}%` }}
                     />
                   </div>
@@ -180,7 +180,7 @@ export function AnalyticsView() {
         </section>
 
         {/* Tendencia anual */}
-        <section className="rounded-lg border border-border bg-card p-4">
+        <section className="rounded-[12px] border border-border bg-card p-4">
           <h2 className="text-sm font-medium text-ink">Tendencia anual de criterios</h2>
           <p className="mt-0.5 text-xs text-ink-2">Volumen total y fallos favorables por año.</p>
           <div className="mt-4 flex items-end gap-3 overflow-x-auto pb-1" style={{ minHeight: 170 }}>
@@ -218,7 +218,7 @@ export function AnalyticsView() {
         </section>
 
         {/* Análisis por órgano */}
-        <section className="rounded-lg border border-border bg-card p-4">
+        <section className="rounded-[12px] border border-border bg-card p-4">
           <h2 className="text-sm font-medium text-ink">Resultados por órgano jurisdiccional</h2>
           <div className="mt-3 overflow-x-auto">
             <table className="w-full text-left text-xs">
@@ -253,7 +253,7 @@ export function AnalyticsView() {
         </section>
 
         {/* Voces jurídicas y materias */}
-        <section className="rounded-lg border border-border bg-card p-4">
+        <section className="rounded-[12px] border border-border bg-card p-4">
           <h2 className="text-sm font-medium text-ink">Voces jurídicas y conceptos frecuentes</h2>
           <p className="mt-0.5 text-xs text-ink-2">Haz clic en un concepto para filtrar las métricas.</p>
           <div className="mt-3 flex flex-wrap gap-2">
@@ -264,7 +264,7 @@ export function AnalyticsView() {
                   key={kw.keyword}
                   type="button"
                   onClick={() => setKeywordFilter(active ? "" : kw.keyword)}
-                  className={`rounded-full border px-2.5 py-1 text-xs transition ${
+                  className={`rounded-[12px] border px-2.5 py-1 text-xs transition ${
                     active
                       ? "border-primary bg-primary text-primary-fg"
                       : "border-border bg-surface-2 text-ink hover:bg-surface-3"

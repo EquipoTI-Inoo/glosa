@@ -82,7 +82,7 @@ export function DeadlinesView() {
         </select>
       </div>
 
-      <div className="mt-4 overflow-x-auto rounded-lg border border-border bg-card">
+      <div className="mt-4 overflow-x-auto rounded-[12px] border border-border bg-card">
         <table className="w-full min-w-[760px] text-left text-sm">
           <thead className="border-b border-border text-xs text-ink-2">
             <tr>
@@ -149,7 +149,7 @@ export function DeadlinesView() {
 
       <div className="mt-4 grid gap-3 lg:grid-cols-2">
         <form
-          className="rounded-lg border border-border bg-card p-4"
+          className="rounded-[12px] border border-border bg-card p-4"
           onSubmit={(event) => {
             event.preventDefault();
             if (!title.trim()) return;
@@ -164,7 +164,7 @@ export function DeadlinesView() {
             Guardar plazo
           </button>
         </form>
-        <div className="rounded-lg border border-border bg-card p-4">
+        <div className="rounded-[12px] border border-border bg-card p-4">
           <h2 className="text-sm font-medium">Extraer plazos de un texto</h2>
           <textarea value={paste} onChange={(event) => setPaste(event.target.value)} className="mt-3 min-h-24 w-full rounded-md border border-border px-3 py-2 text-sm" placeholder="Pegue una resolución o un correo con fechas." />
           <button
