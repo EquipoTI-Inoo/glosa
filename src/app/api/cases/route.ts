@@ -1,14 +1,19 @@
 import { emitAgentEvent } from "@/lib/agents";
+import { corsPreflight, requireApiAuth, withCors } from "@/lib/auth/api";
 import { requireSession } from "@/lib/auth/server";
 import { normalizeMatter } from "@/lib/cases/display";
 import { getStore } from "@/lib/db";
 import type { Matter } from "@/lib/types";
 
-export async function GET() {
-  const auth = await requireSession();
+export async function OPTIONS(request: Request) {
+  return corsPreflight(request);
+}
+
+export async function GET(request: Request) {
+  const auth = await requireApiAuth(request);
   if (auth.error) return auth.error;
   const cases = await getStore().listCases();
-  return Response.json({ cases });
+  return withCors(request, Response.json({ cases }));
 }
 
 export async function POST(request: Request) {

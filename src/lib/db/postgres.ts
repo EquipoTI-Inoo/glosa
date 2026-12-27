@@ -7,6 +7,8 @@ import type {
   AgentRecord,
   AgentRunRecord,
 } from "@/lib/agents/types";
+import type { ExtensionTokenRecord, MeetingRecord } from "@/lib/meetings/types";
+import type { Agreement } from "@/lib/modules/types";
 import type {
   CaseDeadlineRecord,
   CaseNoteRecord,
@@ -121,6 +123,14 @@ const postgresCore: Omit<
   | "upsertAgentProposal"
   | "listAgentJobs"
   | "upsertAgentJob"
+  | "listMeetings"
+  | "getMeeting"
+  | "upsertMeeting"
+  | "listExtensionTokens"
+  | "createExtensionToken"
+  | "findExtensionTokenByHash"
+  | "revokeExtensionToken"
+  | "touchExtensionToken"
 > = {
   async countUsers() {
     const result = await getPool().query("SELECT COUNT(*)::int AS count FROM users");
@@ -651,7 +661,121 @@ export const postgresStore: DataStore = Object.assign(postgresCore, {
     );
     return job;
   },
+  async listMeetings() {
+    const result = await getPool().query("SELECT * FROM meetings ORDER BY updated_at DESC");
+    return result.rows.map(mapMeeting);
+  },
+  async getMeeting(id: string) {
+    const result = await getPool().query("SELECT * FROM meetings WHERE id = $1", [id]);
+    return result.rows[0] ? mapMeeting(result.rows[0]) : null;
+  },
+  async upsertMeeting(meeting: MeetingRecord) {
+    await getPool().query(
+      `INSERT INTO meetings (
+         id, firm_id, case_id, client_id, title, source, meeting_url, started_at, duration_seconds,
+         transcript, summary, agreements, risks, open_questions, participants, email_draft, status,
+         created_by, created_at, updated_at
+       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19, NOW())
+       ON CONFLICT (id) DO UPDATE SET
+         case_id = EXCLUDED.case_id, client_id = EXCLUDED.client_id, title = EXCLUDED.title,
+         source = EXCLUDED.source, meeting_url = EXCLUDED.meeting_url, started_at = EXCLUDED.started_at,
+         duration_seconds = EXCLUDED.duration_seconds, transcript = EXCLUDED.transcript,
+         summary = EXCLUDED.summary, agreements = EXCLUDED.agreements, risks = EXCLUDED.risks,
+         open_questions = EXCLUDED.open_questions, participants = EXCLUDED.participants,
+         email_draft = EXCLUDED.email_draft, status = EXCLUDED.status, updated_at = NOW()`,
+      [
+        meeting.id,
+        meeting.firmId,
+        meeting.caseId,
+        meeting.clientId,
+        meeting.title,
+        meeting.source,
+        meeting.meetingUrl,
+        meeting.startedAt,
+        meeting.durationSeconds,
+        meeting.transcript,
+        meeting.summary,
+        JSON.stringify(meeting.agreements),
+        JSON.stringify(meeting.risks),
+        JSON.stringify(meeting.openQuestions),
+        JSON.stringify(meeting.participants),
+        meeting.emailDraft,
+        meeting.status,
+        meeting.createdBy,
+        meeting.createdAt,
+      ],
+    );
+    const saved = await getPool().query("SELECT * FROM meetings WHERE id = $1", [meeting.id]);
+    return saved.rows[0] ? mapMeeting(saved.rows[0]) : meeting;
+  },
+  async listExtensionTokens(userId: string) {
+    const result = await getPool().query(
+      "SELECT * FROM extension_tokens WHERE user_id = $1 ORDER BY created_at DESC",
+      [userId],
+    );
+    return result.rows.map(mapToken);
+  },
+  async createExtensionToken(token: ExtensionTokenRecord) {
+    await getPool().query(
+      `INSERT INTO extension_tokens (id, firm_id, user_id, label, token_hash, created_at)
+       VALUES ($1,$2,$3,$4,$5,$6)`,
+      [token.id, token.firmId, token.userId, token.label, token.tokenHash, token.createdAt],
+    );
+    return token;
+  },
+  async findExtensionTokenByHash(tokenHash: string) {
+    const result = await getPool().query("SELECT * FROM extension_tokens WHERE token_hash = $1", [tokenHash]);
+    return result.rows[0] ? mapToken(result.rows[0]) : null;
+  },
+  async revokeExtensionToken(id: string, userId: string) {
+    const result = await getPool().query(
+      `UPDATE extension_tokens SET revoked_at = NOW() WHERE id = $1 AND user_id = $2 AND revoked_at IS NULL`,
+      [id, userId],
+    );
+    return (result.rowCount ?? 0) > 0;
+  },
+  async touchExtensionToken(id: string) {
+    await getPool().query("UPDATE extension_tokens SET last_used_at = NOW() WHERE id = $1", [id]);
+  },
 } satisfies Partial<DataStore>);
+
+function mapMeeting(row: QueryResultRow): MeetingRecord {
+  return {
+    id: row.id,
+    firmId: row.firm_id,
+    caseId: row.case_id,
+    clientId: row.client_id,
+    title: row.title,
+    source: row.source,
+    meetingUrl: row.meeting_url ?? "",
+    startedAt: row.started_at ? new Date(row.started_at).toISOString() : null,
+    durationSeconds: Number(row.duration_seconds ?? 0),
+    transcript: row.transcript ?? "",
+    summary: row.summary ?? "",
+    agreements: (Array.isArray(row.agreements) ? row.agreements : []) as Agreement[],
+    risks: Array.isArray(row.risks) ? row.risks.map(String) : [],
+    openQuestions: Array.isArray(row.open_questions) ? row.open_questions.map(String) : [],
+    participants: Array.isArray(row.participants) ? row.participants.map(String) : [],
+    emailDraft: row.email_draft ?? "",
+    status: row.status,
+    createdBy: row.created_by,
+    createdAt: new Date(row.created_at).toISOString(),
+    updatedAt: new Date(row.updated_at).toISOString(),
+  };
+}
+
+function mapToken(row: QueryResultRow): ExtensionTokenRecord {
+  return {
+    id: row.id,
+    firmId: row.firm_id,
+    userId: row.user_id,
+    label: row.label,
+    tokenHash: row.token_hash,
+    lastUsedAt: row.last_used_at ? new Date(row.last_used_at).toISOString() : null,
+    revokedAt: row.revoked_at ? new Date(row.revoked_at).toISOString() : null,
+    createdAt: new Date(row.created_at).toISOString(),
+  };
+}
 
 export function postgresRoleLabel(role: RoleId) {
   return ROLE_LABELS[role];

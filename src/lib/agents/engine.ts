@@ -109,10 +109,19 @@ async function deterministicDrafts(agent: AgentRecord, event?: AgentEvent): Prom
   }
 
   if (agent.slug === "secretario-minutas") {
-    for (const meeting of meetingExamples) {
+    const stored = await store.listMeetings();
+    const pendingMeetings = stored.filter((item) => item.status === "draft");
+    const source = pendingMeetings.length
+      ? pendingMeetings.map((item) => ({
+          matterId: item.caseId ?? "",
+          title: item.title,
+          text: item.summary || item.transcript,
+        }))
+      : meetingExamples;
+    for (const meeting of source) {
       const matter = cases.find((item) => item.id === meeting.matterId);
       drafts.push({
-        caseId: meeting.matterId,
+        caseId: meeting.matterId || null,
         clientId: matter?.clientId ?? null,
         title: `Minuta pendiente: ${meeting.title}`,
         description: "Hay una reunión con acuerdos y plazos aún no cerrados. Propongo minuta y un plazo de seguimiento.",

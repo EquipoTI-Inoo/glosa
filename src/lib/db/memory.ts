@@ -7,6 +7,7 @@ import { ROLE_LABELS, type RoleId } from "@/lib/auth/session";
 import type { CaseDocument, ChatMessage, Client, Conversation, Finding, Matter } from "@/lib/types";
 import { defaultAgents } from "@/lib/agents/defaults";
 import type { AgentJobRecord, AgentProposalRecord, AgentRecord, AgentRunRecord } from "@/lib/agents/types";
+import type { ExtensionTokenRecord, MeetingRecord } from "@/lib/meetings/types";
 import type {
   CaseDeadlineRecord,
   CaseNoteRecord,
@@ -33,6 +34,8 @@ type MemoryState = {
   runs: AgentRunRecord[];
   proposals: AgentProposalRecord[];
   jobs: AgentJobRecord[];
+  meetings: MeetingRecord[];
+  extensionTokens: ExtensionTokenRecord[];
 };
 
 function seedUsers(): UserRecord[] {
@@ -74,6 +77,8 @@ function createState(): MemoryState {
     runs: [],
     proposals: [],
     jobs: [],
+    meetings: [],
+    extensionTokens: [],
   };
 }
 
@@ -245,6 +250,38 @@ export const memoryStore: DataStore = {
     if (index >= 0) state.jobs[index] = { ...job };
     else state.jobs.unshift({ ...job });
     return clone(job);
+  },
+  async listMeetings() {
+    return clone(state.meetings);
+  },
+  async getMeeting(id) {
+    return clone(state.meetings.find((item) => item.id === id) ?? null);
+  },
+  async upsertMeeting(meeting) {
+    const index = state.meetings.findIndex((item) => item.id === meeting.id);
+    if (index >= 0) state.meetings[index] = { ...meeting };
+    else state.meetings.unshift({ ...meeting });
+    return clone(meeting);
+  },
+  async listExtensionTokens(userId) {
+    return clone(state.extensionTokens.filter((item) => item.userId === userId));
+  },
+  async createExtensionToken(token) {
+    state.extensionTokens.unshift({ ...token });
+    return clone(token);
+  },
+  async findExtensionTokenByHash(tokenHash) {
+    return clone(state.extensionTokens.find((item) => item.tokenHash === tokenHash) ?? null);
+  },
+  async revokeExtensionToken(id, userId) {
+    const token = state.extensionTokens.find((item) => item.id === id && item.userId === userId);
+    if (!token || token.revokedAt) return false;
+    token.revokedAt = new Date().toISOString();
+    return true;
+  },
+  async touchExtensionToken(id) {
+    const token = state.extensionTokens.find((item) => item.id === id);
+    if (token) token.lastUsedAt = new Date().toISOString();
   },
 };
 

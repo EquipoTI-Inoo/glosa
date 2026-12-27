@@ -6,6 +6,7 @@ import type {
   AgentRecord,
   AgentRunRecord,
 } from "@/lib/agents/types";
+import type { ExtensionTokenRecord, MeetingRecord } from "@/lib/meetings/types";
 
 export type FirmRecord = {
   id: string;
@@ -86,4 +87,12 @@ export type DataStore = {
   upsertAgentProposal(proposal: AgentProposalRecord): Promise<AgentProposalRecord>;
   listAgentJobs(): Promise<AgentJobRecord[]>;
   upsertAgentJob(job: AgentJobRecord): Promise<AgentJobRecord>;
+  listMeetings(): Promise<MeetingRecord[]>;
+  getMeeting(id: string): Promise<MeetingRecord | null>;
+  upsertMeeting(meeting: MeetingRecord): Promise<MeetingRecord>;
+  listExtensionTokens(userId: string): Promise<ExtensionTokenRecord[]>;
+  createExtensionToken(token: ExtensionTokenRecord): Promise<ExtensionTokenRecord>;
+  findExtensionTokenByHash(tokenHash: string): Promise<ExtensionTokenRecord | null>;
+  revokeExtensionToken(id: string, userId: string): Promise<boolean>;
+  touchExtensionToken(id: string): Promise<void>;
 };

@@ -1,11 +1,15 @@
-import { requireSession } from "@/lib/auth/server";
+import { corsPreflight, requireApiAuth, withCors } from "@/lib/auth/api";
 import { getStore } from "@/lib/db";
 import { planAgent } from "@/lib/llm/mock-agent";
 import { runAgent } from "@/lib/llm/remote";
 import type { AgentRequest } from "@/lib/llm/types";
 
+export async function OPTIONS(request: Request) {
+  return corsPreflight(request);
+}
+
 export async function POST(request: Request) {
-  const auth = await requireSession();
+  const auth = await requireApiAuth(request);
   if (auth.error) return auth.error;
 
   const body = (await request.json()) as AgentRequest & {
@@ -13,14 +17,14 @@ export async function POST(request: Request) {
     conversationId?: string;
   };
   if (!body.message?.trim()) {
-    return Response.json({ error: "Escriba una instrucción." }, { status: 400 });
+    return withCors(request, Response.json({ error: "Escriba una instrucción." }, { status: 400 }));
   }
   if (body.screen || body.clientId) {
     body.message = `${body.message}\n\n[Contexto: pantalla ${body.screen || "inicio"}; cliente ${body.clientId || "ninguno"}; caso ${body.matterId || "ninguno"}]`;
   }
 
   if (body.mode === "plan") {
-    return Response.json(planAgent(body));
+    return withCors(request, Response.json(planAgent(body)));
   }
 
   const result = await runAgent(body);
@@ -43,11 +47,11 @@ export async function POST(request: Request) {
       steps: result.steps,
     });
   }
-  return Response.json(result);
+  return withCors(request, Response.json(result));
 }
 
 export async function PATCH(request: Request) {
-  const auth = await requireSession();
+  const auth = await requireApiAuth(request);
   if (auth.error) return auth.error;
   const body = (await request.json()) as {
     conversationId?: string;
