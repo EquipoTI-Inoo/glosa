@@ -2,6 +2,12 @@ import { Pool, type QueryResultRow } from "pg";
 import { ROLE_LABELS, type RoleId } from "@/lib/auth/session";
 import type { CaseDocument, ChatMessage, Client, Conversation, Finding, Matter, RepresentedParty } from "@/lib/types";
 import type {
+  AgentJobRecord,
+  AgentProposalRecord,
+  AgentRecord,
+  AgentRunRecord,
+} from "@/lib/agents/types";
+import type {
   CaseDeadlineRecord,
   CaseNoteRecord,
   DataStore,
@@ -101,7 +107,21 @@ const CASE_SELECT = `
   LEFT JOIN clients cl ON cl.id = c.client_id
 `;
 
-export const postgresStore: DataStore = {
+const postgresCore: Omit<
+  DataStore,
+  | "listAgents"
+  | "getAgent"
+  | "upsertAgent"
+  | "listAgentRuns"
+  | "getAgentRun"
+  | "upsertAgentRun"
+  | "countAgentRunsToday"
+  | "listAgentProposals"
+  | "getAgentProposal"
+  | "upsertAgentProposal"
+  | "listAgentJobs"
+  | "upsertAgentJob"
+> = {
   async countUsers() {
     const result = await getPool().query("SELECT COUNT(*)::int AS count FROM users");
     return result.rows[0]?.count ?? 0;
@@ -411,6 +431,227 @@ export const postgresStore: DataStore = {
     }
   },
 };
+
+function mapAgent(row: QueryResultRow): AgentRecord {
+  return {
+    id: row.id,
+    firmId: row.firm_id,
+    slug: row.slug,
+    name: row.name,
+    role: row.role,
+    mission: row.mission,
+    instructions: row.instructions,
+    allowedTools: Array.isArray(row.allowed_tools) ? row.allowed_tools : [],
+    triggers: Array.isArray(row.triggers) ? row.triggers : [],
+    autonomy: row.autonomy,
+    runDaily: Boolean(row.run_daily),
+    dailyLimit: Number(row.daily_limit),
+    modelTier: row.model_tier,
+    enabled: Boolean(row.enabled),
+    createdAt: new Date(row.created_at).toISOString(),
+    updatedAt: new Date(row.updated_at).toISOString(),
+  };
+}
+
+function mapRun(row: QueryResultRow): AgentRunRecord {
+  return {
+    id: row.id,
+    firmId: row.firm_id,
+    agentId: row.agent_id,
+    triggerType: row.trigger_type,
+    triggerPayload: row.trigger_payload ?? {},
+    status: row.status,
+    summary: row.summary,
+    trace: Array.isArray(row.trace) ? row.trace : [],
+    tokensIn: Number(row.tokens_in),
+    tokensOut: Number(row.tokens_out),
+    estimatedCostUsd: Number(row.estimated_cost_usd),
+    startedAt: new Date(row.started_at).toISOString(),
+    finishedAt: row.finished_at ? new Date(row.finished_at).toISOString() : null,
+  };
+}
+
+function mapProposal(row: QueryResultRow): AgentProposalRecord {
+  return {
+    id: row.id,
+    firmId: row.firm_id,
+    agentId: row.agent_id,
+    runId: row.run_id,
+    caseId: row.case_id,
+    clientId: row.client_id,
+    title: row.title,
+    description: row.description,
+    actionType: row.action_type,
+    payload: row.payload ?? {},
+    status: row.status,
+    reviewedBy: row.reviewed_by,
+    reviewedAt: row.reviewed_at ? new Date(row.reviewed_at).toISOString() : null,
+    createdAt: new Date(row.created_at).toISOString(),
+  };
+}
+
+export const postgresStore: DataStore = Object.assign(postgresCore, {
+  async listAgents() {
+    const result = await getPool().query("SELECT * FROM agents ORDER BY name ASC");
+    return result.rows.map(mapAgent);
+  },
+  async getAgent(id: string) {
+    const result = await getPool().query("SELECT * FROM agents WHERE id = $1", [id]);
+    return result.rows[0] ? mapAgent(result.rows[0]) : null;
+  },
+  async upsertAgent(agent: AgentRecord) {
+    await getPool().query(
+      `INSERT INTO agents (
+         id, firm_id, slug, name, role, mission, instructions, allowed_tools, triggers,
+         autonomy, run_daily, daily_limit, model_tier, enabled, updated_at
+       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14, NOW())
+       ON CONFLICT (id) DO UPDATE SET
+         name = EXCLUDED.name, role = EXCLUDED.role, mission = EXCLUDED.mission,
+         instructions = EXCLUDED.instructions, allowed_tools = EXCLUDED.allowed_tools,
+         triggers = EXCLUDED.triggers, autonomy = EXCLUDED.autonomy, run_daily = EXCLUDED.run_daily,
+         daily_limit = EXCLUDED.daily_limit, model_tier = EXCLUDED.model_tier,
+         enabled = EXCLUDED.enabled, updated_at = NOW()`,
+      [
+        agent.id,
+        agent.firmId,
+        agent.slug,
+        agent.name,
+        agent.role,
+        agent.mission,
+        agent.instructions,
+        JSON.stringify(agent.allowedTools),
+        JSON.stringify(agent.triggers),
+        agent.autonomy,
+        agent.runDaily,
+        agent.dailyLimit,
+        agent.modelTier,
+        agent.enabled,
+      ],
+    );
+    const saved = await getPool().query("SELECT * FROM agents WHERE id = $1", [agent.id]);
+    return saved.rows[0] ? mapAgent(saved.rows[0]) : agent;
+  },
+  async listAgentRuns(agentId?: string) {
+    const result = agentId
+      ? await getPool().query("SELECT * FROM agent_runs WHERE agent_id = $1 ORDER BY started_at DESC", [agentId])
+      : await getPool().query("SELECT * FROM agent_runs ORDER BY started_at DESC");
+    return result.rows.map(mapRun);
+  },
+  async getAgentRun(id: string) {
+    const result = await getPool().query("SELECT * FROM agent_runs WHERE id = $1", [id]);
+    return result.rows[0] ? mapRun(result.rows[0]) : null;
+  },
+  async upsertAgentRun(run: AgentRunRecord) {
+    await getPool().query(
+      `INSERT INTO agent_runs (
+         id, firm_id, agent_id, trigger_type, trigger_payload, status, summary, trace,
+         tokens_in, tokens_out, estimated_cost_usd, started_at, finished_at
+       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+       ON CONFLICT (id) DO UPDATE SET
+         status = EXCLUDED.status, summary = EXCLUDED.summary, trace = EXCLUDED.trace,
+         tokens_in = EXCLUDED.tokens_in, tokens_out = EXCLUDED.tokens_out,
+         estimated_cost_usd = EXCLUDED.estimated_cost_usd, finished_at = EXCLUDED.finished_at`,
+      [
+        run.id,
+        run.firmId,
+        run.agentId,
+        run.triggerType,
+        JSON.stringify(run.triggerPayload),
+        run.status,
+        run.summary,
+        JSON.stringify(run.trace),
+        run.tokensIn,
+        run.tokensOut,
+        run.estimatedCostUsd,
+        run.startedAt,
+        run.finishedAt,
+      ],
+    );
+    return run;
+  },
+  async countAgentRunsToday(agentId: string, day: string) {
+    const result = await getPool().query(
+      `SELECT COUNT(*)::int AS count FROM agent_runs WHERE agent_id = $1 AND started_at::date = $2::date`,
+      [agentId, day],
+    );
+    return result.rows[0]?.count ?? 0;
+  },
+  async listAgentProposals(status?: string) {
+    const result = status
+      ? await getPool().query("SELECT * FROM agent_proposals WHERE status = $1 ORDER BY created_at DESC", [status])
+      : await getPool().query("SELECT * FROM agent_proposals ORDER BY created_at DESC");
+    return result.rows.map(mapProposal);
+  },
+  async getAgentProposal(id: string) {
+    const result = await getPool().query("SELECT * FROM agent_proposals WHERE id = $1", [id]);
+    return result.rows[0] ? mapProposal(result.rows[0]) : null;
+  },
+  async upsertAgentProposal(proposal: AgentProposalRecord) {
+    await getPool().query(
+      `INSERT INTO agent_proposals (
+         id, firm_id, agent_id, run_id, case_id, client_id, title, description,
+         action_type, payload, status, reviewed_by, reviewed_at, created_at
+       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
+       ON CONFLICT (id) DO UPDATE SET
+         title = EXCLUDED.title, description = EXCLUDED.description, payload = EXCLUDED.payload,
+         status = EXCLUDED.status, reviewed_by = EXCLUDED.reviewed_by, reviewed_at = EXCLUDED.reviewed_at`,
+      [
+        proposal.id,
+        proposal.firmId,
+        proposal.agentId,
+        proposal.runId,
+        proposal.caseId,
+        proposal.clientId,
+        proposal.title,
+        proposal.description,
+        proposal.actionType,
+        JSON.stringify(proposal.payload),
+        proposal.status,
+        proposal.reviewedBy,
+        proposal.reviewedAt,
+        proposal.createdAt,
+      ],
+    );
+    return proposal;
+  },
+  async listAgentJobs() {
+    const result = await getPool().query("SELECT * FROM agent_jobs ORDER BY created_at DESC");
+    return result.rows.map(
+      (row): AgentJobRecord => ({
+        id: row.id,
+        firmId: row.firm_id,
+        parentJobId: row.parent_job_id,
+        fromAgentId: row.from_agent_id,
+        toAgentId: row.to_agent_id,
+        instructions: row.instructions,
+        status: row.status,
+        result: row.result,
+        depth: Number(row.depth),
+        createdAt: new Date(row.created_at).toISOString(),
+      }),
+    );
+  },
+  async upsertAgentJob(job: AgentJobRecord) {
+    await getPool().query(
+      `INSERT INTO agent_jobs (
+         id, firm_id, parent_job_id, from_agent_id, to_agent_id, instructions, status, result, depth
+       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+       ON CONFLICT (id) DO UPDATE SET status = EXCLUDED.status, result = EXCLUDED.result`,
+      [
+        job.id,
+        job.firmId,
+        job.parentJobId,
+        job.fromAgentId,
+        job.toAgentId,
+        job.instructions,
+        job.status,
+        job.result,
+        job.depth,
+      ],
+    );
+    return job;
+  },
+} satisfies Partial<DataStore>);
 
 export function postgresRoleLabel(role: RoleId) {
   return ROLE_LABELS[role];

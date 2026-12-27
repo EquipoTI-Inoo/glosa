@@ -44,6 +44,8 @@ type Ephemeral = {
   collapsed: boolean;
   commandOpen: boolean;
   pendingPrompt: string | null;
+  alexiaOpen: boolean;
+  askBarHidden: boolean;
 };
 
 type Snapshot = Persisted & Ephemeral;
@@ -61,6 +63,8 @@ const serverSnapshot: Snapshot = {
   collapsed: false,
   commandOpen: false,
   pendingPrompt: null,
+  alexiaOpen: false,
+  askBarHidden: false,
 };
 
 let snapshot: Snapshot = serverSnapshot;
@@ -124,6 +128,10 @@ function hydrate() {
     theme,
   };
   document.documentElement.classList.toggle("dark", theme === "dark");
+  snapshot = {
+    ...snapshot,
+    askBarHidden: localStorage.getItem("lexia.askbar.hidden") === "1",
+  };
 }
 
 function subscribe(listener: () => void) {
@@ -189,6 +197,8 @@ type WorkspaceContextValue = Snapshot & {
   setCollapsed: (collapsed: boolean) => void;
   setCommandOpen: (open: boolean) => void;
   setPendingPrompt: (prompt: string | null) => void;
+  setAlexiaOpen: (open: boolean) => void;
+  setAskBarHidden: (hidden: boolean) => void;
   activeMatter: Matter;
   activeConversation: Conversation;
   createConversation: (title?: string) => string;
@@ -343,6 +353,13 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       setCollapsed: (collapsed) => update({ collapsed }),
       setCommandOpen: (open) => update({ commandOpen: open }),
       setPendingPrompt: (prompt) => update({ pendingPrompt: prompt }),
+      setAlexiaOpen: (open) => update({ alexiaOpen: open }),
+      setAskBarHidden: (hidden) => {
+        if (typeof window !== "undefined") {
+          localStorage.setItem("lexia.askbar.hidden", hidden ? "1" : "0");
+        }
+        update({ askBarHidden: hidden, alexiaOpen: hidden ? false : getSnapshot().alexiaOpen });
+      },
       activeMatter,
       activeConversation,
       createConversation,

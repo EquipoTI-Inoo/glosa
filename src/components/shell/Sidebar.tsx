@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { LogOut, PanelLeftClose, PanelLeftOpen } from "lucide-react";
@@ -34,6 +34,22 @@ export function Sidebar() {
   } = useWorkspace();
   const expanded = !collapsed;
   const activeMatter = matters.find((m) => m.id === activeMatterId) ?? matters[0];
+  const [pendingProposals, setPendingProposals] = useState(0);
+
+  useEffect(() => {
+    function loadPending() {
+      void fetch("/api/agents/proposals?status=pending", { credentials: "include" })
+        .then(async (response) => {
+          if (!response.ok) return;
+          const data = (await response.json()) as { proposals?: unknown[] };
+          setPendingProposals(data.proposals?.length ?? 0);
+        })
+        .catch(() => undefined);
+    }
+    loadPending();
+    window.addEventListener("lexia:proposals-changed", loadPending);
+    return () => window.removeEventListener("lexia:proposals-changed", loadPending);
+  }, [pathname]);
 
   useEffect(() => {
     if (sidebarOpen) setSidebarOpen(false);
@@ -103,6 +119,11 @@ export function Sidebar() {
                           <Icon size={15} className="shrink-0 opacity-85" />
                         )}
                         {expanded && <span className="truncate">{item.label}</span>}
+                        {expanded && item.href === "/equipo-ia" && pendingProposals > 0 && (
+                          <span className="ml-auto rounded-full bg-[#6D3BE6] px-1.5 py-0.5 text-[10px] font-bold text-white">
+                            {pendingProposals}
+                          </span>
+                        )}
                       </Link>
                     </li>
                   );

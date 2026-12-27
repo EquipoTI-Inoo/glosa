@@ -1,5 +1,11 @@
 import type { CaseDocument, ChatMessage, Client, Conversation, Finding, Matter } from "@/lib/types";
 import type { RoleId } from "@/lib/auth/session";
+import type {
+  AgentJobRecord,
+  AgentProposalRecord,
+  AgentRecord,
+  AgentRunRecord,
+} from "@/lib/agents/types";
 
 export type FirmRecord = {
   id: string;
@@ -68,4 +74,16 @@ export type DataStore = {
   appendChatMessage(threadId: string, message: ChatMessage): Promise<void>;
   updateChatMessage(threadId: string, message: ChatMessage): Promise<void>;
   saveFindings(caseId: string | null, findings: Finding[]): Promise<void>;
+  listAgents(): Promise<AgentRecord[]>;
+  getAgent(id: string): Promise<AgentRecord | null>;
+  upsertAgent(agent: AgentRecord): Promise<AgentRecord>;
+  listAgentRuns(agentId?: string): Promise<AgentRunRecord[]>;
+  getAgentRun(id: string): Promise<AgentRunRecord | null>;
+  upsertAgentRun(run: AgentRunRecord): Promise<AgentRunRecord>;
+  countAgentRunsToday(agentId: string, day: string): Promise<number>;
+  listAgentProposals(status?: string): Promise<AgentProposalRecord[]>;
+  getAgentProposal(id: string): Promise<AgentProposalRecord | null>;
+  upsertAgentProposal(proposal: AgentProposalRecord): Promise<AgentProposalRecord>;
+  listAgentJobs(): Promise<AgentJobRecord[]>;
+  upsertAgentJob(job: AgentJobRecord): Promise<AgentJobRecord>;
 };

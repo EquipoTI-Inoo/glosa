@@ -11,6 +11,7 @@ import {
   Users,
   LayoutDashboard,
   Library,
+  Bot,
   MessageSquare,
   NotebookPen,
   Scale,
@@ -23,6 +24,7 @@ export const navGroups = [
     label: "Asistente",
     items: [
       { href: "/chat", label: "Alexia · Conversación", icon: MessageSquare, isAlexia: true },
+      { href: "/equipo-ia", label: "Equipo IA", icon: Bot },
     ],
   },
   {

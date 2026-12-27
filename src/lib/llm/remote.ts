@@ -50,7 +50,7 @@ async function callOpenAI(request: AgentRequest): Promise<AgentResult> {
         { role: "system", content: systemPrompt() },
         {
           role: "user",
-          content: `Consulta:\n${request.message}\n\nFuentes recuperadas:\n${sources}\n\nAdjuntos:\n${attachments || "(ninguno)"}`,
+          content: `Consulta:\n${request.message}\n\nPantalla: ${request.screen || "(no indicada)"}\nCaso: ${request.matterId || "(ninguno)"}\nCliente: ${request.clientId || "(ninguno)"}\n\nFuentes recuperadas:\n${sources}\n\nAdjuntos:\n${attachments || "(ninguno)"}`,
         },
       ],
     }),
@@ -91,7 +91,7 @@ async function callAnthropic(request: AgentRequest): Promise<AgentResult> {
       messages: [
         {
           role: "user",
-          content: `Consulta:\n${request.message}\n\nFuentes recuperadas:\n${sources}\n\nAdjuntos:\n${attachments || "(ninguno)"}`,
+          content: `Consulta:\n${request.message}\n\nPantalla: ${request.screen || "(no indicada)"}\nCaso: ${request.matterId || "(ninguno)"}\nCliente: ${request.clientId || "(ninguno)"}\n\nFuentes recuperadas:\n${sources}\n\nAdjuntos:\n${attachments || "(ninguno)"}`,
         },
       ],
     }),

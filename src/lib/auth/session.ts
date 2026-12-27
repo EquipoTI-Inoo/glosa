@@ -62,6 +62,7 @@ const ALL_PATHS = [
   "/analytics",
   "/herramientas",
   "/agenda",
+  "/equipo-ia",
 ];
 
 export const roleAccess: Record<RoleId, string[]> = {
@@ -84,6 +85,7 @@ export const roleAccess: Record<RoleId, string[]> = {
     "/analytics",
     "/herramientas",
     "/agenda",
+    "/equipo-ia",
   ],
 };
 

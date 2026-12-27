@@ -82,8 +82,30 @@ async function main() {
       );
     }
 
+    const agents = [
+      ["agt-plazos", "vigilante-plazos", "Vigilante de Plazos", "Control de vencimientos", "Detectar vencimientos próximos y proponer recordatorios o impulsos internos.", "Revisa los plazos no cumplidos y propone recordatorios internos.", ["list_deadlines", "create_deadline", "case_note"], ["daily_round", "deadline.upcoming"], true, 8, "haiku"],
+      ["agt-estancados", "monitor-casos", "Monitor de Casos sin Movimiento", "Seguimiento de expedientes", "Detectar casos estancados y proponer seguimiento interno.", "Marca casos activos sin movimiento reciente.", ["list_cases", "case_note", "follow_up_client"], ["daily_round"], true, 6, "haiku"],
+      ["agt-documental", "analista-documental", "Analista Documental", "Revisión de archivos", "Revisar archivos subidos al caso y proponer alertas o tareas.", "Cuando se suba un documento, propone una revisión humana.", ["list_documents", "flag_risk", "case_note"], ["document.uploaded"], false, 12, "sonnet"],
+      ["agt-minutas", "secretario-minutas", "Secretario de Minutas", "Cierre de reuniones", "Detectar notas o reuniones pendientes de cierre y proponer minuta y plazos.", "Propone minuta y plazos; el abogado aprueba.", ["generate_minutes", "create_deadline", "case_note"], ["meeting.pending_minutes", "daily_round"], true, 6, "sonnet"],
+      ["agt-clientes", "coordinador-clientes", "Coordinador de Clientes", "Reporte consolidado", "Armar resúmenes por cliente y proponer un borrador de reporte.", "Agrupa casos por cliente. No envía nada externo.", ["list_clients", "list_cases", "follow_up_client", "case_note"], ["daily_round", "case.created"], true, 6, "sonnet"],
+    ];
+    for (const row of agents) {
+      await client.query(
+        `INSERT INTO agents (
+           id, firm_id, slug, name, role, mission, instructions, allowed_tools, triggers,
+           autonomy, run_daily, daily_limit, model_tier, enabled
+         ) VALUES ($1, 'firm-vargas', $2, $3, $4, $5, $6, $7::jsonb, $8::jsonb, 'propose', $9, $10, $11, TRUE)
+         ON CONFLICT (id) DO UPDATE SET
+           name = EXCLUDED.name, role = EXCLUDED.role, mission = EXCLUDED.mission,
+           instructions = EXCLUDED.instructions, allowed_tools = EXCLUDED.allowed_tools,
+           triggers = EXCLUDED.triggers, run_daily = EXCLUDED.run_daily,
+           daily_limit = EXCLUDED.daily_limit, model_tier = EXCLUDED.model_tier`,
+        [row[0], row[1], row[2], row[3], row[4], row[5], JSON.stringify(row[6]), JSON.stringify(row[7]), row[8], row[9], row[10]],
+      );
+    }
+
     await client.query("COMMIT");
-    console.log("Seed listo: estudio Vargas & Asociados, usuarios, clientes y casos.");
+    console.log("Seed listo: estudio Vargas & Asociados, usuarios, clientes, casos y agentes.");
     console.log("Acceso demo: elena.vargas@estudio.pe / LexiaDemo2026!");
   } catch (error) {
     await client.query("ROLLBACK");

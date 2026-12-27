@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { ArrowRight, Paperclip, Send } from "lucide-react";
 import { AlexiaMark } from "@/components/brand/Logo";
 import { CaseIdentity } from "@/components/cases/CaseIdentity";
@@ -87,7 +87,7 @@ function StepTrace({ steps }: { steps: AgentStep[] }) {
   );
 }
 
-export function ChatView() {
+export function ChatView({ variant = "page" }: { variant?: "page" | "drawer" }) {
   const {
     activeConversation,
     activeMatter,
@@ -99,6 +99,7 @@ export function ChatView() {
     setPendingPrompt,
   } = useWorkspace();
   const searchParams = useSearchParams();
+  const pathname = usePathname();
   const initialQ = searchParams.get("q") ?? "";
   const [draft, setDraft] = useState(initialQ);
   const [selectedCiteId, setSelectedCiteId] = useState<string | null>(null);
@@ -112,6 +113,14 @@ export function ChatView() {
   const endRef = useRef<HTMLDivElement>(null);
 
   const mountedRef = useRef(false);
+  useEffect(() => {
+    if (!pendingPrompt?.trim() || busy) return;
+    const prompt = pendingPrompt;
+    setPendingPrompt(null);
+    void send(prompt);
+    // Solo dispara cuando llega un encargo desde la barra o una sugerencia.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingPrompt]);
   useEffect(() => {
     if (!mountedRef.current) {
       mountedRef.current = true;
@@ -172,6 +181,8 @@ export function ChatView() {
             message,
             attachments,
             matterId: activeMatter.id,
+            clientId: activeMatter.clientId,
+            screen: pathname,
             conversationId: conversationId,
             sourceNames: selectedSourceNames(sourceSelection),
             mode: "plan",
@@ -207,6 +218,8 @@ export function ChatView() {
           message,
           attachments,
           matterId: activeMatter.id,
+          clientId: activeMatter.clientId,
+          screen: pathname,
           conversationId,
           sourceNames: selectedSourceNames(sourceSelection),
           approved: true,
@@ -258,7 +271,7 @@ export function ChatView() {
   );
 
   return (
-    <div className="grid h-full min-w-0 lg:grid-cols-[1fr_320px]">
+    <div className={variant === "drawer" ? "flex h-full min-w-0 flex-col" : "grid h-full min-w-0 lg:grid-cols-[1fr_320px]"}>
       <div className="flex min-h-0 min-w-0 flex-col lg:border-r lg:border-border">
         {/* Alexia v7 header */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-card px-4 py-3.5 lg:px-8">
@@ -271,7 +284,7 @@ export function ChatView() {
               </p>
             </div>
           </div>
-          <CaseIdentity matter={activeMatter} compact />
+          {variant === "page" ? <CaseIdentity matter={activeMatter} compact /> : null}
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 lg:px-8">
@@ -473,7 +486,7 @@ export function ChatView() {
       </div>
 
       {/* Right panel: Fuentes citadas (v7) */}
-      <aside className="hidden min-h-0 flex-col overflow-y-auto bg-background p-5 lg:flex">
+      <aside className={variant === "drawer" ? "hidden" : "hidden min-h-0 flex-col overflow-y-auto bg-background p-5 lg:flex"}>
         <div className="flex items-center justify-between border-b border-border pb-3">
           <h2 className="text-[14px] font-medium text-ink">Fuentes citadas</h2>
           <span className="text-[12px] text-ink-3">{conversationCitations.length} enlazadas</span>

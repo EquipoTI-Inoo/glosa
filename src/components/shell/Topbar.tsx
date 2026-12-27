@@ -1,6 +1,6 @@
 "use client";
 
-import { Menu, Moon, Search, Sun } from "lucide-react";
+import { Menu, MessageSquare, Moon, Search, Sun } from "lucide-react";
 import { CaseIdentity } from "@/components/cases/CaseIdentity";
 import { casePrimaryLabel } from "@/lib/cases/display";
 import { useWorkspace } from "@/lib/store/workspace";
@@ -14,6 +14,9 @@ export function Topbar() {
     setCommandOpen,
     theme,
     toggleTheme,
+    askBarHidden,
+    setAskBarHidden,
+    setAlexiaOpen,
   } = useWorkspace();
 
   return (
@@ -61,6 +64,24 @@ export function Topbar() {
           <kbd className="ml-auto hidden rounded-[6px] border border-border bg-surface-2 px-1.5 py-0.5 font-mono text-[10.5px] text-ink-3 md:inline">
             ⌘K
           </kbd>
+        </button>
+        {askBarHidden && (
+          <button
+            type="button"
+            onClick={() => setAskBarHidden(false)}
+            className="inline-flex h-10 items-center gap-1.5 rounded-[12px] border border-border bg-card px-3 text-[12px] text-ink-2 hover:bg-surface-2"
+          >
+            <MessageSquare size={14} />
+            Mostrar barra de Alexia
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => setAlexiaOpen(true)}
+          className="inline-flex h-10 w-10 items-center justify-center rounded-[12px] border border-border bg-card text-ink-2 hover:bg-surface-2 lg:hidden"
+          aria-label="Abrir Alexia"
+        >
+          <MessageSquare size={15} />
         </button>
         <button
           type="button"

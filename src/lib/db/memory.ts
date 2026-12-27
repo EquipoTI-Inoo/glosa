@@ -5,6 +5,8 @@ import { seedDeadlines } from "@/lib/data/deadlines";
 import { hashPassword } from "@/lib/auth/password";
 import { ROLE_LABELS, type RoleId } from "@/lib/auth/session";
 import type { CaseDocument, ChatMessage, Client, Conversation, Finding, Matter } from "@/lib/types";
+import { defaultAgents } from "@/lib/agents/defaults";
+import type { AgentJobRecord, AgentProposalRecord, AgentRecord, AgentRunRecord } from "@/lib/agents/types";
 import type {
   CaseDeadlineRecord,
   CaseNoteRecord,
@@ -27,6 +29,10 @@ type MemoryState = {
   notes: CaseNoteRecord[];
   threads: Conversation[];
   findings: Finding[];
+  agents: AgentRecord[];
+  runs: AgentRunRecord[];
+  proposals: AgentProposalRecord[];
+  jobs: AgentJobRecord[];
 };
 
 function seedUsers(): UserRecord[] {
@@ -64,6 +70,10 @@ function createState(): MemoryState {
     notes: [],
     threads: seedConversations.map((thread) => ({ ...thread, messages: [...thread.messages] })),
     findings: [],
+    agents: defaultAgents.map((agent) => ({ ...agent })),
+    runs: [],
+    proposals: [],
+    jobs: [],
   };
 }
 
@@ -185,6 +195,56 @@ export const memoryStore: DataStore = {
   },
   async saveFindings(_caseId, findings) {
     state.findings = clone(findings);
+  },
+  async listAgents() {
+    return clone(state.agents);
+  },
+  async getAgent(id) {
+    return clone(state.agents.find((agent) => agent.id === id) ?? null);
+  },
+  async upsertAgent(agent) {
+    const index = state.agents.findIndex((item) => item.id === agent.id);
+    if (index >= 0) state.agents[index] = { ...agent };
+    else state.agents.unshift({ ...agent });
+    return clone(agent);
+  },
+  async listAgentRuns(agentId) {
+    const rows = agentId ? state.runs.filter((run) => run.agentId === agentId) : state.runs;
+    return clone(rows);
+  },
+  async getAgentRun(id) {
+    return clone(state.runs.find((run) => run.id === id) ?? null);
+  },
+  async upsertAgentRun(run) {
+    const index = state.runs.findIndex((item) => item.id === run.id);
+    if (index >= 0) state.runs[index] = { ...run };
+    else state.runs.unshift({ ...run });
+    return clone(run);
+  },
+  async countAgentRunsToday(agentId, day) {
+    return state.runs.filter((run) => run.agentId === agentId && run.startedAt.slice(0, 10) === day).length;
+  },
+  async listAgentProposals(status) {
+    const rows = status ? state.proposals.filter((item) => item.status === status) : state.proposals;
+    return clone(rows);
+  },
+  async getAgentProposal(id) {
+    return clone(state.proposals.find((item) => item.id === id) ?? null);
+  },
+  async upsertAgentProposal(proposal) {
+    const index = state.proposals.findIndex((item) => item.id === proposal.id);
+    if (index >= 0) state.proposals[index] = { ...proposal };
+    else state.proposals.unshift({ ...proposal });
+    return clone(proposal);
+  },
+  async listAgentJobs() {
+    return clone(state.jobs);
+  },
+  async upsertAgentJob(job) {
+    const index = state.jobs.findIndex((item) => item.id === job.id);
+    if (index >= 0) state.jobs[index] = { ...job };
+    else state.jobs.unshift({ ...job });
+    return clone(job);
   },
 };
 

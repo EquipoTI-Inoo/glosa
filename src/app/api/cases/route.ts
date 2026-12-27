@@ -1,3 +1,4 @@
+import { emitAgentEvent } from "@/lib/agents";
 import { requireSession } from "@/lib/auth/server";
 import { normalizeMatter } from "@/lib/cases/display";
 import { getStore } from "@/lib/db";
@@ -21,5 +22,9 @@ export async function POST(request: Request) {
     tag: body.tag?.trim() || body.title?.trim() || "Nuevo caso",
   });
   const saved = await getStore().upsertCase(matter);
+  await emitAgentEvent({
+    type: "case.created",
+    payload: { caseId: saved.id, clientId: saved.clientId, tag: saved.tag },
+  });
   return Response.json({ case: saved }, { status: 201 });
 }

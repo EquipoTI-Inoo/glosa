@@ -1,3 +1,4 @@
+import { emitAgentEvent } from "@/lib/agents";
 import { requireSession } from "@/lib/auth/server";
 import { getStore } from "@/lib/db";
 import { saveUpload, validateUpload } from "@/lib/storage";
@@ -40,5 +41,9 @@ export async function POST(request: Request) {
     createdAt: new Date().toISOString(),
   };
   const saved = await getStore().createDocument(document);
+  await emitAgentEvent({
+    type: "document.uploaded",
+    payload: { documentId: saved.id, caseId: saved.caseId, originalName: saved.originalName },
+  });
   return Response.json({ document: saved }, { status: 201 });
 }

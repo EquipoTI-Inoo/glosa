@@ -15,6 +15,9 @@ export async function POST(request: Request) {
   if (!body.message?.trim()) {
     return Response.json({ error: "Escriba una instrucción." }, { status: 400 });
   }
+  if (body.screen || body.clientId) {
+    body.message = `${body.message}\n\n[Contexto: pantalla ${body.screen || "inicio"}; cliente ${body.clientId || "ninguno"}; caso ${body.matterId || "ninguno"}]`;
+  }
 
   if (body.mode === "plan") {
     return Response.json(planAgent(body));

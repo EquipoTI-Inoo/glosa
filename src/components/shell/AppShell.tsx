@@ -1,6 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { AlexiaAskBar } from "@/components/alexia/AlexiaAskBar";
+import { AlexiaDrawer } from "@/components/alexia/AlexiaDrawer";
 import { CommandPalette } from "@/components/shell/CommandPalette";
 import { Sidebar } from "@/components/shell/Sidebar";
 import { SourcePanel } from "@/components/shell/SourcePanel";
@@ -19,12 +21,14 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Sidebar />
           <div className="flex min-w-0 flex-1 flex-col">
             <Topbar />
-            <main id="contenido-principal" className="min-w-0 flex-1">
+            <main id="contenido-principal" className="min-w-0 flex-1 pb-20">
               {children}
             </main>
           </div>
           <SourcePanel />
         </div>
+        <AlexiaAskBar />
+        <AlexiaDrawer />
         <CommandPalette />
       </OpsProvider>
     </WorkspaceProvider>
