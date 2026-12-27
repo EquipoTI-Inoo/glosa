@@ -121,8 +121,8 @@ export function resolveProvider(): "mock" | "openai" | "anthropic" {
   if (configured === "openai" && process.env.OPENAI_API_KEY) return "openai";
   if (configured === "anthropic" && process.env.ANTHROPIC_API_KEY) return "anthropic";
   if (configured === "auto") {
-    if (process.env.OPENAI_API_KEY) return "openai";
     if (process.env.ANTHROPIC_API_KEY) return "anthropic";
+    if (process.env.OPENAI_API_KEY) return "openai";
   }
   return "mock";
 }

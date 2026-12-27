@@ -9,6 +9,8 @@ import { navGroups } from "@/components/shell/nav";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { canAccess } from "@/lib/auth/session";
 import { cn } from "@/lib/cn";
+import { CaseIdentity } from "@/components/cases/CaseIdentity";
+import { casePrimaryLabel } from "@/lib/cases/display";
 import { useWorkspace } from "@/lib/store/workspace";
 
 function initialsFrom(name?: string) {
@@ -114,13 +116,15 @@ export function Sidebar() {
         {expanded && activeMatter && (
           <div className="mt-2 px-1">
             <p className="px-2 pb-2 font-display text-[10.5px] font-bold uppercase tracking-[0.14em] text-white/45">
-              Expediente abierto · Ejemplo
+              Caso abierto
             </p>
             <div className="rounded-[14px] border border-white/10 bg-[#1B1626]/90 p-3.5">
               <p className="text-[11px] text-white/55">{activeMatter.area}</p>
-              <p className="mt-0.5 font-display text-[14px] font-bold text-white">{activeMatter.code}</p>
+              <div className="mt-1">
+                <CaseIdentity matter={activeMatter} dark compact />
+              </div>
               <label className="mt-2.5 block">
-                <span className="sr-only">Cambiar expediente activo</span>
+                <span className="sr-only">Cambiar caso activo</span>
                 <select
                   value={activeMatterId}
                   onChange={(event) => setActiveMatterId(event.target.value)}
@@ -128,7 +132,7 @@ export function Sidebar() {
                 >
                   {matters.map((matter) => (
                     <option key={matter.id} value={matter.id}>
-                      {matter.code} · {matter.title}
+                      {casePrimaryLabel(matter)} · {matter.representedParty}
                     </option>
                   ))}
                 </select>
@@ -166,8 +170,7 @@ export function Sidebar() {
             <button
               type="button"
               onClick={() => {
-                logout();
-                router.replace("/login");
+                void logout().then(() => router.replace("/login"));
               }}
               className="inline-flex items-center gap-1 transition hover:text-white"
             >
@@ -179,8 +182,7 @@ export function Sidebar() {
           <button
             type="button"
             onClick={() => {
-              logout();
-              router.replace("/login");
+              void logout().then(() => router.replace("/login"));
             }}
             className="mt-3 flex w-full justify-center rounded-[10px] p-1.5 text-white/60 hover:bg-white/10 hover:text-white"
             aria-label="Cerrar sesión"

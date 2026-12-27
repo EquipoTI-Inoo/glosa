@@ -1,0 +1,71 @@
+import type { CaseDocument, ChatMessage, Client, Conversation, Finding, Matter } from "@/lib/types";
+import type { RoleId } from "@/lib/auth/session";
+
+export type FirmRecord = {
+  id: string;
+  name: string;
+};
+
+export type UserRecord = {
+  id: string;
+  firmId: string;
+  email: string;
+  name: string;
+  role: RoleId;
+  passwordHash: string;
+  firmName: string;
+};
+
+export type SessionRecord = {
+  id: string;
+  userId: string;
+  tokenHash: string;
+  expiresAt: string;
+};
+
+export type CaseDeadlineRecord = {
+  id: string;
+  caseId: string;
+  title: string;
+  dueDate: string;
+  kind: string;
+  materia: string;
+  source: string;
+  done: boolean;
+};
+
+export type CaseNoteRecord = {
+  id: string;
+  caseId: string;
+  authorId: string | null;
+  body: string;
+  createdAt: string;
+};
+
+export type DataStore = {
+  countUsers(): Promise<number>;
+  findUserByEmail(email: string): Promise<UserRecord | null>;
+  findUserById(id: string): Promise<UserRecord | null>;
+  createUser(user: Omit<UserRecord, "firmName">): Promise<UserRecord>;
+  createSession(session: SessionRecord): Promise<void>;
+  findSessionByTokenHash(tokenHash: string): Promise<(SessionRecord & { user: UserRecord }) | null>;
+  deleteSessionByTokenHash(tokenHash: string): Promise<void>;
+  listClients(): Promise<Client[]>;
+  getClient(id: string): Promise<Client | null>;
+  upsertClient(client: Client): Promise<Client>;
+  listCases(): Promise<Matter[]>;
+  getCase(id: string): Promise<Matter | null>;
+  upsertCase(matter: Matter): Promise<Matter>;
+  listDocuments(caseId?: string): Promise<CaseDocument[]>;
+  getDocument(id: string): Promise<CaseDocument | null>;
+  createDocument(doc: CaseDocument): Promise<CaseDocument>;
+  listDeadlines(caseId?: string): Promise<CaseDeadlineRecord[]>;
+  upsertDeadline(deadline: CaseDeadlineRecord): Promise<CaseDeadlineRecord>;
+  listNotes(caseId: string): Promise<CaseNoteRecord[]>;
+  createNote(note: CaseNoteRecord): Promise<CaseNoteRecord>;
+  listThreads(): Promise<Conversation[]>;
+  upsertThread(thread: Conversation): Promise<Conversation>;
+  appendChatMessage(threadId: string, message: ChatMessage): Promise<void>;
+  updateChatMessage(threadId: string, message: ChatMessage): Promise<void>;
+  saveFindings(caseId: string | null, findings: Finding[]): Promise<void>;
+};

@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { CalendarDays, Download, Plus } from "lucide-react";
 import { buildAgendaEvents, generateIcsCalendar, type AgendaEvent, type AgendaEventKind } from "@/lib/modules/agenda";
 import { useOps } from "@/lib/store/ops";
+import { casePrimaryLabel } from "@/lib/cases/display";
 import { useWorkspace } from "@/lib/store/workspace";
 
 const SEED_HEARINGS: AgendaEvent[] = [
@@ -83,7 +84,7 @@ export function AgendaView() {
 
   function matterLabel(id: string) {
     const found = matters.find((m) => m.id === id);
-    return found ? `${found.code} · ${found.client}` : "Estudio";
+    return found ? `${casePrimaryLabel(found)} · ${found.representedParty}` : "Estudio";
   }
 
   return (
@@ -123,7 +124,7 @@ export function AgendaView() {
                 <option value="Todos">Todos los expedientes</option>
                 {matters.map((m) => (
                   <option key={m.id} value={m.id}>
-                    {m.code} · {m.title}
+                    {casePrimaryLabel(m)} · {m.representedParty}
                   </option>
                 ))}
               </select>
@@ -232,7 +233,7 @@ export function AgendaView() {
             >
               {matters.map((m) => (
                 <option key={m.id} value={m.id}>
-                  {m.code} · {m.title}
+                  {casePrimaryLabel(m)} · {m.representedParty}
                 </option>
               ))}
             </select>

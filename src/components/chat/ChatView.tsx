@@ -5,7 +5,9 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ArrowRight, Paperclip, Send } from "lucide-react";
 import { AlexiaMark } from "@/components/brand/Logo";
+import { CaseIdentity } from "@/components/cases/CaseIdentity";
 import { SaveToCase } from "@/components/cases/SaveToCase";
+import { casePrimaryLabel } from "@/lib/cases/display";
 import { SourceSelector } from "@/components/sources/SourceSelector";
 import { selectedSourceNames, useSourceSelection } from "@/lib/sources/selection";
 import { WordEditor } from "@/components/editor/WordEditor";
@@ -101,6 +103,7 @@ export function ChatView() {
   const [draft, setDraft] = useState(initialQ);
   const [selectedCiteId, setSelectedCiteId] = useState<string | null>(null);
   const [editingDraft, setEditingDraft] = useState<{ id: string; text: string } | null>(null);
+  const [editedDraftText, setEditedDraftText] = useState("");
   const sourceSelection = useSourceSelection();
   const [attachments, setAttachments] = useState<AttachmentMeta[]>([]);
   const [busy, setBusy] = useState(false);
@@ -126,7 +129,7 @@ export function ChatView() {
     for (const file of Array.from(files)) {
       const form = new FormData();
       form.set("file", file);
-      const response = await fetch("/api/extract", { method: "POST", body: form });
+      const response = await fetch("/api/extract", { method: "POST", body: form, credentials: "include" });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "No se pudo leer el archivo");
       next.push({
@@ -163,11 +166,13 @@ export function ChatView() {
       if (!approved) {
         const planResponse = await fetch("/api/chat", {
           method: "POST",
+          credentials: "include",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             message,
             attachments,
             matterId: activeMatter.id,
+            conversationId: conversationId,
             sourceNames: selectedSourceNames(sourceSelection),
             mode: "plan",
           }),
@@ -196,11 +201,13 @@ export function ChatView() {
 
       const response = await fetch("/api/chat", {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           message,
           attachments,
           matterId: activeMatter.id,
+          conversationId,
           sourceNames: selectedSourceNames(sourceSelection),
           approved: true,
           mode: "execute",
@@ -264,15 +271,13 @@ export function ChatView() {
               </p>
             </div>
           </div>
-          <span className="rounded-[12px] border border-border-strong px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.08em] text-ink-3">
-            {activeMatter.code} · Ejemplo
-          </span>
+          <CaseIdentity matter={activeMatter} compact />
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 lg:px-8">
         {empty ? (
           <div className="mx-auto max-w-2xl pt-8">
-            <span className="v6-eyebrow">Alexia · {activeMatter.code}</span>
+            <span className="v6-eyebrow">Alexia · {casePrimaryLabel(activeMatter)}</span>
             <h2 className="mt-3 text-[28px] font-medium leading-tight tracking-[-0.025em]">
               ¿Qué necesita el expediente <span className="v6-grad">hoy?</span>
             </h2>
@@ -325,9 +330,19 @@ export function ChatView() {
                     <button
                       type="button"
                       className="rounded-md border border-line px-3 py-1.5 text-xs"
-                      onClick={() => setEditingDraft({ id: message.id, text: message.content })}
+                      onClick={() => {
+                        setEditingDraft({ id: message.id, text: message.content });
+                        setEditedDraftText(message.content);
+                      }}
                     >
                       Editar borrador
+                    </button>
+                    <button
+                      type="button"
+                      className="rounded-md border border-line px-3 py-1.5 text-xs"
+                      onClick={() => void navigator.clipboard.writeText(message.content)}
+                    >
+                      Copiar
                     </button>
                     <SaveToCase kind="escrito" title="Borrador del chat" body={message.content} href="/chat" />
                   </div>
@@ -519,12 +534,51 @@ export function ChatView() {
         <div className="fixed inset-0 z-50 flex flex-col bg-background">
           <div className="flex items-center justify-between border-b border-border px-4 py-2">
             <p className="text-sm font-medium">Borrador del chat</p>
-            <button type="button" className="rounded-md border border-border px-3 py-1.5 text-sm" onClick={() => setEditingDraft(null)}>
-              Cerrar
-            </button>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                className="rounded-md bg-primary px-3 py-1.5 text-sm text-primary-fg"
+                onClick={() => {
+                  const current = activeConversation.messages.find((item) => item.id === editingDraft.id);
+                  if (!current) return;
+                  const next = { ...current, content: editedDraftText };
+                  replaceMessage(activeConversation.id, editingDraft.id, next);
+                  void fetch("/api/chat", {
+                    method: "PATCH",
+                    headers: { "Content-Type": "application/json" },
+                    credentials: "include",
+                    body: JSON.stringify({
+                      conversationId: activeConversation.id,
+                      messageId: editingDraft.id,
+                      content: editedDraftText,
+                    }),
+                  });
+                  setEditingDraft(null);
+                }}
+              >
+                Guardar en el mensaje
+              </button>
+              <button type="button" className="rounded-md border border-border px-3 py-1.5 text-sm" onClick={() => setEditingDraft(null)}>
+                Cerrar
+              </button>
+            </div>
+          </div>
+          <div className="border-b border-border px-4 py-2">
+            <label className="text-xs text-ink-2">
+              Texto editable del borrador
+              <textarea
+                value={editedDraftText}
+                onChange={(event) => setEditedDraftText(event.target.value)}
+                className="mt-1 min-h-24 w-full rounded-md border border-border px-3 py-2 text-sm"
+              />
+            </label>
           </div>
           <div className="min-h-0 flex-1">
-            <WordEditor docId={`chat-${editingDraft.id}`} title="Borrador del chat" initialText={editingDraft.text} />
+            <WordEditor
+              docId={`chat-${editingDraft.id}`}
+              title="Borrador del chat"
+              initialText={editingDraft.text}
+            />
           </div>
         </div>
       )}

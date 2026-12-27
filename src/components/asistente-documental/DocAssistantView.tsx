@@ -47,7 +47,7 @@ export function DocAssistantView() {
     try {
       const form = new FormData();
       form.append("file", file);
-      const res = await fetch("/api/extract", { method: "POST", body: form });
+      const res = await fetch("/api/extract", { method: "POST", body: form, credentials: "include" });
       const data = await res.json();
       if (!res.ok) {
         setUploadError(data.error ?? "No se pudo leer el archivo.");

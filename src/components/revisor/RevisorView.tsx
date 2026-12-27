@@ -26,6 +26,7 @@ export function RevisorView() {
   const [findings, setFindings] = useState<Finding[]>(() => reviewContract(sampleContracts[0].text));
   const [activeId, setActiveId] = useState<string | null>(findings[0]?.id ?? null);
   const [error, setError] = useState<string | null>(null);
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
 
   const active = findings.find((item) => item.id === activeId) ?? null;
   const openCount = findings.filter((item) => item.status === "abierto").length;
@@ -34,6 +35,7 @@ export function RevisorView() {
     const response = await fetch("/api/review", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      credentials: "include",
       body: JSON.stringify({ text: nextText }),
     });
     const data = await response.json();
@@ -42,6 +44,7 @@ export function RevisorView() {
       return;
     }
     setFindings(data.findings);
+    setDrafts({});
     setActiveId(data.findings[0]?.id ?? null);
     setError(null);
   }
@@ -49,7 +52,7 @@ export function RevisorView() {
   async function onUpload(file: File) {
     const form = new FormData();
     form.set("file", file);
-    const response = await fetch("/api/extract", { method: "POST", body: form });
+    const response = await fetch("/api/extract", { method: "POST", body: form, credentials: "include" });
     const data = await response.json();
     if (!response.ok) {
       setError(data.error || "No se pudo leer el archivo");
@@ -62,7 +65,8 @@ export function RevisorView() {
   }
 
   function apply(finding: Finding) {
-    const next = applyFinding(text, finding);
+    const proposed = drafts[finding.id] ?? finding.proposed;
+    const next = applyFinding(text, { ...finding, proposed });
     localStorage.removeItem("glosa.doc.revisor");
     setText(next);
     setEditorKey((value) => value + 1);
@@ -180,14 +184,37 @@ export function RevisorView() {
                   </div>
                   {finding.status === "abierto" && (
                     <>
-                      <Diff original={finding.original} proposed={finding.proposed} />
-                      <div className="mt-3 flex gap-2">
+                      <Diff original={finding.original} proposed={drafts[finding.id] ?? finding.proposed} />
+                      <label className="mt-2 block text-xs text-ink-2">
+                        Texto de la corrección
+                        <textarea
+                          value={drafts[finding.id] ?? finding.proposed}
+                          onChange={(event) =>
+                            setDrafts((current) => ({ ...current, [finding.id]: event.target.value }))
+                          }
+                          className="mt-1 min-h-20 w-full rounded-md border border-line px-2 py-1.5 text-sm text-ink"
+                        />
+                      </label>
+                      <div className="mt-3 flex flex-wrap gap-2">
                         <button
                           type="button"
                           className="rounded-md bg-primary px-3 py-1.5 text-xs text-primary-fg"
                           onClick={() => apply(finding)}
                         >
                           Aplicar corrección
+                        </button>
+                        <button
+                          type="button"
+                          className="rounded-md border border-line px-3 py-1.5 text-xs"
+                          onClick={() =>
+                            setDrafts((current) => {
+                              const next = { ...current };
+                              delete next[finding.id];
+                              return next;
+                            })
+                          }
+                        >
+                          Restaurar sugerencia
                         </button>
                         <button
                           type="button"

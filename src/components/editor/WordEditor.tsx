@@ -125,6 +125,7 @@ export function WordEditor({ docId, title, initialText = "", initialHtml, onChan
     if (!editor) return;
     const response = await fetch("/api/export-docx", {
       method: "POST",
+      credentials: "include",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ title, text: editor.getText(), json: editor.getJSON() }),
     });

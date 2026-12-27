@@ -3,7 +3,7 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
-  serverExternalPackages: ["unpdf", "mammoth", "docx"],
+  serverExternalPackages: ["unpdf", "mammoth", "docx", "pg"],
   turbopack: {
     rules: {
       "*.css": {

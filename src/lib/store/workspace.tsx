@@ -4,11 +4,14 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useSyncExternalStore,
   type ReactNode,
 } from "react";
+import { normalizeMatter } from "@/lib/cases/display";
 import { seedCaseItems } from "@/lib/data/case-items";
+import { clients as seedClients } from "@/lib/data/clients";
 import { matters as seedCases } from "@/lib/data/matters";
 import { seedConversations } from "@/lib/data/seed-conversations";
 import type {
@@ -16,17 +19,19 @@ import type {
   CaseItem,
   ChatMessage,
   Citation,
+  Client,
   Conversation,
   Matter,
 } from "@/lib/types";
 
-const STORAGE_KEY = "glosa.workspace.v1";
+const STORAGE_KEY = "lexia.workspace.v2";
 
 type Theme = "light" | "dark";
 
 type Persisted = {
   conversations: Conversation[];
   cases: Matter[];
+  clients: Client[];
   caseItems: CaseItem[];
   activeMatterId: string;
   activeConversationId: string;
@@ -46,6 +51,7 @@ type Snapshot = Persisted & Ephemeral;
 const serverSnapshot: Snapshot = {
   conversations: seedConversations,
   cases: seedCases,
+  clients: seedClients,
   caseItems: seedCaseItems,
   activeMatterId: seedCases[0].id,
   activeConversationId: seedConversations[0].id,
@@ -72,6 +78,7 @@ function persist(next: Snapshot) {
     JSON.stringify({
       conversations: next.conversations,
       cases: next.cases,
+      clients: next.clients,
       caseItems: next.caseItems,
       activeMatterId: next.activeMatterId,
       activeConversationId: next.activeConversationId,
@@ -85,12 +92,10 @@ function hydrate() {
   if (hydrated || typeof window === "undefined") return;
   hydrated = true;
   const storedTheme = localStorage.getItem("glosa.theme");
-  const theme: Theme =
-    storedTheme === "dark" || storedTheme === "light"
-      ? storedTheme
-      : "light";
+  const theme: Theme = storedTheme === "dark" || storedTheme === "light" ? storedTheme : "light";
   let conversations = seedConversations;
   let cases = seedCases;
+  let clients = seedClients;
   let caseItems = seedCaseItems;
   let activeMatterId = seedCases[0].id;
   let activeConversationId = seedConversations[0].id;
@@ -99,7 +104,8 @@ function hydrate() {
     try {
       const parsed = JSON.parse(raw) as Partial<Persisted>;
       if (parsed.conversations?.length) conversations = parsed.conversations;
-      if (parsed.cases?.length) cases = parsed.cases;
+      if (parsed.cases?.length) cases = parsed.cases.map((item) => normalizeMatter(item));
+      if (parsed.clients?.length) clients = parsed.clients;
       if (parsed.caseItems?.length) caseItems = parsed.caseItems;
       if (parsed.activeMatterId) activeMatterId = parsed.activeMatterId;
       if (parsed.activeConversationId) activeConversationId = parsed.activeConversationId;
@@ -111,6 +117,7 @@ function hydrate() {
     ...snapshot,
     conversations,
     cases,
+    clients,
     caseItems,
     activeMatterId,
     activeConversationId,
@@ -145,11 +152,32 @@ function uid(prefix: string) {
   return `${prefix}-${Math.random().toString(36).slice(2, 9)}`;
 }
 
+async function syncFromServer() {
+  try {
+    const [clientsRes, casesRes] = await Promise.all([
+      fetch("/api/clients", { credentials: "include" }),
+      fetch("/api/cases", { credentials: "include" }),
+    ]);
+    if (!clientsRes.ok || !casesRes.ok) return;
+    const clientsData = (await clientsRes.json()) as { clients?: Client[] };
+    const casesData = (await casesRes.json()) as { cases?: Matter[] };
+    const current = getSnapshot();
+    update({
+      clients: clientsData.clients?.length ? clientsData.clients : current.clients,
+      cases: casesData.cases?.length ? casesData.cases.map((item) => normalizeMatter(item)) : current.cases,
+    });
+  } catch {
+    /* fallback local */
+  }
+}
+
 type WorkspaceContextValue = Snapshot & {
   matters: Matter[];
   cases: Matter[];
+  clients: Client[];
   caseItems: CaseItem[];
   saveCase: (matter: Matter) => void;
+  saveClient: (client: Client) => void;
   saveCaseItem: (item: CaseItem) => void;
   moveCaseItem: (itemId: string, caseId: string) => void;
   setActiveMatterId: (id: string) => void;
@@ -173,6 +201,10 @@ const WorkspaceContext = createContext<WorkspaceContextValue | null>(null);
 
 export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const state = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+
+  useEffect(() => {
+    void syncFromServer();
+  }, []);
 
   const activeMatter = state.cases.find((matter) => matter.id === state.activeMatterId) ?? state.cases[0] ?? seedCases[0];
   const activeConversation =
@@ -256,12 +288,35 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       ...state,
       matters: state.cases,
       cases: state.cases,
+      clients: state.clients,
       caseItems: state.caseItems,
       saveCase: (matter) => {
         const current = getSnapshot();
-        const exists = current.cases.some((item) => item.id === matter.id);
+        const next = normalizeMatter(matter);
+        const exists = current.cases.some((item) => item.id === next.id);
         update({
-          cases: exists ? current.cases.map((item) => (item.id === matter.id ? matter : item)) : [matter, ...current.cases],
+          cases: exists ? current.cases.map((item) => (item.id === next.id ? next : item)) : [next, ...current.cases],
+        });
+        void fetch(exists ? `/api/cases/${next.id}` : "/api/cases", {
+          method: exists ? "PATCH" : "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify(next),
+        });
+      },
+      saveClient: (client) => {
+        const current = getSnapshot();
+        const exists = current.clients.some((item) => item.id === client.id);
+        update({
+          clients: exists
+            ? current.clients.map((item) => (item.id === client.id ? client : item))
+            : [client, ...current.clients],
+        });
+        void fetch(exists ? `/api/clients/${client.id}` : "/api/clients", {
+          method: exists ? "PATCH" : "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify(client),
         });
       },
       saveCaseItem: (item) => {

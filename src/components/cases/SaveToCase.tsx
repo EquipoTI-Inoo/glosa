@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { casePrimaryLabel } from "@/lib/cases/display";
 import { useWorkspace } from "@/lib/store/workspace";
 import type { CaseItemKind } from "@/lib/types";
 
@@ -30,7 +31,7 @@ export function SaveToCase({
         >
           {cases.map((item) => (
             <option key={item.id} value={item.id}>
-              {item.code}
+              {casePrimaryLabel(item)} · {item.representedParty}
             </option>
           ))}
         </select>

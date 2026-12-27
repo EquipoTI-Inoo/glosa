@@ -1,0 +1,48 @@
+import type { Client } from "@/lib/types";
+
+export const clients: Client[] = [
+  {
+    id: "cli-andinas",
+    name: "Inversiones Andinas del Pacífico S.A.C.",
+    taxId: "20512345678",
+    kind: "Persona Jurídica",
+    contact: "Carla Mendoza",
+    email: "carla.mendoza@andinas.pe",
+    phone: "+51 1 445 2100",
+    notes: "Cliente corporativo. Prefiere comunicaciones por correo y reuniones quincenales.",
+    updatedAt: "2026-12-18",
+  },
+  {
+    id: "cli-pacifico",
+    name: "Corporación Pacífico Andino S.A.C.",
+    taxId: "20487654321",
+    kind: "Persona Jurídica",
+    contact: "Jorge Salazar",
+    email: "jorge.salazar@pacificoandino.pe",
+    phone: "+51 1 612 3344",
+    notes: "Grupo con asuntos laborales y de contratos de servicios.",
+    updatedAt: "2026-12-17",
+  },
+  {
+    id: "cli-austral",
+    name: "Fondo Austral Partners",
+    taxId: "20611223344",
+    kind: "Persona Jurídica",
+    contact: "Patricia León",
+    email: "patricia.leon@australpartners.pe",
+    phone: "+51 1 700 8899",
+    notes: "Fondo en evaluación de adquisición. Data room restringido.",
+    updatedAt: "2026-12-16",
+  },
+  {
+    id: "cli-costaverde",
+    name: "Inmobiliaria Costa Verde S.A.C.",
+    taxId: "20599887766",
+    kind: "Persona Jurídica",
+    contact: "Luis Herrera",
+    email: "luis.herrera@costaverde.pe",
+    phone: "+51 1 255 7788",
+    notes: "Arrendadora. Encargó el desalojo de Av. Arequipa.",
+    updatedAt: "2026-12-19",
+  },
+];

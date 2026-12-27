@@ -15,6 +15,8 @@ import {
 import { AlexiaMark } from "@/components/brand/Logo";
 import { brand } from "@/lib/brand";
 import { useOps } from "@/lib/store/ops";
+import { CaseIdentity } from "@/components/cases/CaseIdentity";
+import { casePrimaryLabel } from "@/lib/cases/display";
 import { useWorkspace } from "@/lib/store/workspace";
 
 export function DashboardView() {
@@ -74,7 +76,7 @@ export function DashboardView() {
                 type="text"
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
-                placeholder={`Pregunta a Alexia sobre ${activeMatter.code} o cualquier normativa…`}
+                placeholder={`Pregunta a Alexia sobre ${casePrimaryLabel(activeMatter)} o cualquier normativa…`}
                 aria-label="Pregunta a Alexia"
                 className="w-full min-w-0 bg-transparent text-[14px] text-white placeholder:text-white/55 outline-none"
               />
@@ -108,7 +110,7 @@ export function DashboardView() {
               href={`/casos/${activeMatter.id}`}
               className="rounded-[12px] border border-white/18 bg-white/[0.08] px-3.5 py-2 text-[13px] font-medium text-white/95 backdrop-blur-sm transition hover:bg-white/[0.15]"
             >
-              Continuar revisión de {activeMatter.code}
+              Continuar revisión de {casePrimaryLabel(activeMatter)}
             </Link>
           </div>
         </div>
@@ -131,8 +133,8 @@ export function DashboardView() {
             <table className="w-full text-left text-[13.5px]">
               <thead>
                 <tr className="border-b border-border text-[11px] font-bold uppercase tracking-[0.1em] text-ink-3">
-                  <th className="px-4 py-3">Expediente</th>
-                  <th className="px-3 py-3">Asunto ilustrativo</th>
+                  <th className="px-4 py-3">Caso</th>
+                  <th className="px-3 py-3">Cliente y parte</th>
                   <th className="hidden px-3 py-3 xl:table-cell">Materia</th>
                   <th className="px-4 py-3 text-right">Estado</th>
                 </tr>
@@ -162,16 +164,16 @@ export function DashboardView() {
                           : "cursor-pointer transition hover:bg-surface-2/50"
                       }
                     >
-                      <td className="whitespace-nowrap px-4 py-3.5 align-top font-display text-[13px] font-bold text-ink">
+                      <td className="px-4 py-3.5 align-top">
                         <Link href={`/casos/${matter.id}`} className="hover:underline">
-                          {matter.code}
+                          <CaseIdentity matter={matter} compact />
                         </Link>
                       </td>
                       <td className="px-3 py-3.5 align-top">
                         <Link href={`/casos/${matter.id}`} className="font-semibold text-ink hover:underline">
-                          {matter.title}
+                          {matter.client}
                         </Link>
-                        <p className="mt-0.5 text-[12.5px] text-ink-3">{matter.client}</p>
+                        <p className="mt-0.5 text-[12.5px] text-ink-3">{matter.representedParty}</p>
                       </td>
                       <td className="hidden whitespace-nowrap px-3 py-3.5 align-top text-ink-2 xl:table-cell">
                         {matter.area}

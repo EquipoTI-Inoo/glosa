@@ -1,6 +1,8 @@
 "use client";
 
 import { Menu, Moon, Search, Sun } from "lucide-react";
+import { CaseIdentity } from "@/components/cases/CaseIdentity";
+import { casePrimaryLabel } from "@/lib/cases/display";
 import { useWorkspace } from "@/lib/store/workspace";
 
 export function Topbar() {
@@ -28,22 +30,22 @@ export function Topbar() {
 
         <div className="flex min-w-0 flex-wrap items-center gap-2.5">
           <label className="flex min-w-0 items-center gap-1.5 text-[13.5px] text-ink-2">
-            <span className="hidden text-ink-3 sm:inline">Expediente</span>
+            <span className="hidden text-ink-3 sm:inline">Caso</span>
             <select
               value={activeMatter.id}
               onChange={(event) => setActiveMatterId(event.target.value)}
-              aria-label="Expediente activo"
-              className="max-w-[180px] truncate rounded-[8px] border border-transparent bg-transparent font-display font-bold text-ink hover:border-border focus:border-border-strong sm:max-w-[320px]"
+              aria-label="Caso activo"
+              className="max-w-[180px] truncate rounded-[8px] border border-transparent bg-transparent font-display font-bold text-ink hover:border-border focus:border-border-strong sm:max-w-[360px]"
             >
               {matters.map((matter) => (
                 <option key={matter.id} value={matter.id}>
-                  {matter.code} · {matter.title}
+                  {casePrimaryLabel(matter)} · {matter.representedParty}
                 </option>
               ))}
             </select>
           </label>
-          <span className="hidden rounded-[8px] border border-border bg-card px-2.5 py-1 text-[11px] font-medium text-ink-3 md:inline-block">
-            Datos ilustrativos
+          <span className="hidden md:inline-flex">
+            <CaseIdentity matter={activeMatter} compact />
           </span>
         </div>
       </div>

@@ -5,6 +5,7 @@ import { matters } from "@/lib/data/matters";
 import { countdown, deadlineStatus, extractDeadlines, statusLabel } from "@/lib/modules/deadlines";
 import type { Deadline, DeadlineKind, DeadlineStatus } from "@/lib/modules/types";
 import { useOps } from "@/lib/store/ops";
+import { casePrimaryLabel } from "@/lib/cases/display";
 import { useWorkspace } from "@/lib/store/workspace";
 
 const TODAY = "2026-12-21";
@@ -76,7 +77,7 @@ export function DeadlinesView() {
           <option value="todos">Todos los expedientes</option>
           {matters.map((matter) => (
             <option key={matter.id} value={matter.id}>
-              {matter.code}
+              {casePrimaryLabel(matter)} · {matter.representedParty}
             </option>
           ))}
         </select>
@@ -106,7 +107,7 @@ export function DeadlinesView() {
                     <p>{item.title}</p>
                     <p className="cite mt-1 text-tinta">{item.source}</p>
                   </td>
-                  <td className="cite px-3 py-3 text-tinta">{matter?.code}</td>
+                  <td className="px-3 py-3 text-sm">{matter ? `${casePrimaryLabel(matter)} · ${matter.representedParty}` : ""}</td>
                   <td className="px-3 py-3 capitalize">{item.kind}</td>
                   <td className="px-3 py-3 tabular-nums">{item.dueDate}</td>
                   <td className="px-3 py-3 text-xs tabular-nums text-ink-2">

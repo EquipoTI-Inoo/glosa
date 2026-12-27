@@ -1,6 +1,7 @@
-export type RoleId = "socia" | "asociado" | "litigante";
+export type RoleId = "admin" | "socio" | "abogado" | "practicante";
 
 export type Session = {
+  id?: string;
   email: string;
   name: string;
   role: RoleId;
@@ -12,38 +13,86 @@ export const SESSION_KEY = "lexia.session";
 export const LEGACY_SESSION_KEY = "glosa.session";
 export const SESSION_COOKIE = "lexia_session";
 
+export const ROLE_LABELS: Record<RoleId, string> = {
+  admin: "Administrador",
+  socio: "Socio",
+  abogado: "Abogado",
+  practicante: "Practicante",
+};
+
 export const demoProfiles: Session[] = [
   {
     email: "elena.vargas@estudio.pe",
     name: "Elena Vargas",
-    role: "socia",
-    roleLabel: "Socia Senior",
+    role: "socio",
+    roleLabel: "Socio",
     firm: "Vargas & Asociados",
   },
   {
     email: "mateo.rios@estudio.pe",
     name: "Mateo Ríos",
-    role: "asociado",
-    roleLabel: "Asociado Corporativo",
+    role: "abogado",
+    roleLabel: "Abogado",
     firm: "Vargas & Asociados",
   },
   {
     email: "lucia.paredes@estudio.pe",
     name: "Lucía Paredes",
-    role: "litigante",
-    roleLabel: "Litigante",
+    role: "practicante",
+    roleLabel: "Practicante",
     firm: "Vargas & Asociados",
   },
 ];
 
+const ALL_PATHS = [
+  "/",
+  "/inicio",
+  "/clientes",
+  "/casos",
+  "/chat",
+  "/reuniones",
+  "/plazos",
+  "/redactor",
+  "/revisor",
+  "/jurisprudencia",
+  "/fuentes",
+  "/cronologia",
+  "/asistente-documental",
+  "/biblioteca",
+  "/analytics",
+  "/herramientas",
+  "/agenda",
+];
+
 export const roleAccess: Record<RoleId, string[]> = {
-  socia: ["/", "/inicio", "/casos", "/chat", "/reuniones", "/plazos", "/redactor", "/revisor", "/jurisprudencia", "/fuentes", "/cronologia", "/asistente-documental", "/biblioteca", "/analytics", "/herramientas", "/agenda"],
-  asociado: ["/", "/inicio", "/casos", "/chat", "/reuniones", "/plazos", "/redactor", "/revisor", "/jurisprudencia", "/fuentes", "/asistente-documental", "/biblioteca", "/analytics", "/herramientas", "/agenda"],
-  litigante: ["/", "/inicio", "/casos", "/chat", "/reuniones", "/plazos", "/cronologia", "/jurisprudencia", "/fuentes", "/asistente-documental", "/biblioteca", "/analytics", "/herramientas", "/agenda"],
+  admin: ALL_PATHS,
+  socio: ALL_PATHS,
+  abogado: ALL_PATHS,
+  practicante: [
+    "/",
+    "/inicio",
+    "/clientes",
+    "/casos",
+    "/chat",
+    "/reuniones",
+    "/plazos",
+    "/cronologia",
+    "/jurisprudencia",
+    "/fuentes",
+    "/asistente-documental",
+    "/biblioteca",
+    "/analytics",
+    "/herramientas",
+    "/agenda",
+  ],
 };
 
 export function canAccess(role: RoleId, path: string) {
   return roleAccess[role].some((allowed) => path === allowed || path.startsWith(`${allowed}/`));
+}
+
+export function canManageUsers(role: RoleId) {
+  return role === "admin" || role === "socio";
 }
 
 export function readSession(): Session | null {
@@ -59,11 +108,9 @@ export function readSession(): Session | null {
 
 export function writeSession(session: Session) {
   localStorage.setItem(SESSION_KEY, JSON.stringify(session));
-  document.cookie = `${SESSION_COOKIE}=1; path=/; SameSite=Lax`;
 }
 
 export function clearSession() {
   localStorage.removeItem(SESSION_KEY);
   localStorage.removeItem(LEGACY_SESSION_KEY);
-  document.cookie = `${SESSION_COOKIE}=; path=/; Max-Age=0; SameSite=Lax`;
 }

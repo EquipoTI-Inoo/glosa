@@ -1,6 +1,10 @@
+import { requireSession } from "@/lib/auth/server";
 import { extractDocumentText } from "@/lib/documents/extract";
 
 export async function POST(request: Request) {
+  const auth = await requireSession();
+  if (auth.error) return auth.error;
+
   const form = await request.formData();
   const file = form.get("file");
   if (!(file instanceof File)) {

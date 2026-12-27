@@ -1,6 +1,10 @@
+import { requireSession } from "@/lib/auth/server";
 import { jsonToDocx, textToDocx } from "@/lib/docx/export";
 
 export async function POST(request: Request) {
+  const auth = await requireSession();
+  if (auth.error) return auth.error;
+
   const body = (await request.json()) as {
     title?: string;
     text?: string;
