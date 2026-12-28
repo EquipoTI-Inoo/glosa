@@ -88,6 +88,8 @@ export type Citation = {
   locator: string;
   excerpt: string;
   url?: string;
+  /** Ficha del corpus de demostración (el número de expediente es ilustrativo). */
+  demo?: boolean;
   kind: "jurisprudencia" | "norma" | "doctrina" | "documento" | "plantilla";
 };
 
@@ -102,12 +104,23 @@ export type AgentStep = {
 
 export type ChatRole = "user" | "assistant" | "system";
 
+/** Resultado de la búsqueda de fuentes para una respuesta de Alexia. */
+export type RetrievalInfo = {
+  /** Términos clave buscados (sin tildes ni stopwords). */
+  terms: string[];
+  /** Fichas del corpus que coincidieron con la consulta. */
+  matched: number;
+  /** "demo": corpus de demostración; "live": índice oficial. */
+  corpus: "demo" | "live";
+};
+
 export type ChatMessage = {
   id: string;
   role: ChatRole;
   content: string;
   createdAt: string;
   citations?: Citation[];
+  retrieval?: RetrievalInfo;
   steps?: AgentStep[];
   attachments?: AttachmentMeta[];
   pendingApproval?: boolean;
@@ -207,6 +220,14 @@ export type ContractTemplate = {
 
 export type FindingStatus = "abierto" | "aplicado" | "descartado";
 
+/**
+ * Cómo se aplica la corrección:
+ * - replace: sustituye `original` por `proposed` (texto contractual).
+ * - delete: elimina `original` del documento (proposed queda vacío).
+ * - manual: `proposed` es una indicación para el abogado; nunca se inserta en el texto.
+ */
+export type FindingAction = "replace" | "delete" | "manual";
+
 export type Finding = {
   id: string;
   severity: Severity;
@@ -216,6 +237,7 @@ export type Finding = {
   original: string;
   proposed: string;
   suggested?: string;
+  action?: FindingAction;
   citationIds: string[];
   status: FindingStatus;
 };

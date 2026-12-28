@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { brand } from "@/lib/brand";
 import { citationFromSource } from "@/lib/citations";
 import { inferDocType, inferOutcome, materias } from "@/lib/data/jurisprudence";
 import { computeJurisprudenceFacets, yearsAvailable } from "@/lib/search/jurisprudence";
@@ -71,6 +70,7 @@ export function JurisprudenciaView() {
         locator: `${record.organ} · ${record.date}`,
         excerpt: record.excerpt,
         url: record.url,
+        demo: record.demo,
         kind: inferDocType(record) === "Legislación" ? "norma" : "jurisprudencia",
       });
     }
@@ -113,7 +113,7 @@ export function JurisprudenciaView() {
           </>
         }
         badge={<DemoBadge />}
-        description={brand.demoNotice}
+        description="Corpus de demostración: las fichas y números de expediente son ilustrativos. «Ver ficha y referencia» muestra el extracto y un acceso al buscador del portal oficial para verificar."
       />
 
       <div className="mt-4">
@@ -380,7 +380,7 @@ export function JurisprudenciaView() {
                       onClick={() => openSource(record)}
                       className="rounded-md border border-border bg-surface px-2.5 py-1 text-xs text-ink hover:bg-surface-2"
                     >
-                      Ver fuente
+                      Ver ficha y referencia
                     </button>
                     <button
                       type="button"

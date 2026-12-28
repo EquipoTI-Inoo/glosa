@@ -2,12 +2,14 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { CaseIdentity } from "@/components/cases/CaseIdentity";
 import { Page, PageHeader } from "@/components/ui/PageHeader";
 import { caseSearchHaystack } from "@/lib/cases/display";
 import { sentence } from "@/lib/text";
 import { useWorkspace } from "@/lib/store/workspace";
-import type { Matter, MatterStatus } from "@/lib/types";
+import { compactErrors, hasErrors, requiredText, type FieldErrors } from "@/lib/forms/validate";
+import type { Matter, MatterStatus, RepresentedParty } from "@/lib/types";
 
 const statuses: Array<"todos" | MatterStatus> = ["todos", "activo", "en espera", "cerrado"];
 
@@ -17,7 +19,17 @@ export function CasesView() {
   const [status, setStatus] = useState<(typeof statuses)[number]>("todos");
   const [clientId, setClientId] = useState("todos");
   const [party, setParty] = useState("todas");
+  const router = useRouter();
   const [creating, setCreating] = useState(false);
+  const [caseDraft, setCaseDraft] = useState({
+    title: "",
+    clientId: "",
+    representedParty: "Asesorado" as RepresentedParty,
+    area: "",
+    code: "",
+    status: "activo" as MatterStatus,
+  });
+  const [caseErrors, setCaseErrors] = useState<FieldErrors<"title" | "clientId" | "area" | "code">>({});
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -31,20 +43,28 @@ export function CasesView() {
   }, [cases, query, status, clientId, party]);
 
   function createCase() {
+    const nextErrors = compactErrors<"title" | "clientId" | "area" | "code">({
+      title: requiredText(caseDraft.title, "Ingresa el título del caso."),
+      clientId: requiredText(caseDraft.clientId, "Selecciona el cliente."),
+      area: requiredText(caseDraft.area, "Ingresa la materia."),
+      code: requiredText(caseDraft.code, "Ingresa el número de expediente."),
+    });
+    setCaseErrors(nextErrors);
+    if (hasErrors(nextErrors)) return;
     const id = `mat-${Date.now()}`;
-    const firstClient = clients[0];
+    const firstClient = clients.find((client) => client.id === caseDraft.clientId) ?? clients[0];
     const next: Matter = {
       id,
-      code: `EXP-2026-${String(cases.length + 150).padStart(4, "0")}`,
-      title: "Nuevo caso",
-      tag: "Nuevo caso",
+      code: caseDraft.code.trim(),
+      title: caseDraft.title.trim(),
+      tag: caseDraft.title.trim(),
       clientId: firstClient?.id ?? "",
       client: firstClient?.name ?? "",
       counterparty: "",
-      representedParty: "Asesorado",
-      area: "Por definir",
+      representedParty: caseDraft.representedParty,
+      area: caseDraft.area.trim(),
       forum: "",
-      status: "activo",
+      status: caseDraft.status,
       lawyer: "",
       description: "",
       notes: "",
@@ -53,6 +73,7 @@ export function CasesView() {
     saveCase(next);
     setActiveMatterId(id);
     setCreating(false);
+    router.push(`/casos/${id}`);
   }
 
   return (
@@ -103,28 +124,76 @@ export function CasesView() {
       </div>
 
       {creating && (
-        <div className="mt-4 rounded-[12px] border border-border bg-card p-4">
-          <p className="text-sm">Se creará un caso vacío; complétalo al abrirlo.</p>
-          <div className="mt-3 flex gap-2">
-            <button type="button" className="rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground" onClick={createCase}>
-              Crear caso
-            </button>
-            <button type="button" className="rounded-md border border-border px-3 py-2 text-sm" onClick={() => setCreating(false)}>
-              Cancelar
-            </button>
+        <form
+          noValidate
+          className="mt-4 grid gap-3 rounded-[12px] border border-border bg-card p-4 md:grid-cols-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            createCase();
+          }}
+        >
+          <h2 className="text-sm font-medium md:col-span-2">Nuevo caso</h2>
+          <label className="text-sm">
+            Título *
+            <input value={caseDraft.title} onChange={(event) => setCaseDraft({ ...caseDraft, title: event.target.value })} aria-invalid={Boolean(caseErrors.title) || undefined} className="mt-1 w-full rounded-md border border-border px-3 py-2" />
+            {caseErrors.title && <span className="mt-1 block text-xs text-alto">{caseErrors.title}</span>}
+          </label>
+          <label className="text-sm">
+            Cliente *
+            <select value={caseDraft.clientId} onChange={(event) => setCaseDraft({ ...caseDraft, clientId: event.target.value })} aria-invalid={Boolean(caseErrors.clientId) || undefined} className="mt-1 w-full rounded-md border border-border px-3 py-2">
+              <option value="">Selecciona un cliente</option>
+              {clients.map((client) => (
+                <option key={client.id} value={client.id}>{client.name}</option>
+              ))}
+            </select>
+            {caseErrors.clientId && <span className="mt-1 block text-xs text-alto">{caseErrors.clientId}</span>}
+          </label>
+          <label className="text-sm">
+            Parte representada
+            <select value={caseDraft.representedParty} onChange={(event) => setCaseDraft({ ...caseDraft, representedParty: event.target.value as RepresentedParty })} className="mt-1 w-full rounded-md border border-border px-3 py-2">
+              <option>Demandante</option>
+              <option>Demandado</option>
+              <option>Tercero</option>
+              <option>Denunciante</option>
+              <option>Denunciado</option>
+              <option>Asesorado</option>
+              <option>Otra</option>
+            </select>
+          </label>
+          <label className="text-sm">
+            Materia *
+            <input value={caseDraft.area} onChange={(event) => setCaseDraft({ ...caseDraft, area: event.target.value })} aria-invalid={Boolean(caseErrors.area) || undefined} className="mt-1 w-full rounded-md border border-border px-3 py-2" />
+            {caseErrors.area && <span className="mt-1 block text-xs text-alto">{caseErrors.area}</span>}
+          </label>
+          <label className="text-sm">
+            Número de expediente *
+            <input value={caseDraft.code} onChange={(event) => setCaseDraft({ ...caseDraft, code: event.target.value })} aria-invalid={Boolean(caseErrors.code) || undefined} className="mt-1 w-full rounded-md border border-border px-3 py-2" />
+            {caseErrors.code && <span className="mt-1 block text-xs text-alto">{caseErrors.code}</span>}
+          </label>
+          <label className="text-sm">
+            Estado
+            <select value={caseDraft.status} onChange={(event) => setCaseDraft({ ...caseDraft, status: event.target.value as MatterStatus })} className="mt-1 w-full rounded-md border border-border px-3 py-2">
+              <option value="activo">Activo</option>
+              <option value="en espera">En espera</option>
+              <option value="cerrado">Cerrado</option>
+            </select>
+          </label>
+          <div className="flex gap-2 md:col-span-2">
+            <button type="submit" className="rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground">Crear caso</button>
+            <button type="button" className="rounded-md border border-border px-3 py-2 text-sm" onClick={() => setCreating(false)}>Cancelar</button>
           </div>
-        </div>
+        </form>
       )}
 
-      <ul className="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+      <ul className="mt-5 grid min-w-0 gap-3 md:grid-cols-2 xl:grid-cols-3">
         {visible.map((item) => {
           const count = caseItems.filter((entry) => entry.caseId === item.id).length;
           return (
-            <li key={item.id}>
+            <li key={item.id} className="min-w-0">
               <Link
                 href={`/casos/${item.id}`}
                 onClick={() => setActiveMatterId(item.id)}
-                className="block rounded-[12px] border border-border bg-card p-4 hover:bg-surface-2"
+                className="block min-w-0 max-w-full overflow-hidden rounded-[12px] border border-border bg-card p-4 hover:bg-surface-2"
               >
                 <CaseIdentity matter={item} />
                 {item.title !== (item.tag || item.title) ? (

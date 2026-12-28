@@ -1,4 +1,4 @@
-import { reviewContract } from "@/lib/review/engine";
+import { normalizeFindingAction, reviewContract } from "@/lib/review/engine";
 import type { Finding } from "@/lib/types";
 import { LONG_MAX_TOKENS, anthropicModel, callAnthropicMessages } from "@/lib/llm/anthropic";
 import { canUseProvider, describeError, resolveLlmProvider } from "@/lib/llm/config";
@@ -10,7 +10,8 @@ function reviewSystem() {
     role: "Alexia, revisora jurídica (módulo Revisor y redline)",
     instructions: [
       "Formato: responde solo un JSON con un arreglo de hallazgos. Cada hallazgo: id, severity (alto|medio|bajo), title, explanation, location, original, proposed, citationIds.",
-      "original debe ser texto literal del documento; proposed es la redacción sugerida en estilo jurídico formal peruano.",
+      "original debe ser texto literal del documento; proposed es la redacción que reemplaza a original, en estilo jurídico formal peruano.",
+      "Si la corrección consiste en eliminar el pasaje, deja proposed vacío (\"\"); nunca escribas instrucciones como 'Eliminar…' o 'Revisar…' en proposed.",
       "En explanation fundamenta con la norma peruana aplicable solo si estás seguro; si requiere verificación, indícalo.",
     ],
   });
@@ -24,8 +25,8 @@ function parseFindings(raw: string): Finding[] | null {
     const parsed = JSON.parse(raw.slice(start, end + 1)) as Array<Partial<Finding>>;
     if (!Array.isArray(parsed) || parsed.length === 0) return null;
     return parsed
-      .filter((item) => item.title && item.original && item.proposed)
-      .map((item, index) => ({
+      .filter((item) => item.title && item.original && typeof item.proposed === "string")
+      .map((item, index) => normalizeFindingAction({
         id: item.id || `llm-${index + 1}`,
         severity: item.severity === "alto" || item.severity === "bajo" ? item.severity : "medio",
         title: String(item.title),

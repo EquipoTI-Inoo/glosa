@@ -1,4 +1,4 @@
-import type { AgentStep, AttachmentMeta, Citation } from "@/lib/types";
+import type { AgentStep, AttachmentMeta, Citation, RetrievalInfo } from "@/lib/types";
 
 export type ChatTurn = {
   role: "user" | "assistant";
@@ -7,6 +7,8 @@ export type ChatTurn = {
 
 export type AgentRequest = {
   message: string;
+  /** Texto original del usuario (sin el bloque de contexto) para buscar fuentes. */
+  query?: string;
   matterId?: string;
   clientId?: string;
   screen?: string;
@@ -26,6 +28,7 @@ export type AgentResult = {
   citations: Citation[];
   steps: AgentStep[];
   provider: "mock" | "openai" | "anthropic";
+  retrieval?: RetrievalInfo;
 };
 
 export type StreamEvent =

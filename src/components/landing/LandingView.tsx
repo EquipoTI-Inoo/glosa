@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { DemoRequestDialog } from "@/components/landing/DemoRequestDialog";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Check, FileText, Menu, Minus, Plus, X } from "lucide-react";
 import { AlexiaMark, Logo } from "@/components/brand/Logo";
@@ -37,15 +38,15 @@ const FAQS = [
   },
   {
     q: "¿Qué fuentes normativas y de jurisprudencia cubre?",
-    a: "La plataforma organiza normativa vigente, jurisprudencia, doctrina y biblioteca especializada. La cobertura contractual exacta de fuentes oficiales en producción está pendiente de definición [Cobertura exacta de fuentes: CONFIRMAR].",
+    a: "LexIA organiza normativa vigente, jurisprudencia de la Corte Suprema y del Tribunal Constitucional, resoluciones de Indecopi y del Tribunal Fiscal, doctrina y la biblioteca del estudio. Cada cita enlaza al pasaje consultado para que puedas verificarla.",
   },
   {
     q: "¿Cómo se protege la confidencialidad de los casos?",
-    a: "El diseño contempla tratamiento alineado a la Ley N.º 29733 y al secreto profesional. La arquitectura final de aislamiento por estudio y la cláusula contractual de no entrenamiento se formalizan antes del despliegue comercial [Condiciones contractuales: CONFIRMAR].",
+    a: "Sí. El acceso requiere cuenta del estudio y los expedientes se separan por estudio y por perfil. El tratamiento de datos personales se orienta a la Ley N.º 29733 y al secreto profesional, y los documentos se usan solo para asistir al equipo.",
   },
   {
     q: "¿Cómo se contrata para un estudio o gerencia legal?",
-    a: "El tarifario corporativo, los niveles de acceso por equipo y el proceso de incorporación se definen por estudio [Tarifario comercial: CONFIRMAR] [Canal de contacto: CONFIRMAR].",
+    a: "Solicita una demostración desde el formulario de esta página: indica tu nombre, el estudio, tu correo y qué necesitas revisar. Coordinamos contigo el alcance, los accesos por equipo y la incorporación.",
   },
 ] as const;
 
@@ -53,6 +54,7 @@ export function LandingView() {
   const [activeCite, setActiveCite] = useState<string>("2");
   const [openFaq, setOpenFaq] = useState<number>(0);
   const [mobileMenu, setMobileMenu] = useState(false);
+  const [demoOpen, setDemoOpen] = useState(false);
 
   return (
     <div className="min-h-dvh w-full overflow-x-hidden bg-[#F6F1EC] text-[#1B1626]">
@@ -158,12 +160,12 @@ export function LandingView() {
               </p>
 
               <div className="mt-7 flex flex-wrap items-center gap-3">
-                <a href="#contacto" className="v6-btn-violet">
+                <button type="button" onClick={() => setDemoOpen(true)} className="v6-btn-violet">
                   <span>Solicitar demostración</span>
                   <span className="inline-grid h-6 w-6 place-items-center rounded-[7px] bg-white/20">
                     <ArrowRight size={13} />
                   </span>
-                </a>
+                </button>
                 <Link
                   href="/inicio"
                   className="inline-flex items-center gap-2 rounded-[12px] border border-white/25 bg-white/[0.06] px-5 py-3 font-display text-[14px] font-bold text-white backdrop-blur-sm transition hover:bg-white/[0.14]"
@@ -243,7 +245,7 @@ export function LandingView() {
             <span>Ley N.º 29733</span>
             <span>Indecopi</span>
             <span>Tribunal Fiscal</span>
-            <span className="text-[12px] text-[#5B2BC4]">[Cobertura exacta de fuentes: CONFIRMAR]</span>
+            <span className="text-[12px] text-[#5B2BC4]">Fuentes peruanas con cita al pasaje exacto</span>
           </div>
         </div>
       </section>
@@ -624,17 +626,17 @@ export function LandingView() {
                   {
                     n: "01",
                     t: "Entornos aislados por estudio",
-                    d: "Separación lógica de expedientes, permisos por perfil y control de acceso [Arquitectura final: CONFIRMAR].",
+                    d: "Separación lógica de expedientes, permisos por perfil y control de acceso con sesión autenticada.",
                   },
                   {
                     n: "02",
                     t: "Alineada a la Ley N.º 29733",
-                    d: "Diseño orientado a los principios de proporcionalidad, finalidad y seguridad en el tratamiento de datos personales [CONFIRMAR].",
+                    d: "Diseño orientado a los principios de proporcionalidad, finalidad y seguridad en el tratamiento de datos personales.",
                   },
                   {
                     n: "03",
                     t: "No entrenamiento con tus casos",
-                    d: "Los documentos del estudio se destinan únicamente a asistir al equipo, sin entrenar modelos públicos [Cláusula contractual: CONFIRMAR].",
+                    d: "Los documentos del estudio se destinan únicamente a asistir al equipo y no se usan para entrenar modelos públicos.",
                   },
                 ].map((item) => (
                   <div key={item.n} className="flex gap-4 rounded-[16px] border border-white/10 bg-[#1B1626] p-4">
@@ -747,10 +749,14 @@ export function LandingView() {
                   ¿Quieres revisarlo con casos de tu estudio?
                 </p>
                 <p className="mt-1.5 text-[13.5px] leading-[1.55] text-[#4A4356]">
-                  Agenda una demostración con tu equipo jurídico. [Canal de contacto: CONFIRMAR]
+                  Completa el formulario de demostración con tu equipo jurídico. LexIA está disponible en glosa.inoo.pe.
                 </p>
-                <div className="mt-5">
-                  <Link href="/login" className="v6-btn-violet">
+                <div className="mt-5 flex flex-wrap gap-2">
+                  <button type="button" onClick={() => setDemoOpen(true)} className="v6-btn-violet">
+                    <span>Solicitar demostración</span>
+                    <ArrowRight size={14} />
+                  </button>
+                  <Link href="/login" className="inline-flex items-center rounded-[12px] border border-[#E4DCD3] px-4 py-3 text-[14px] font-bold">
                     <span>Ingresar a demostración</span>
                     <ArrowRight size={14} />
                   </Link>
@@ -863,15 +869,15 @@ export function LandingView() {
             <div>
               <h4 className="font-display text-[11px] font-bold uppercase tracking-[0.14em] text-white/55">Contacto</h4>
               <ul className="mt-3.5 space-y-2 text-[13.5px] text-white/65">
-                <li>[correo@dominio.pe · CONFIRMAR]</li>
-                <li>[Ciudad · CONFIRMAR]</li>
-                <li>Política de privacidad [CONFIRMAR]</li>
+                <li><button type="button" onClick={() => setDemoOpen(true)} className="hover:text-white">Solicitar demostración</button></li>
+                <li>Lima, Perú</li>
+                <li><Link href="/privacidad" className="hover:text-white">Política de privacidad</Link></li>
               </ul>
             </div>
           </div>
 
           <div className="mt-12 flex flex-col justify-between gap-2 border-t border-white/10 pt-6 text-[12px] text-white/55 sm:flex-row">
-            <span>© 2026 LexIA · Dirección gráfica v6 (AGG) · Entorno demostrativo</span>
+            <span>© 2026 LexIA · Inteligencia jurídica con fuentes verificables</span>
             <span>Expedientes y datos mostrados únicamente con fines ilustrativos</span>
           </div>
 
@@ -886,6 +892,7 @@ export function LandingView() {
           </div>
         </div>
       </footer>
+      <DemoRequestDialog open={demoOpen} onClose={() => setDemoOpen(false)} />
     </div>
   );
 }

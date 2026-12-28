@@ -13,6 +13,8 @@ import { WordEditor } from "@/components/editor/WordEditor";
 import { brand } from "@/lib/brand";
 import { cn } from "@/lib/cn";
 import { newId, useWorkspace } from "@/lib/store/workspace";
+import { Markdown } from "@/components/chat/Markdown";
+import { createSendGuard } from "@/lib/chat/send-guard";
 import type { AgentStep, AttachmentMeta, ChatMessage, Citation } from "@/lib/types";
 
 const QUICK_ACTIONS = [
@@ -21,49 +23,6 @@ const QUICK_ACTIONS = [
   "Buscar jurisprudencia",
   "Resumir expediente",
 ];
-
-function renderInline(
-  text: string,
-  citations: Citation[] | undefined,
-  onCite: (citation: Citation) => void,
-  keyPrefix: string,
-  allowBold = true,
-) {
-  const parts = text.split(allowBold ? /(\*\*[^*]+\*\*|\[\d+\])/g : /(\[\d+\])/g);
-  return parts.map((part, index) => {
-    const bold = allowBold ? part.match(/^\*\*([^*]+)\*\*$/) : null;
-    if (bold) {
-      return (
-        <strong key={`${keyPrefix}-${index}`}>
-          {renderInline(bold[1], citations, onCite, `${keyPrefix}-${index}`, false)}
-        </strong>
-      );
-    }
-    const cite = part.match(/^\[(\d+)\]$/);
-    if (!cite) return <span key={`${keyPrefix}-${index}`}>{part}</span>;
-    const citation = citations?.[Number(cite[1]) - 1];
-    if (!citation) return <span key={`${keyPrefix}-${index}`}>{part}</span>;
-    return (
-      <button
-        key={`${keyPrefix}-${index}`}
-        type="button"
-        className="mx-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-[12px] border border-[#6D3BE6]/30 bg-[#7C4DF0] px-1 font-mono text-[11px] font-medium text-white"
-        onClick={() => onCite(citation)}
-        aria-label={`Abrir cita ${cite[1]}: ${citation.title}`}
-      >
-        {cite[1]}
-      </button>
-    );
-  });
-}
-
-function renderContent(content: string, citations: Citation[] | undefined, onCite: (citation: Citation) => void) {
-  return content.split("\n").map((line, index) => (
-    <span key={index} className="block min-h-[1.25em]">
-      {renderInline(line, citations, onCite, String(index))}
-    </span>
-  ));
-}
 
 function StepTrace({ steps }: { steps: AgentStep[] }) {
   return (
@@ -89,7 +48,7 @@ function StepTrace({ steps }: { steps: AgentStep[] }) {
 export function ChatView({ variant = "page" }: { variant?: "page" | "drawer" }) {
   const {
     activeConversation,
-    activeMatter,
+    contextMatter,
     appendMessage,
     replaceMessage,
     updateConversation,
@@ -104,9 +63,17 @@ export function ChatView({ variant = "page" }: { variant?: "page" | "drawer" }) 
   const routeCaseId = pathname.match(/^\/casos\/([^/?#]+)/)?.[1];
   const routeClientId = pathname.match(/^\/clientes\/([^/?#]+)/)?.[1];
   const contextMatterId =
-    variant === "drawer" ? (routeCaseId ? decodeURIComponent(routeCaseId) : undefined) : activeMatter.id;
+    variant === "drawer"
+      ? routeCaseId
+        ? decodeURIComponent(routeCaseId)
+        : undefined
+      : (contextMatter?.id ?? undefined);
   const contextClientId =
-    variant === "drawer" ? (routeClientId ? decodeURIComponent(routeClientId) : undefined) : activeMatter.clientId;
+    variant === "drawer"
+      ? routeClientId
+        ? decodeURIComponent(routeClientId)
+        : undefined
+      : (contextMatter?.clientId ?? undefined);
   const initialQ = searchParams.get("q") ?? "";
   const [draft, setDraft] = useState(initialQ);
   const [selectedCiteId, setSelectedCiteId] = useState<string | null>(null);
@@ -120,6 +87,7 @@ export function ChatView({ variant = "page" }: { variant?: "page" | "drawer" }) 
   const [error, setError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
+  const sendGuard = useRef(createSendGuard());
 
   const mountedRef = useRef(false);
   useEffect(() => {
@@ -164,6 +132,9 @@ export function ChatView({ variant = "page" }: { variant?: "page" | "drawer" }) 
   async function send(text: string, approved = false, planMessageId?: string, approvedUserMessageId?: string) {
     const message = text.trim();
     if (!message || busy) return;
+    // Guardia sincrona: Enter + clic, doble montaje de pendingPrompt o doble clic no duplican el POST.
+    const guardKey = approved ? "aprobar:" + (planMessageId ?? message) : message;
+    if (!sendGuard.current.tryAcquire(guardKey)) return;
     setBusy(true);
     setError(null);
     const conversationId = activeConversation.id;
@@ -183,6 +154,7 @@ export function ChatView({ variant = "page" }: { variant?: "page" | "drawer" }) 
       setPendingPrompt(null);
     }
 
+    let planDataIfExecuted: Record<string, unknown> | null = null;
     try {
       if (!approved) {
         const planResponse = await fetch("/api/chat", {
@@ -197,10 +169,11 @@ export function ChatView({ variant = "page" }: { variant?: "page" | "drawer" }) 
             screen: pathname,
             conversationId: conversationId,
             sourceNames: selectedSourceNames(sourceSelection),
-            mode: "plan",
+            mode: "auto",
           }),
         });
         const planData = await planResponse.json();
+        if (!planResponse.ok) throw new Error(planData.error || "No se pudo completar la consulta");
         if (planData.needsApproval) {
           const planMessage: ChatMessage = {
             id: newId("msg"),
@@ -218,36 +191,42 @@ export function ChatView({ variant = "page" }: { variant?: "page" | "drawer" }) 
             title: conversation.messages.length <= 1 ? message.slice(0, 48) : conversation.title,
           }));
           setBusy(false);
+          sendGuard.current.release();
           return;
         }
+        planDataIfExecuted = planData;
       }
 
-      const response = await fetch("/api/chat", {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          message,
-          attachments,
-          matterId: contextMatterId,
-          clientId: contextClientId,
-          screen: pathname,
-          conversationId,
-          sourceNames: selectedSourceNames(sourceSelection),
-          approved: true,
-          mode: "execute",
-        }),
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "No se pudo completar la consulta");
+      let result: Record<string, unknown> = planDataIfExecuted ?? {};
+      if (approved || !planDataIfExecuted) {
+        const response = await fetch("/api/chat", {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            message,
+            attachments,
+            matterId: contextMatterId,
+            clientId: contextClientId,
+            screen: pathname,
+            conversationId,
+            sourceNames: selectedSourceNames(sourceSelection),
+            approved: true,
+            mode: "execute",
+          }),
+        });
+        result = await response.json();
+        if (!response.ok) throw new Error((result.error as string) || "No se pudo completar la consulta");
+      }
 
       const assistant: ChatMessage = {
         id: typeof result.assistantMessageId === "string" ? result.assistantMessageId : newId("msg"),
         role: "assistant",
-        content: result.content,
+        content: String(result.content ?? ""),
         createdAt: new Date().toISOString(),
-        citations: result.citations,
-        steps: result.steps,
+        citations: result.citations as ChatMessage["citations"],
+        retrieval: result.retrieval as ChatMessage["retrieval"],
+        steps: result.steps as ChatMessage["steps"],
       };
 
       if (planMessageId) {
@@ -270,6 +249,7 @@ export function ChatView({ variant = "page" }: { variant?: "page" | "drawer" }) 
     } catch (err) {
       setError(err instanceof Error ? err.message : "Error inesperado");
     } finally {
+      sendGuard.current.release();
       setBusy(false);
     }
   }
@@ -333,7 +313,13 @@ export function ChatView({ variant = "page" }: { variant?: "page" | "drawer" }) 
               </p>
             </div>
           </div>
-          {variant === "page" ? <CaseIdentity matter={activeMatter} compact /> : null}
+          {variant === "page" ? (
+            contextMatter ? (
+              <CaseIdentity matter={contextMatter} compact />
+            ) : (
+              <span className="rounded-full border border-line px-2.5 py-1 text-[12px] text-ink-2">Sin expediente</span>
+            )
+          ) : null}
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 lg:px-8">
@@ -379,8 +365,19 @@ export function ChatView({ variant = "page" }: { variant?: "page" | "drawer" }) 
                   </p>
                 </div>
                 <div className="mt-2 text-sm leading-6">
-                  {renderContent(message.content, message.citations, setSource)}
+                  {message.role === "assistant" ? (
+                    <Markdown content={message.content} citations={message.citations} onCite={setSource} />
+                  ) : (
+                    <p className="whitespace-pre-wrap">{message.content}</p>
+                  )}
                 </div>
+                {message.role === "assistant" && !message.pendingApproval && (message.citations?.length ?? 0) === 0 && (
+                  <p className="mt-2 text-xs text-ink-2">
+                    {message.retrieval && message.retrieval.terms.length
+                      ? "Sin fuentes indexadas para esta consulta (" + message.retrieval.terms.join(", ") + "). Puedes ampliar la búsqueda en Jurisprudencia o revisar Fuentes."
+                      : "Esta respuesta no cita fuentes del corpus. Contrástala antes de usarla."}
+                  </p>
+                )}
                 {message.attachments?.length ? (
                   <p className="mt-2 text-xs text-ink-2">
                     Adjuntos: {message.attachments.map((item) => item.name).join(", ")}

@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import { usePathname } from "next/navigation";
-import { X } from "lucide-react";
+import { ExternalLink, X } from "lucide-react";
 import { brand } from "@/lib/brand";
+import { sourceLink } from "@/lib/sources/links";
 import { useWorkspace } from "@/lib/store/workspace";
 
 export function SourcePanel() {
@@ -17,6 +18,8 @@ export function SourcePanel() {
     setOpenedOn(source ? pathname : null);
   }
   if (!source || openedOn !== pathname) return null;
+  const link = sourceLink({ url: source.url, demo: source.demo, caseNumber: source.label });
+  const reference = `${source.title}. ${source.locator}.`;
 
   return (
     <aside
@@ -26,7 +29,7 @@ export function SourcePanel() {
       <div className="flex items-start justify-between gap-3 border-b border-line px-4 py-3">
         <div>
           <p className="text-[12px] font-medium text-ink-2">
-            Fuente verificable
+            {source.demo ? "Ficha de demostración" : "Fuente citada"}
           </p>
           <h2 className="mt-1 font-serif text-xl leading-snug">{source.title}</h2>
         </div>
@@ -44,17 +47,35 @@ export function SourcePanel() {
         <blockquote className="border-l-2 border-accent pl-3 font-serif text-base leading-relaxed">
           {source.excerpt}
         </blockquote>
-        {source.url && (
-          <a
-            href={source.url}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-block text-tinta underline"
+        <section aria-labelledby="fuente-referencia" className="rounded-[12px] border border-line bg-bg p-3">
+          <h3 id="fuente-referencia" className="text-[12px] font-semibold text-ink-2">
+            Ficha y referencia verificable
+          </h3>
+          <p className="mt-1 break-words font-mono text-[12px] text-ink">{reference}</p>
+          <button
+            type="button"
+            className="mt-2 rounded-md border border-line px-2.5 py-1 text-xs hover:bg-surface-2"
+            onClick={() => void navigator.clipboard?.writeText(reference)}
           >
-            Abrir fuente oficial
-          </a>
+            Copiar referencia
+          </button>
+        </section>
+        {link && (
+          <div className="space-y-1.5">
+            <a
+              href={link.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-md border border-line px-3 py-1.5 text-sm text-tinta hover:bg-surface-2"
+            >
+              {link.label}
+              <ExternalLink size={13} aria-hidden="true" />
+              <span className="sr-only">(se abre en una pestaña nueva)</span>
+            </a>
+            <p className="text-xs leading-5 text-ink-2">{link.note}</p>
+          </div>
         )}
-        <p className="text-xs text-ink-2">{brand.demoNotice}</p>
+        {source.demo !== false && <p className="text-xs text-ink-2">{brand.demoNotice}</p>}
       </div>
     </aside>
   );

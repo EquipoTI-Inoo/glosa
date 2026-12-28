@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { AlexiaAskBar } from "@/components/alexia/AlexiaAskBar";
 import { AlexiaDrawer } from "@/components/alexia/AlexiaDrawer";
 import { CommandPalette } from "@/components/shell/CommandPalette";
+import { MatterRouteSync } from "@/components/shell/MatterRouteSync";
 import { Sidebar } from "@/components/shell/Sidebar";
 import { SourcePanel } from "@/components/shell/SourcePanel";
 import { Topbar } from "@/components/shell/Topbar";
@@ -24,8 +25,8 @@ function ShellMain({ children }: { children: ReactNode }) {
       className={cn(
         // Único contenedor con scroll vertical de la app (ver comentario en AppShell).
         "min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain focus:outline-none",
-        // pb-24: reserva el alto de la barra fija de Alexia para que no tape contenido.
-        askBarVisible && "pb-24",
+        // Reserva el alto de la barra fija de Alexia (y el área segura del móvil) para que no tape contenido ni botones.
+        askBarVisible && "pb-36 lg:pb-32",
       )}
     >
       {children}
@@ -56,6 +57,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
         <AlexiaAskBar />
         <AlexiaDrawer />
+        <MatterRouteSync />
         <CommandPalette />
       </OpsProvider>
     </WorkspaceProvider>

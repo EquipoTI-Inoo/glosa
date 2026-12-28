@@ -13,6 +13,7 @@ export function citationFromSource(sourceId: string, index?: number): Citation |
     locator: `Demo · ${demoSourceName(record)} · ${record.caseNumber} · ${record.date}`,
     excerpt: record.excerpt,
     url: record.url,
+    demo: record.demo,
     kind: record.entity === "Doctrina" ? "doctrina" : "jurisprudencia",
   };
 }

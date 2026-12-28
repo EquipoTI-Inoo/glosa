@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { KeyRound, LogOut, MessageSquare, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { KeyRound, LogOut, MessageSquare, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import { ChangePasswordDialog } from "@/components/auth/ChangePasswordDialog";
 import { AlexiaMark, Logo } from "@/components/brand/Logo";
 import { navGroups } from "@/components/shell/nav";
@@ -76,6 +76,14 @@ export function Sidebar() {
           aria-label={collapsed ? "Expandir menú lateral" : "Contraer menú lateral"}
         >
           {collapsed ? <PanelLeftOpen size={15} /> : <PanelLeftClose size={15} />}
+        </button>
+        <button
+          type="button"
+          onClick={() => setSidebarOpen(false)}
+          className="inline-flex h-9 w-9 items-center justify-center rounded-[10px] text-white/80 transition hover:bg-white/10 hover:text-white lg:hidden"
+          aria-label="Cerrar menú"
+        >
+          <X size={18} />
         </button>
       </div>
 

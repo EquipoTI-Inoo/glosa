@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useRef, useState } from "react";
+import { Eye, EyeOff } from "lucide-react";
 
 const MIN_LENGTH = 10;
 
@@ -12,6 +13,8 @@ export function ChangePasswordDialog({ open, onClose }: { open: boolean; onClose
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const firstField = useRef<HTMLInputElement>(null);
+  const [show, setShow] = useState({ current: false, next: false, confirm: false });
+  const [fieldErrors, setFieldErrors] = useState<{ current?: string; next?: string; confirm?: string }>({});
 
   useEffect(() => {
     if (!open) return;
@@ -38,14 +41,14 @@ export function ChangePasswordDialog({ open, onClose }: { open: boolean; onClose
     event.preventDefault();
     setError(null);
     setDone(null);
-    if (next.length < MIN_LENGTH) {
-      setError(`La nueva contraseña debe tener al menos ${MIN_LENGTH} caracteres.`);
-      return;
-    }
-    if (next !== confirm) {
-      setError("La confirmación no coincide con la nueva contraseña.");
-      return;
-    }
+    const nextErrors: { current?: string; next?: string; confirm?: string } = {};
+    if (!current) nextErrors.current = "Ingresa tu contraseña actual.";
+    if (!next) nextErrors.next = "Ingresa la nueva contraseña.";
+    else if (next.length < MIN_LENGTH) nextErrors.next = "La nueva contraseña debe tener al menos " + MIN_LENGTH + " caracteres.";
+    if (!confirm) nextErrors.confirm = "Confirma la nueva contraseña.";
+    else if (next !== confirm) nextErrors.confirm = "La confirmación no coincide con la nueva contraseña.";
+    setFieldErrors(nextErrors);
+    if (nextErrors.current || nextErrors.next || nextErrors.confirm) return;
     setBusy(true);
     try {
       const response = await fetch("/api/auth/change-password", {
@@ -79,7 +82,7 @@ export function ChangePasswordDialog({ open, onClose }: { open: boolean; onClose
         role="dialog"
         aria-modal="true"
         aria-labelledby="cambiar-clave-titulo"
-        onSubmit={onSubmit}
+        noValidate onSubmit={onSubmit}
         onClick={(event) => event.stopPropagation()}
         className="w-full max-w-sm rounded-[16px] border border-border bg-background p-5 text-ink shadow-xl"
       >
@@ -87,47 +90,57 @@ export function ChangePasswordDialog({ open, onClose }: { open: boolean; onClose
           Cambiar contraseña
         </h2>
         <p className="mt-1 text-xs text-ink-2">Mínimo {MIN_LENGTH} caracteres. Se cerrarán tus otras sesiones abiertas.</p>
-        <label className="mt-4 block text-xs font-medium">
+        <label className="relative mt-4 block text-xs font-medium">
           Contraseña actual
           <input
             ref={firstField}
-            type="password"
+            type={show.current ? "text" : "password"}
             autoComplete="current-password"
+            aria-invalid={Boolean(fieldErrors.current) || undefined}
             value={current}
             onChange={(event) => setCurrent(event.target.value)}
-            className={field}
-            required
+            className={field + " pr-10"}
           />
+          <button type="button" className="absolute right-2 top-[1.65rem] rounded p-1 text-ink-2" aria-label={show.current ? "Ocultar contraseña actual" : "Mostrar contraseña actual"} onClick={() => setShow((v) => ({ ...v, current: !v.current }))}>
+            {show.current ? <EyeOff size={15} /> : <Eye size={15} />}
+          </button>
+          {fieldErrors.current && <span className="mt-1 block text-xs text-alto">{fieldErrors.current}</span>}
         </label>
-        <label className="mt-3 block text-xs font-medium">
+        <label className="relative mt-3 block text-xs font-medium">
           Nueva contraseña
           <input
-            type="password"
+            type={show.next ? "text" : "password"}
             autoComplete="new-password"
             value={next}
+            aria-invalid={Boolean(fieldErrors.next) || undefined}
             onChange={(event) => setNext(event.target.value)}
-            className={field}
-            minLength={MIN_LENGTH}
-            required
+            className={field + " pr-10"}
           />
+          <button type="button" className="absolute right-2 top-[1.65rem] rounded p-1 text-ink-2" aria-label={show.next ? "Ocultar nueva contraseña" : "Mostrar nueva contraseña"} onClick={() => setShow((v) => ({ ...v, next: !v.next }))}>
+            {show.next ? <EyeOff size={15} /> : <Eye size={15} />}
+          </button>
+          {fieldErrors.next && <span className="mt-1 block text-xs text-alto">{fieldErrors.next}</span>}
         </label>
-        <label className="mt-3 block text-xs font-medium">
+        <label className="relative mt-3 block text-xs font-medium">
           Confirmar nueva contraseña
           <input
-            type="password"
+            type={show.confirm ? "text" : "password"}
             autoComplete="new-password"
             value={confirm}
+            aria-invalid={Boolean(fieldErrors.confirm) || undefined}
             onChange={(event) => setConfirm(event.target.value)}
-            className={field}
-            minLength={MIN_LENGTH}
-            required
+            className={field + " pr-10"}
           />
+          <button type="button" className="absolute right-2 top-[1.65rem] rounded p-1 text-ink-2" aria-label={show.confirm ? "Ocultar confirmación" : "Mostrar confirmación"} onClick={() => setShow((v) => ({ ...v, confirm: !v.confirm }))}>
+            {show.confirm ? <EyeOff size={15} /> : <Eye size={15} />}
+          </button>
+          {fieldErrors.confirm && <span className="mt-1 block text-xs text-alto">{fieldErrors.confirm}</span>}
         </label>
         {error && <p className="mt-3 text-sm text-alto">{error}</p>}
         {done && <p className="mt-3 text-sm text-bajo">{done}</p>}
         <div className="mt-5 flex justify-end gap-2">
           <button type="button" className="rounded-md border border-border px-3 py-2 text-sm" onClick={close}>
-            Cerrar
+            Cancelar
           </button>
           <button type="submit" className="rounded-md bg-primary px-3 py-2 text-sm text-primary-fg" disabled={busy}>
             {busy ? "Guardando…" : "Guardar contraseña"}

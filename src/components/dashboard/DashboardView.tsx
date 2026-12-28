@@ -131,7 +131,7 @@ export function DashboardView() {
               Ver casos <ArrowRight size={13} />
             </Link>
           </div>
-          <div className="overflow-x-auto">
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full text-left text-[13.5px]">
               <thead>
                 <tr className="border-b border-border text-[12px] font-semibold text-ink-3">
@@ -185,6 +185,17 @@ export function DashboardView() {
               </tbody>
             </table>
           </div>
+          <ul className="divide-y divide-border md:hidden">
+            {matters.map((matter) => (
+              <li key={matter.id} className="min-w-0 px-4 py-3">
+                <Link href={"/casos/" + matter.id} className="block min-w-0 break-words hover:underline" onClick={() => setActiveMatterId(matter.id)}>
+                  <CaseIdentity matter={matter} compact />
+                </Link>
+                <p className="mt-1 text-xs text-ink-2">{matter.area}</p>
+                <p className="mt-1 text-xs font-semibold">{sentence(matter.status)}</p>
+              </li>
+            ))}
+          </ul>
         </section>
 
         {/* Próximos hitos */}

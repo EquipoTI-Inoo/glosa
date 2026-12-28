@@ -201,7 +201,7 @@ export function DocAssistantView() {
               </article>
               <article className="rounded-[12px] border border-border bg-card p-3">
                 <p className="text-[11px] text-ink-2">Lectura estimada</p>
-                <p className="mt-1 font-serif text-2xl tabular-nums">{analysis.readingMinutes} min</p>
+                <p className="mt-1 font-serif text-2xl tabular-nums">{analysis.wordCount === 0 ? "—" : analysis.readingMinutes + " min"}</p>
               </article>
               <article className="rounded-[12px] border border-border bg-card p-3">
                 <p className="text-[11px] text-ink-2">Normas detectadas</p>
@@ -216,7 +216,8 @@ export function DocAssistantView() {
                   <button
                     type="button"
                     onClick={sendSummaryToChat}
-                    className="rounded-md bg-primary px-2.5 py-1 text-xs text-primary-fg"
+                    disabled={analysis.wordCount === 0}
+                    className="rounded-md bg-primary px-2.5 py-1 text-xs text-primary-fg disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     Consultar en chat
                   </button>
@@ -225,10 +226,38 @@ export function DocAssistantView() {
                     title={`Resumen · ${analysis.title}`}
                     body={analysis.summary}
                     href="/asistente-documental"
+                    disabled={analysis.wordCount === 0}
                   />
                 </div>
               </div>
-              <p className="mt-2 text-sm leading-6 text-ink">{analysis.summary}</p>
+              {analysis.structured ? (
+                <dl className="mt-3 grid gap-2 text-sm leading-6 text-ink sm:grid-cols-[140px_1fr]">
+                  <dt className="text-xs font-semibold text-ink-2">Tipo</dt>
+                  <dd>{analysis.structured.docType}</dd>
+                  <dt className="text-xs font-semibold text-ink-2">Partes</dt>
+                  <dd>{analysis.structured.parties.length ? analysis.structured.parties.join("; ") : "No identificadas en el texto"}</dd>
+                  <dt className="text-xs font-semibold text-ink-2">Objeto</dt>
+                  <dd>{analysis.structured.object ?? "No identificado"}</dd>
+                  <dt className="text-xs font-semibold text-ink-2">Plazo</dt>
+                  <dd>{analysis.structured.term ?? "No identificado"}</dd>
+                  <dt className="text-xs font-semibold text-ink-2">Montos</dt>
+                  <dd>{analysis.structured.amounts.length ? analysis.structured.amounts.join(", ") : "Sin montos detectados"}</dd>
+                  <dt className="text-xs font-semibold text-ink-2">Obligaciones clave</dt>
+                  <dd>
+                    {analysis.structured.keyObligations.length ? (
+                      <ul className="list-disc space-y-1 pl-4">
+                        {analysis.structured.keyObligations.map((item) => (
+                          <li key={item}>{item}</li>
+                        ))}
+                      </ul>
+                    ) : (
+                      "Sin obligaciones destacadas"
+                    )}
+                  </dd>
+                </dl>
+              ) : (
+                <p className="mt-2 text-sm leading-6 text-ink-3">Pega o sube un documento para generar el resumen.</p>
+              )}
             </article>
 
             <article className="rounded-[12px] border border-border bg-card p-4">
