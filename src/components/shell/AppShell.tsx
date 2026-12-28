@@ -21,7 +21,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Sidebar />
           <div className="flex min-w-0 flex-1 flex-col">
             <Topbar />
-            <main id="contenido-principal" className="min-w-0 flex-1 pb-20">
+            {/* pb-24: reserva el alto de la barra fija de Alexia para que no tape contenido. */}
+            <main id="contenido-principal" className="min-w-0 flex-1 pb-24">
               {children}
             </main>
           </div>

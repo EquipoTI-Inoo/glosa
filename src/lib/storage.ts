@@ -1,8 +1,22 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 
-const MAX_BYTES = 15 * 1024 * 1024;
+export const MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
+const MAX_BYTES = MAX_UPLOAD_BYTES;
+
+function insideDir(dir: string, target: string) {
+  return target.startsWith(dir + path.sep);
+}
+
+/** Borra un archivo guardado (p. ej. si falló el registro en la base). No lanza. */
+export async function removeStoredFile(storedName: string) {
+  if (!storedName || storedName.includes("..") || storedName.includes("/") || storedName.includes("\\")) return;
+  const dir = storageDir();
+  const target = path.resolve(dir, storedName);
+  if (!insideDir(dir, target)) return;
+  await unlink(target).catch(() => undefined);
+}
 const ALLOWED_EXT = new Set([".pdf", ".docx", ".doc", ".txt", ".md", ".png", ".jpg", ".jpeg"]);
 const ALLOWED_MIME = new Set([
   "application/pdf",
@@ -37,7 +51,7 @@ export async function saveUpload(file: File) {
   const dir = storageDir();
   await mkdir(dir, { recursive: true });
   const target = path.resolve(dir, storedName);
-  if (!target.startsWith(dir)) {
+  if (!insideDir(dir, target)) {
     throw new Error("Ruta de almacenamiento inválida.");
   }
   const buffer = Buffer.from(await file.arrayBuffer());
@@ -51,7 +65,7 @@ export async function readStoredFile(storedName: string) {
   }
   const dir = storageDir();
   const target = path.resolve(dir, storedName);
-  if (!target.startsWith(dir)) {
+  if (!insideDir(dir, target)) {
     throw new Error("Ruta de almacenamiento inválida.");
   }
   return readFile(target);

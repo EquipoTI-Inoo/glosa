@@ -20,33 +20,59 @@ function Diff({ original, proposed }: { original: string; proposed: string }) {
 }
 
 export function RevisorView() {
-  const { setSource } = useWorkspace();
+  const { setSource, activeMatter } = useWorkspace();
   const [text, setText] = useState(sampleContracts[0].text);
   const [editorKey, setEditorKey] = useState(0);
   const [findings, setFindings] = useState<Finding[]>(() => reviewContract(sampleContracts[0].text));
   const [activeId, setActiveId] = useState<string | null>(findings[0]?.id ?? null);
   const [error, setError] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
+  // Id de la revisión guardada en el servidor (null mientras solo hay un análisis local de ejemplo).
+  const [reviewId, setReviewId] = useState<string | null>(null);
 
   const active = findings.find((item) => item.id === activeId) ?? null;
   const openCount = findings.filter((item) => item.status === "abierto").length;
 
-  async function analyze(nextText = text) {
-    const response = await fetch("/api/review", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-      body: JSON.stringify({ text: nextText }),
-    });
-    const data = await response.json();
-    if (!response.ok) {
-      setError(data.error || "No se pudo revisar el contrato");
-      return;
+  /** Guarda en el servidor el estado y el texto editado del hallazgo. */
+  async function persistFinding(finding: Finding, patch: { status?: Finding["status"]; proposed?: string }) {
+    if (!reviewId) return;
+    try {
+      const response = await fetch("/api/review", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ reviewId, findingId: finding.id, ...patch }),
+      });
+      if (!response.ok) {
+        const data = (await response.json().catch(() => ({}))) as { error?: string };
+        setError(data.error || "No se pudo guardar el hallazgo en el servidor.");
+      }
+    } catch {
+      setError("No hay conexión con el servidor; el cambio del hallazgo no se guardó.");
     }
-    setFindings(data.findings);
-    setDrafts({});
-    setActiveId(data.findings[0]?.id ?? null);
-    setError(null);
+  }
+
+  async function analyze(nextText = text) {
+    try {
+      const response = await fetch("/api/review", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ text: nextText, caseId: activeMatter.id }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        setError(data.error || "No se pudo revisar el contrato");
+        return;
+      }
+      setFindings(data.findings);
+      setReviewId(typeof data.reviewId === "string" ? data.reviewId : null);
+      setDrafts({});
+      setActiveId(data.findings[0]?.id ?? null);
+      setError(null);
+    } catch {
+      setError("No hay conexión con el servidor.");
+    }
   }
 
   async function onUpload(file: File) {
@@ -71,14 +97,16 @@ export function RevisorView() {
     setText(next);
     setEditorKey((value) => value + 1);
     setFindings((current) =>
-      current.map((item) => (item.id === finding.id ? { ...item, status: "aplicado" } : item)),
+      current.map((item) => (item.id === finding.id ? { ...item, proposed, status: "aplicado" } : item)),
     );
+    void persistFinding(finding, { status: "aplicado", proposed });
   }
 
   function discard(finding: Finding) {
     setFindings((current) =>
       current.map((item) => (item.id === finding.id ? { ...item, status: "descartado" } : item)),
     );
+    void persistFinding(finding, { status: "descartado" });
   }
 
   return (
@@ -95,6 +123,7 @@ export function RevisorView() {
               setText(contract.text);
               setEditorKey((value) => value + 1);
               const next = reviewContract(contract.text);
+              setReviewId(null);
               setFindings(next);
               setActiveId(next[0]?.id ?? null);
             }}
@@ -192,6 +221,11 @@ export function RevisorView() {
                           onChange={(event) =>
                             setDrafts((current) => ({ ...current, [finding.id]: event.target.value }))
                           }
+                          onBlur={(event) => {
+                            if (event.target.value !== finding.proposed) {
+                              void persistFinding(finding, { proposed: event.target.value });
+                            }
+                          }}
                           className="mt-1 min-h-20 w-full rounded-md border border-line px-2 py-1.5 text-sm text-ink"
                         />
                       </label>

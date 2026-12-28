@@ -1,24 +1,24 @@
-import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHmac, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
-import { getStore, isDatabaseConfigured } from "@/lib/db";
-import { hashPassword } from "@/lib/auth/password";
+import { unstable_rethrow } from "next/navigation";
+import { getStore } from "@/lib/db";
+import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { authenticate } from "@/lib/auth/login";
 import {
+  MIN_PASSWORD_LENGTH,
   ROLE_LABELS,
   SESSION_COOKIE,
-  canManageUsers,
+  canCreateUsers,
   type RoleId,
   type Session,
 } from "@/lib/auth/session";
 import type { UserRecord } from "@/lib/db/types";
+import { authSecret, ConfigError } from "@/lib/runtime";
 
 const SESSION_DAYS = 14;
 
-function authSecret() {
-  return process.env.AUTH_SECRET?.trim() || "lexia-dev-auth-secret";
-}
-
-function hashToken(token: string) {
+/** HMAC del token con AUTH_SECRET. En la base solo se guarda este hash. */
+export function hashToken(token: string) {
   return createHmac("sha256", authSecret()).update(token).digest("hex");
 }
 
@@ -36,9 +36,11 @@ export function sessionCookieOptions(maxAge = SESSION_DAYS * 24 * 60 * 60) {
   };
 }
 
+/** Rol y estudio salen siempre del registro almacenado del usuario, nunca del cliente. */
 export function toPublicSession(user: UserRecord): Session {
   return {
     id: user.id,
+    firmId: user.firmId,
     email: user.email,
     name: user.name,
     role: user.role,
@@ -47,98 +49,80 @@ export function toPublicSession(user: UserRecord): Session {
   };
 }
 
-function signFallbackSession(session: Session) {
-  const payload = Buffer.from(JSON.stringify({ ...session, exp: Date.now() + SESSION_DAYS * 86400000 })).toString(
-    "base64url",
-  );
-  const signature = createHmac("sha256", authSecret()).update(payload).digest("base64url");
-  return `${payload}.${signature}`;
-}
-
-function readFallbackSession(token: string): Session | null {
-  const [payload, signature] = token.split(".");
-  if (!payload || !signature) return null;
-  const expected = createHmac("sha256", authSecret()).update(payload).digest("base64url");
-  const a = Buffer.from(signature);
-  const b = Buffer.from(expected);
-  if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
-  try {
-    const parsed = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as Session & { exp?: number };
-    if (!parsed.exp || parsed.exp < Date.now()) return null;
-    return {
-      id: parsed.id,
-      email: parsed.email,
-      name: parsed.name,
-      role: parsed.role,
-      roleLabel: parsed.roleLabel,
-      firm: parsed.firm,
-    };
-  } catch {
-    return null;
-  }
-}
-
 export async function createLoginSession(user: UserRecord) {
-  const publicSession = toPublicSession(user);
-  if (isDatabaseConfigured()) {
-    const token = randomBytes(32).toString("hex");
-    await getStore().createSession({
-      id: `ses-${randomBytes(8).toString("hex")}`,
-      userId: user.id,
-      tokenHash: hashToken(token),
-      expiresAt: new Date(Date.now() + SESSION_DAYS * 86400000).toISOString(),
-    });
-    return { token, session: publicSession };
-  }
-
-  const store = getStore();
   const token = randomBytes(32).toString("hex");
-  await store.createSession({
+  await getStore().createSession({
     id: `ses-${randomBytes(8).toString("hex")}`,
     userId: user.id,
     tokenHash: hashToken(token),
     expiresAt: new Date(Date.now() + SESSION_DAYS * 86400000).toISOString(),
   });
-  return { token: `${token}.${signFallbackSession(publicSession)}`, session: publicSession };
+  return { token, session: toPublicSession(user) };
 }
 
 export async function destroyLoginSession(token: string | undefined) {
   if (!token) return;
-  const raw = token.includes(".") && !isDatabaseConfigured() ? token.split(".")[0] : token;
-  await getStore().deleteSessionByTokenHash(hashToken(raw));
+  await getStore().deleteSessionByTokenHash(hashToken(token));
 }
 
+/**
+ * Busca la sesión por el hash del token en el almacén (memoria o PostgreSQL).
+ * No hay sesiones "firmadas" autocontenidas: un token que no esté en el
+ * almacén se rechaza aunque esté bien formado.
+ */
 export async function readSessionFromToken(token: string | undefined): Promise<Session | null> {
-  if (!token) return null;
-  if (isDatabaseConfigured()) {
-    const found = await getStore().findSessionByTokenHash(hashToken(token));
-    return found ? toPublicSession(found.user) : null;
-  }
-
-  const [raw, ...rest] = token.split(".");
-  if (rest.length) {
-    const fallback = readFallbackSession(rest.join("."));
-    if (fallback) return fallback;
-  }
-  const found = await getStore().findSessionByTokenHash(hashToken(raw));
+  if (!token || token.length > 256) return null;
+  const found = await getStore().findSessionByTokenHash(hashToken(token));
   return found ? toPublicSession(found.user) : null;
 }
 
-export async function getRequestSession(): Promise<Session | null> {
+export async function getRequestSessionToken() {
   const cookieStore = await cookies();
-  return readSessionFromToken(cookieStore.get(SESSION_COOKIE)?.value);
+  return cookieStore.get(SESSION_COOKIE)?.value;
+}
+
+export async function getRequestSession(): Promise<Session | null> {
+  return readSessionFromToken(await getRequestSessionToken());
+}
+
+function configErrorResponse(error: unknown) {
+  unstable_rethrow(error);
+  if (error instanceof ConfigError) {
+    console.error(`[LexIA] ${error.message}`);
+    return Response.json(
+      { error: "El servidor no está configurado correctamente. Contacte al administrador." },
+      { status: 503 },
+    );
+  }
+  throw error;
 }
 
 export async function requireSession() {
-  const session = await getRequestSession();
+  let session: Session | null;
+  try {
+    session = await getRequestSession();
+  } catch (error) {
+    return { session: null, error: configErrorResponse(error) };
+  }
   if (!session) {
     return { session: null, error: Response.json({ error: "Debe iniciar sesión." }, { status: 401 }) };
   }
   return { session, error: null };
 }
 
-export { authenticate };
+export function forbidden(message: string) {
+  return Response.json({ error: message }, { status: 403 });
+}
 
+export { authenticate, configErrorResponse };
+
+export const ROLE_VALUES: RoleId[] = ["admin", "socio", "abogado", "practicante"];
+
+/**
+ * Alta de usuarios. Solo un administrador autenticado puede crear usuarios, y
+ * siempre en su propio estudio. El primer administrador se crea con
+ * `npm run db:bootstrap`, nunca desde esta ruta.
+ */
 export async function registerUser(input: {
   email: string;
   password: string;
@@ -146,26 +130,56 @@ export async function registerUser(input: {
   role: RoleId;
   actor: Session | null;
 }) {
+  if (!input.actor) {
+    return { error: "Debe iniciar sesión como administrador para registrar usuarios.", status: 401 as const };
+  }
+  if (!canCreateUsers(input.actor.role)) {
+    return { error: "Solo un administrador puede registrar usuarios.", status: 403 as const };
+  }
+  if (input.password.length < MIN_PASSWORD_LENGTH) {
+    return {
+      error: `La contraseña debe tener al menos ${MIN_PASSWORD_LENGTH} caracteres.`,
+      status: 400 as const,
+    };
+  }
   const store = getStore();
-  const count = await store.countUsers();
-  if (count > 0) {
-    if (!input.actor || !canManageUsers(input.actor.role)) {
-      return { error: "Solo un administrador o socio puede registrar usuarios.", status: 403 as const };
-    }
-  }
-  const existing = await store.findUserByEmail(input.email);
+  const email = input.email.trim().toLowerCase();
+  const existing = await store.findUserByEmail(email);
   if (existing) return { error: "Ya existe un usuario con ese correo.", status: 409 as const };
-  if (input.password.length < 8) {
-    return { error: "La contraseña debe tener al menos 8 caracteres.", status: 400 as const };
-  }
-  const firmId = (await store.findUserByEmail(input.actor?.email ?? ""))?.firmId ?? "firm-vargas";
   const user = await store.createUser({
     id: `usr-${randomBytes(6).toString("hex")}`,
-    firmId,
-    email: input.email.trim().toLowerCase(),
+    firmId: input.actor.firmId,
+    email,
     name: input.name.trim(),
-    role: count === 0 ? "admin" : input.role,
+    role: input.role,
     passwordHash: hashPassword(input.password),
   });
   return { user, status: 201 as const };
+}
+
+export async function changePassword(input: {
+  session: Session;
+  currentPassword: string;
+  newPassword: string;
+  currentToken?: string;
+}) {
+  const store = getStore();
+  const user = await store.findUserById(input.session.id);
+  if (!user) return { error: "Usuario no encontrado.", status: 404 as const };
+  if (!verifyPassword(input.currentPassword, user.passwordHash)) {
+    return { error: "La contraseña actual no es correcta.", status: 400 as const };
+  }
+  if (input.newPassword.length < MIN_PASSWORD_LENGTH) {
+    return {
+      error: `La nueva contraseña debe tener al menos ${MIN_PASSWORD_LENGTH} caracteres.`,
+      status: 400 as const,
+    };
+  }
+  if (input.newPassword === input.currentPassword) {
+    return { error: "La nueva contraseña debe ser distinta de la actual.", status: 400 as const };
+  }
+  await store.updateUserPassword(user.id, hashPassword(input.newPassword));
+  // Cierra las demás sesiones abiertas del usuario y conserva la actual.
+  await store.deleteUserSessions(user.id, input.currentToken ? hashToken(input.currentToken) : undefined);
+  return { ok: true as const, status: 200 as const };
 }

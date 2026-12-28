@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "LexIA · Alexia",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Panel lateral de Alexia, recorte de páginas jurídicas y captura de reuniones Meet/Zoom para LexIA.",
   "action": {
     "default_title": "Abrir Alexia",
@@ -22,24 +22,22 @@
   "side_panel": {
     "default_path": "sidepanel.html"
   },
-  "permissions": ["storage", "sidePanel", "tabs", "scripting", "activeTab"],
+  "permissions": ["storage", "sidePanel", "scripting", "activeTab"],
   "host_permissions": [
     "https://glosa.inoo.pe/*",
     "http://localhost:3000/*",
     "https://meet.google.com/*",
+    "https://zoom.us/*",
     "https://*.zoom.us/*",
-    "https://*/*",
-    "http://*/*"
+    "https://*.pj.gob.pe/*",
+    "https://*.indecopi.gob.pe/*",
+    "https://spij.minjus.gob.pe/*",
+    "https://*.elperuano.pe/*"
   ],
   "content_scripts": [
     {
-      "matches": ["https://meet.google.com/*", "https://*.zoom.us/*"],
+      "matches": ["https://meet.google.com/*", "https://zoom.us/*", "https://*.zoom.us/*"],
       "js": ["content-meetings.js"],
-      "run_at": "document_idle"
-    },
-    {
-      "matches": ["https://*/*", "http://*/*"],
-      "js": ["content-clipper.js"],
       "run_at": "document_idle"
     }
   ]

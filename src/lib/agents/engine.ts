@@ -1,7 +1,10 @@
 import { randomBytes } from "node:crypto";
-import { meetingExamples } from "@/lib/data/meetings";
 import { getStore } from "@/lib/db";
-import { DEMO_FIRM_ID } from "@/lib/db/memory";
+import type { DataStore } from "@/lib/db/types";
+import { ConflictError, NotFoundError } from "@/lib/http";
+import { callAnthropicMessages, estimateCostUsd, haikuModel, sonnetModel, type LlmUsage } from "@/lib/llm/anthropic";
+import { addDays, daysBetween, limaToday } from "@/lib/time";
+import { AGENT_ACTION_VALUES, isIsoDate, isOneOf } from "@/lib/validation";
 import type { Matter } from "@/lib/types";
 import {
   MAX_AGENT_DEPTH,
@@ -13,7 +16,12 @@ import {
   type AgentTriggerType,
 } from "@/lib/agents/types";
 
-const TODAY = "2026-12-27";
+/** Reloj inyectable: por defecto la fecha actual en America/Lima. */
+export type AgentClock = { today?: string };
+
+function resolveToday(clock?: AgentClock) {
+  return clock?.today && isIsoDate(clock.today) ? clock.today : limaToday();
+}
 
 type DraftProposal = {
   caseId: string | null;
@@ -28,31 +36,24 @@ function uid(prefix: string) {
   return `${prefix}-${randomBytes(6).toString("hex")}`;
 }
 
-function daysBetween(from: string, to: string) {
-  const a = new Date(`${from}T00:00:00Z`).getTime();
-  const b = new Date(`${to}T00:00:00Z`).getTime();
-  return Math.round((b - a) / 86400000);
-}
-
-function addDays(date: string, days: number) {
-  const next = new Date(`${date}T00:00:00Z`);
-  next.setUTCDate(next.getUTCDate() + days);
-  return next.toISOString().slice(0, 10);
-}
-
-async function deterministicDrafts(agent: AgentRecord, event?: AgentEvent): Promise<DraftProposal[]> {
-  const store = getStore();
+async function deterministicDrafts(
+  store: DataStore,
+  firmId: string,
+  agent: AgentRecord,
+  today: string,
+  event?: AgentEvent,
+): Promise<DraftProposal[]> {
   const [cases, clients, deadlines, documents] = await Promise.all([
-    store.listCases(),
-    store.listClients(),
-    store.listDeadlines(),
-    store.listDocuments(),
+    store.listCases(firmId),
+    store.listClients(firmId),
+    store.listDeadlines(firmId),
+    store.listDocuments(firmId),
   ]);
   const drafts: DraftProposal[] = [];
 
   if (agent.slug === "vigilante-plazos") {
     for (const deadline of deadlines.filter((item) => !item.done)) {
-      const remaining = daysBetween(TODAY, deadline.dueDate);
+      const remaining = daysBetween(today, deadline.dueDate);
       if (remaining < 0 || remaining > 14) continue;
       const matter = cases.find((item) => item.id === deadline.caseId);
       drafts.push({
@@ -63,7 +64,7 @@ async function deterministicDrafts(agent: AgentRecord, event?: AgentEvent): Prom
         actionType: "create_deadline",
         payload: {
           title: `Seguimiento: ${deadline.title}`,
-          dueDate: remaining <= 1 ? TODAY : addDays(TODAY, 1),
+          dueDate: remaining <= 1 ? today : addDays(today, 1),
           kind: deadline.kind,
           materia: deadline.materia,
           source: `Vigilante de Plazos · ${deadline.source}`,
@@ -74,7 +75,7 @@ async function deterministicDrafts(agent: AgentRecord, event?: AgentEvent): Prom
 
   if (agent.slug === "monitor-casos") {
     for (const matter of cases.filter((item) => item.status !== "cerrado")) {
-      const idle = daysBetween(matter.updatedAt, TODAY);
+      const idle = daysBetween(matter.updatedAt, today);
       if (idle < 7) continue;
       drafts.push({
         caseId: matter.id,
@@ -109,27 +110,22 @@ async function deterministicDrafts(agent: AgentRecord, event?: AgentEvent): Prom
   }
 
   if (agent.slug === "secretario-minutas") {
-    const stored = await store.listMeetings();
-    const pendingMeetings = stored.filter((item) => item.status === "draft");
-    const source = pendingMeetings.length
-      ? pendingMeetings.map((item) => ({
-          matterId: item.caseId ?? "",
-          title: item.title,
-          text: item.summary || item.transcript,
-        }))
-      : meetingExamples;
-    for (const meeting of source) {
-      const matter = cases.find((item) => item.id === meeting.matterId);
+    // Solo reuniones reales pendientes del estudio. Sin reuniones pendientes no hay propuestas.
+    const stored = await store.listMeetings({ firmId, userId: "", privileged: true });
+    for (const meeting of stored.filter((item) => item.status === "draft" && item.caseId)) {
+      const matter = cases.find((item) => item.id === meeting.caseId);
+      const text = meeting.summary || meeting.transcript;
       drafts.push({
-        caseId: meeting.matterId || null,
+        caseId: meeting.caseId,
         clientId: matter?.clientId ?? null,
         title: `Minuta pendiente: ${meeting.title}`,
         description: "Hay una reunión con acuerdos y plazos aún no cerrados. Propongo minuta y un plazo de seguimiento.",
         actionType: "generate_minutes",
         payload: {
-          body: `Minuta propuesta · ${meeting.title}\n${meeting.text.slice(0, 600)}`,
-          dueDate: addDays(TODAY, 2),
+          body: `Minuta propuesta · ${meeting.title}\n${text.slice(0, 600)}`,
+          dueDate: addDays(today, 2),
           deadlineTitle: `Cerrar minuta: ${meeting.title}`,
+          meetingId: meeting.id,
         },
       });
     }
@@ -165,123 +161,166 @@ async function deterministicDrafts(agent: AgentRecord, event?: AgentEvent): Prom
   return drafts;
 }
 
-async function anthropicDrafts(agent: AgentRecord, event?: AgentEvent): Promise<DraftProposal[] | null> {
+type RemoteDrafts = { drafts: unknown[]; usage: LlmUsage | null; model: string };
+
+async function anthropicDrafts(
+  store: DataStore,
+  firmId: string,
+  agent: AgentRecord,
+  today: string,
+  event?: AgentEvent,
+): Promise<RemoteDrafts | null> {
   if (!process.env.ANTHROPIC_API_KEY) return null;
-  const store = getStore();
   const [cases, clients, deadlines] = await Promise.all([
-    store.listCases(),
-    store.listClients(),
-    store.listDeadlines(),
+    store.listCases(firmId),
+    store.listClients(firmId),
+    store.listDeadlines(firmId),
   ]);
-  const model =
-    agent.modelTier === "haiku"
-      ? process.env.ANTHROPIC_HAIKU_MODEL || "claude-haiku-4-5"
-      : process.env.ANTHROPIC_MODEL || "claude-sonnet-4-5";
+  const model = agent.modelTier === "haiku" ? haikuModel() : sonnetModel();
   try {
-    const response = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: {
-        "x-api-key": process.env.ANTHROPIC_API_KEY,
-        "anthropic-version": "2023-06-01",
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model,
-        max_tokens: 1200,
-        temperature: 0.1,
-        system:
-          "Eres un agente interno de LexIA. Responde solo JSON: {proposals:[{caseId,clientId,title,description,actionType,payload}]}. actionType: create_deadline|flag_risk|follow_up_client|generate_minutes|case_note. Español. No envíes nada externo.",
-        messages: [
-          {
-            role: "user",
-            content: JSON.stringify({
-              agent: { name: agent.name, mission: agent.mission, instructions: agent.instructions },
-              event: event ?? null,
-              cases,
-              clients,
-              deadlines,
-            }),
-          },
-        ],
-      }),
+    const result = await callAnthropicMessages({
+      model,
+      maxTokens: 1200,
+      temperature: 0.1,
+      system: `Eres un agente interno de LexIA. Hoy es ${today} (America/Lima). Responde solo JSON: {proposals:[{caseId,clientId,title,description,actionType,payload}]}. actionType: ${AGENT_ACTION_VALUES.join("|")}. caseId debe ser uno de los casos recibidos. Fechas dueDate en formato AAAA-MM-DD. Español. No envíes nada externo.`,
+      messages: [
+        {
+          role: "user",
+          content: JSON.stringify({
+            agent: { name: agent.name, mission: agent.mission, instructions: agent.instructions },
+            event: event ?? null,
+            cases,
+            clients,
+            deadlines,
+          }),
+        },
+      ],
     });
-    if (!response.ok) return null;
-    const data = (await response.json()) as { content?: { type: string; text?: string }[] };
-    const text = data.content?.find((block) => block.type === "text")?.text ?? "";
-    const start = text.indexOf("{");
-    const end = text.lastIndexOf("}");
+    const start = result.text.indexOf("{");
+    const end = result.text.lastIndexOf("}");
     if (start < 0 || end <= start) return null;
-    const parsed = JSON.parse(text.slice(start, end + 1)) as { proposals?: DraftProposal[] };
-    return Array.isArray(parsed.proposals) ? parsed.proposals : null;
+    const parsed = JSON.parse(result.text.slice(start, end + 1)) as { proposals?: unknown };
+    if (!Array.isArray(parsed.proposals)) return null;
+    return { drafts: parsed.proposals, usage: result.usage, model: result.model };
   } catch {
     return null;
   }
 }
 
-export async function applyProposalAction(proposal: AgentProposalRecord) {
+/**
+ * Valida un borrador (sobre todo los del LLM): tipo de acción conocido, caso
+ * existente en el estudio y fechas ISO. Devuelve null si se descarta.
+ */
+function sanitizeDraft(raw: unknown, caseIds: Set<string>, clientIds: Set<string>): DraftProposal | null {
+  if (!raw || typeof raw !== "object") return null;
+  const draft = raw as Record<string, unknown>;
+  if (!isOneOf(draft.actionType, AGENT_ACTION_VALUES)) return null;
+  const caseId = typeof draft.caseId === "string" && caseIds.has(draft.caseId) ? draft.caseId : null;
+  if (!caseId) return null;
+  const title = typeof draft.title === "string" ? draft.title.trim().slice(0, 300) : "";
+  if (!title) return null;
+  const payload =
+    draft.payload && typeof draft.payload === "object" && !Array.isArray(draft.payload)
+      ? { ...(draft.payload as Record<string, unknown>) }
+      : {};
+  if ("dueDate" in payload && !isIsoDate(payload.dueDate)) delete payload.dueDate;
+  return {
+    caseId,
+    clientId: typeof draft.clientId === "string" && clientIds.has(draft.clientId) ? draft.clientId : null,
+    title,
+    description: typeof draft.description === "string" ? draft.description.slice(0, 4000) : "",
+    actionType: draft.actionType,
+    payload,
+  };
+}
+
+export type ActionOutcome = { ok: true } | { ok: false; error: string };
+
+/** Aplica la acción de una propuesta. Nunca lanza: devuelve el motivo si no pudo aplicarse. */
+export async function applyProposalAction(proposal: AgentProposalRecord, clock?: AgentClock): Promise<ActionOutcome> {
   const store = getStore();
+  const today = resolveToday(clock);
+  const firmId = proposal.firmId;
   const caseId = proposal.caseId;
-  if (!caseId) return;
+  if (!caseId) return { ok: false, error: "La propuesta no tiene un caso asociado." };
+  if (!isOneOf(proposal.actionType, AGENT_ACTION_VALUES)) {
+    return { ok: false, error: "El tipo de acción de la propuesta no es válido." };
+  }
+  const matter = await store.getCase(firmId, caseId);
+  if (!matter) return { ok: false, error: "El caso de la propuesta no existe en este estudio." };
   const payload = proposal.payload ?? {};
 
-  if (proposal.actionType === "create_deadline") {
-    await store.upsertDeadline({
-      id: uid("plz"),
-      caseId,
-      title: String(payload.title ?? proposal.title),
-      dueDate: String(payload.dueDate ?? TODAY),
-      kind: String(payload.kind ?? "procesal"),
-      materia: String(payload.materia ?? ""),
-      source: String(payload.source ?? "Propuesta de agente"),
-      done: false,
-    });
-    return;
-  }
+  try {
+    if (proposal.actionType === "create_deadline") {
+      const dueDate = payload.dueDate ?? today;
+      if (!isIsoDate(dueDate)) return { ok: false, error: "La fecha del plazo no tiene el formato AAAA-MM-DD." };
+      await store.upsertDeadline(firmId, {
+        id: uid("plz"),
+        caseId,
+        title: String(payload.title ?? proposal.title).slice(0, 300),
+        dueDate,
+        kind: String(payload.kind ?? "procesal"),
+        materia: String(payload.materia ?? ""),
+        source: String(payload.source ?? "Propuesta de agente"),
+        done: false,
+      });
+      return { ok: true };
+    }
 
-  if (proposal.actionType === "generate_minutes") {
-    await store.createNote({
+    if (proposal.actionType === "generate_minutes") {
+      if (payload.dueDate !== undefined && !isIsoDate(payload.dueDate)) {
+        return { ok: false, error: "La fecha del plazo de la minuta no tiene el formato AAAA-MM-DD." };
+      }
+      await store.createNote(firmId, {
+        id: uid("note"),
+        caseId,
+        authorId: proposal.reviewedBy,
+        body: String(payload.body ?? proposal.description),
+        createdAt: new Date().toISOString(),
+      });
+      if (payload.dueDate) {
+        await store.upsertDeadline(firmId, {
+          id: uid("plz"),
+          caseId,
+          title: String(payload.deadlineTitle ?? proposal.title).slice(0, 300),
+          dueDate: String(payload.dueDate),
+          kind: "contractual",
+          materia: "",
+          source: "Secretario de Minutas",
+          done: false,
+        });
+      }
+      return { ok: true };
+    }
+
+    await store.createNote(firmId, {
       id: uid("note"),
       caseId,
       authorId: proposal.reviewedBy,
-      body: String(payload.body ?? proposal.description),
+      body: String(payload.body ?? `${proposal.title}. ${proposal.description}`),
       createdAt: new Date().toISOString(),
     });
-    if (payload.dueDate) {
-      await store.upsertDeadline({
-        id: uid("plz"),
-        caseId,
-        title: String(payload.deadlineTitle ?? proposal.title),
-        dueDate: String(payload.dueDate),
-        kind: "contractual",
-        materia: "",
-        source: "Secretario de Minutas",
-        done: false,
-      });
-    }
-    return;
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : "No se pudo aplicar la acción." };
   }
-
-  await store.createNote({
-    id: uid("note"),
-    caseId,
-    authorId: proposal.reviewedBy,
-    body: String(payload.body ?? `${proposal.title}. ${proposal.description}`),
-    createdAt: new Date().toISOString(),
-  });
 }
 
 export async function runAgent(
+  firmId: string,
   agentId: string,
   options: {
     triggerType: AgentTriggerType;
     triggerPayload?: Record<string, unknown>;
     event?: AgentEvent;
     depth?: number;
+    clock?: AgentClock;
   },
 ) {
   const store = getStore();
-  const agent = await store.getAgent(agentId);
-  if (!agent) throw new Error("Agente no encontrado.");
+  const today = resolveToday(options.clock);
+  const agent = await store.getAgent(firmId, agentId);
+  if (!agent) throw new NotFoundError("Agente no encontrado.");
   if (!agent.enabled) {
     return { skipped: true as const, reason: "El agente está inactivo." };
   }
@@ -289,15 +328,14 @@ export async function runAgent(
   if (depth > MAX_AGENT_DEPTH) {
     return { skipped: true as const, reason: "Se alcanzó la profundidad máxima de delegación." };
   }
-  const today = new Date().toISOString().slice(0, 10);
-  const used = await store.countAgentRunsToday(agent.id, today);
+  const used = await store.countAgentRunsToday(firmId, agent.id, limaToday());
   if (used >= agent.dailyLimit) {
     return { skipped: true as const, reason: "Se alcanzó el límite diario del agente." };
   }
 
   const run: AgentRunRecord = {
     id: uid("run"),
-    firmId: agent.firmId || DEMO_FIRM_ID,
+    firmId,
     agentId: agent.id,
     triggerType: options.triggerType,
     triggerPayload: options.triggerPayload ?? {},
@@ -312,12 +350,20 @@ export async function runAgent(
   };
   await store.upsertAgentRun(run);
 
-  const remote = await anthropicDrafts(agent, options.event);
-  const drafts = remote ?? (await deterministicDrafts(agent, options.event));
+  const [cases, clients] = await Promise.all([store.listCases(firmId), store.listClients(firmId)]);
+  const caseIds = new Set(cases.map((item) => item.id));
+  const clientIds = new Set(clients.map((item) => item.id));
+
+  const remote = await anthropicDrafts(store, firmId, agent, today, options.event);
+  const rawDrafts: unknown[] = remote?.drafts ?? (await deterministicDrafts(store, firmId, agent, today, options.event));
+  const drafts = rawDrafts
+    .map((draft) => sanitizeDraft(draft, caseIds, clientIds))
+    .filter((draft): draft is DraftProposal => draft !== null);
+  const discarded = rawDrafts.length - drafts.length;
   const proposals: AgentProposalRecord[] = [];
 
   if (agent.autonomy !== "observe") {
-    const pending = await store.listAgentProposals("pending");
+    const pending = await store.listAgentProposals(firmId, "pending");
     for (const draft of drafts) {
       const duplicate = pending.some(
         (item) =>
@@ -327,9 +373,10 @@ export async function runAgent(
           item.title === draft.title,
       );
       if (duplicate) continue;
-      const proposal: AgentProposalRecord = {
+      const now = new Date().toISOString();
+      let proposal: AgentProposalRecord = {
         id: uid("prp"),
-        firmId: agent.firmId || DEMO_FIRM_ID,
+        firmId,
         agentId: agent.id,
         runId: run.id,
         caseId: draft.caseId,
@@ -338,95 +385,138 @@ export async function runAgent(
         description: draft.description,
         actionType: draft.actionType,
         payload: draft.payload ?? {},
-        status: agent.autonomy === "execute" ? "executed" : "pending",
+        status: "pending",
         reviewedBy: null,
-        reviewedAt: agent.autonomy === "execute" ? new Date().toISOString() : null,
-        createdAt: new Date().toISOString(),
+        reviewedAt: null,
+        createdAt: now,
       };
+      if (agent.autonomy === "execute") {
+        const outcome = await applyProposalAction(proposal, options.clock);
+        proposal = {
+          ...proposal,
+          status: outcome.ok ? "executed" : "failed",
+          reviewedAt: now,
+          payload: outcome.ok ? proposal.payload : { ...proposal.payload, error: outcome.error },
+        };
+      }
       await store.upsertAgentProposal(proposal);
-      if (agent.autonomy === "execute") await applyProposalAction(proposal);
       proposals.push(proposal);
-      pending.push(proposal);
+      if (proposal.status === "pending") pending.push(proposal);
     }
   }
 
+  const usage = remote?.usage ?? null;
   run.status = "completado";
   run.summary =
     agent.autonomy === "observe"
       ? `${agent.name} observó ${drafts.length} hallazgo${drafts.length === 1 ? "" : "s"} sin crear propuestas.`
       : `${agent.name} generó ${proposals.length} propuesta${proposals.length === 1 ? "" : "s"}.`;
   run.trace = [
-    { step: "contexto", cases: (await store.listCases()).length },
-    { step: "motor", provider: remote ? "anthropic" : "determinista" },
+    { step: "contexto", cases: cases.length, today },
+    { step: "motor", provider: remote ? "anthropic" : "determinista", model: remote?.model ?? null },
+    { step: "validacion", discarded },
     { step: "autonomia", value: agent.autonomy },
   ];
-  run.tokensIn = remote ? 800 : 0;
-  run.tokensOut = remote ? 400 : 0;
-  run.estimatedCostUsd = remote ? 0.012 : 0;
+  run.tokensIn = usage?.inputTokens ?? 0;
+  run.tokensOut = usage?.outputTokens ?? 0;
+  run.estimatedCostUsd = remote ? estimateCostUsd(remote.model, usage) : 0;
   run.finishedAt = new Date().toISOString();
   await store.upsertAgentRun(run);
   return { skipped: false as const, run, proposals, observed: drafts.length };
 }
 
-export async function runDailyRound() {
+/** Ronda diaria de un estudio, o de todos los estudios si no se indica (cron). */
+export async function runDailyRound(firmId?: string, clock?: AgentClock) {
   const store = getStore();
-  const agents = (await store.listAgents()).filter((agent) => agent.enabled && agent.runDaily);
+  const today = resolveToday(clock);
+  const firmIds = firmId ? [firmId] : await store.listFirmIds();
   const results = [];
-  for (const agent of agents) {
-    results.push(
-      await runAgent(agent.id, {
-        triggerType: "daily_round",
-        triggerPayload: { day: TODAY },
-      }),
-    );
+  for (const id of firmIds) {
+    const agents = (await store.listAgents(id)).filter((agent) => agent.enabled && agent.runDaily);
+    for (const agent of agents) {
+      try {
+        results.push(
+          await runAgent(id, agent.id, { triggerType: "daily_round", triggerPayload: { day: today }, clock }),
+        );
+      } catch (error) {
+        results.push({
+          skipped: true as const,
+          reason: error instanceof Error ? error.message : "El agente falló.",
+        });
+      }
+    }
   }
   return results;
 }
 
-export async function emitAgentEvent(event: AgentEvent) {
+export async function emitAgentEvent(firmId: string, event: AgentEvent, clock?: AgentClock) {
   const depth = event.depth ?? 0;
   if (depth > MAX_AGENT_DEPTH) return [];
   const store = getStore();
-  const agents = (await store.listAgents()).filter(
+  const agents = (await store.listAgents(firmId)).filter(
     (agent) => agent.enabled && agent.triggers.includes(event.type),
   );
   const results = [];
   for (const agent of agents) {
-    results.push(
-      await runAgent(agent.id, {
-        triggerType: "event",
-        triggerPayload: { type: event.type, ...(event.payload ?? {}) },
-        event,
-        depth,
-      }),
-    );
+    try {
+      results.push(
+        await runAgent(firmId, agent.id, {
+          triggerType: "event",
+          triggerPayload: { type: event.type, ...(event.payload ?? {}) },
+          event,
+          depth,
+          clock,
+        }),
+      );
+    } catch (error) {
+      console.error(`[LexIA] El agente ${agent.id} falló con el evento ${event.type}:`, error);
+    }
   }
   return results;
 }
 
+/**
+ * Aprueba o rechaza una propuesta. Primero la reclama de forma atómica (solo si
+ * sigue `pending`); si otro usuario ya la decidió, lanza ConflictError (409).
+ * Si la acción no puede aplicarse, la propuesta queda en `failed`.
+ */
 export async function decideProposal(input: {
+  firmId: string;
   id: string;
   decision: "approve" | "reject";
   reviewerId?: string;
   edits?: { title?: string; description?: string; payload?: Record<string, unknown> };
+  clock?: AgentClock;
 }) {
   const store = getStore();
-  const proposal = await store.getAgentProposal(input.id);
-  if (!proposal) throw new Error("Propuesta no encontrada.");
-  if (proposal.status !== "pending") throw new Error("La propuesta ya fue revisada.");
-
-  const next: AgentProposalRecord = {
-    ...proposal,
-    title: input.edits?.title?.trim() || proposal.title,
-    description: input.edits?.description?.trim() || proposal.description,
-    payload: input.edits?.payload ? { ...proposal.payload, ...input.edits.payload } : proposal.payload,
+  const now = new Date().toISOString();
+  const claimed = await store.claimAgentProposal(input.firmId, input.id, {
+    status: input.decision === "reject" ? "rejected" : "approved",
     reviewedBy: input.reviewerId ?? null,
-    reviewedAt: new Date().toISOString(),
-    status: input.decision === "reject" ? "rejected" : "executed",
-  };
-  if (input.decision === "approve") {
-    await applyProposalAction(next);
+    reviewedAt: now,
+  });
+  if (!claimed) {
+    const existing = await store.getAgentProposal(input.firmId, input.id);
+    if (!existing) throw new NotFoundError("Propuesta no encontrada.");
+    throw new ConflictError("La propuesta ya fue revisada.");
   }
+
+  const edited: AgentProposalRecord = {
+    ...claimed,
+    title: input.edits?.title?.trim().slice(0, 300) || claimed.title,
+    description: input.edits?.description?.trim().slice(0, 4000) || claimed.description,
+    payload: input.edits?.payload ? { ...claimed.payload, ...input.edits.payload } : claimed.payload,
+  };
+
+  if (input.decision === "reject") {
+    await store.upsertAgentProposal(edited);
+    return edited;
+  }
+
+  const outcome = await applyProposalAction(edited, input.clock);
+  const next: AgentProposalRecord = outcome.ok
+    ? { ...edited, status: "executed" }
+    : { ...edited, status: "failed", payload: { ...edited.payload, error: outcome.error } };
   await store.upsertAgentProposal(next);
   return next;
 }

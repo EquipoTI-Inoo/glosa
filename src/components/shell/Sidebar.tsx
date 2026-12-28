@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LogOut, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { KeyRound, LogOut, MessageSquare, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { ChangePasswordDialog } from "@/components/auth/ChangePasswordDialog";
 import { AlexiaMark, Logo } from "@/components/brand/Logo";
 import { navGroups } from "@/components/shell/nav";
 import { useAuth } from "@/lib/auth/AuthProvider";
@@ -31,7 +32,11 @@ export function Sidebar() {
     collapsed,
     setSidebarOpen,
     setCollapsed,
+    askBarHidden,
+    setAskBarHidden,
   } = useWorkspace();
+  const [passwordOpen, setPasswordOpen] = useState(false);
+  const closePassword = useCallback(() => setPasswordOpen(false), []);
   const expanded = !collapsed;
   const activeMatter = matters.find((m) => m.id === activeMatterId) ?? matters[0];
   const [pendingProposals, setPendingProposals] = useState(0);
@@ -183,6 +188,20 @@ export function Sidebar() {
             )}
           </div>
         )}
+        {expanded && session && (
+          <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-[12px] text-white/60">
+            <button type="button" onClick={() => setPasswordOpen(true)} className="inline-flex items-center gap-1 transition hover:text-white">
+              <KeyRound size={13} />
+              Cambiar contraseña
+            </button>
+            {askBarHidden && (
+              <button type="button" onClick={() => setAskBarHidden(false)} className="inline-flex items-center gap-1 transition hover:text-white">
+                <MessageSquare size={13} />
+                Mostrar barra de Alexia
+              </button>
+            )}
+          </div>
+        )}
         {expanded ? (
           <div className="mt-3.5 flex items-center justify-between pt-1 text-[12px] text-white/60">
             <Link href="/" className="transition hover:text-white">
@@ -217,6 +236,7 @@ export function Sidebar() {
 
   return (
     <>
+      <ChangePasswordDialog open={passwordOpen} onClose={closePassword} />
       <aside
         className={cn(
           "no-print hidden shrink-0 lg:block",

@@ -1,15 +1,12 @@
-// Expone el texto principal de la página para el panel lateral.
+// Recorte de la página activa. No se inyecta en todas las páginas: el panel
+// lateral lo ejecuta bajo demanda con chrome.scripting.executeScript({ files })
+// cuando el usuario pulsa «Guardar en caso» (permiso activeTab). El valor de la
+// última expresión es el resultado que recibe el panel.
 (() => {
-  if (window.__lexiaClipper) return;
-  window.__lexiaClipper = true;
-  chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-    if (message?.type !== "lexia-clip") return false;
-    const main = document.querySelector("main, article, #contenido, .contenido") || document.body;
-    sendResponse({
-      url: location.href,
-      title: document.title,
-      text: (main?.innerText || "").slice(0, 8000),
-    });
-    return true;
-  });
+  const main = document.querySelector("main, article, #contenido, .contenido") || document.body;
+  return {
+    url: location.href,
+    title: document.title,
+    text: (main?.innerText || "").slice(0, 8000),
+  };
 })();

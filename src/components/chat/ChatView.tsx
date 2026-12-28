@@ -105,6 +105,8 @@ export function ChatView({ variant = "page" }: { variant?: "page" | "drawer" }) 
   const [selectedCiteId, setSelectedCiteId] = useState<string | null>(null);
   const [editingDraft, setEditingDraft] = useState<{ id: string; text: string } | null>(null);
   const [editedDraftText, setEditedDraftText] = useState("");
+  const [savingDraft, setSavingDraft] = useState(false);
+  const [draftError, setDraftError] = useState<string | null>(null);
   const sourceSelection = useSourceSelection();
   const [attachments, setAttachments] = useState<AttachmentMeta[]>([]);
   const [busy, setBusy] = useState(false);
@@ -152,16 +154,19 @@ export function ChatView({ variant = "page" }: { variant?: "page" | "drawer" }) 
     setAttachments((current) => [...current, ...next]);
   }
 
-  async function send(text: string, approved = false, planMessageId?: string) {
+  async function send(text: string, approved = false, planMessageId?: string, approvedUserMessageId?: string) {
     const message = text.trim();
     if (!message || busy) return;
     setBusy(true);
     setError(null);
     const conversationId = activeConversation.id;
+    // Id local provisional del mensaje del usuario; se reemplaza por el id persistido que devuelve el servidor.
+    let localUserMessageId = approvedUserMessageId;
 
     if (!approved) {
+      localUserMessageId = newId("msg");
       appendMessage(conversationId, {
-        id: newId("msg"),
+        id: localUserMessageId,
         role: "user",
         content: message,
         createdAt: new Date().toISOString(),
@@ -230,7 +235,7 @@ export function ChatView({ variant = "page" }: { variant?: "page" | "drawer" }) 
       if (!response.ok) throw new Error(result.error || "No se pudo completar la consulta");
 
       const assistant: ChatMessage = {
-        id: newId("msg"),
+        id: typeof result.assistantMessageId === "string" ? result.assistantMessageId : newId("msg"),
         role: "assistant",
         content: result.content,
         createdAt: new Date().toISOString(),
@@ -243,15 +248,52 @@ export function ChatView({ variant = "page" }: { variant?: "page" | "drawer" }) 
       } else {
         appendMessage(conversationId, assistant);
       }
+      const serverUserId = typeof result.userMessageId === "string" ? result.userMessageId : null;
       updateConversation(conversationId, (conversation) => ({
         ...conversation,
         status: "lista",
+        title:
+          conversation.title === "Nueva conversación" || !conversation.title ? message.slice(0, 48) : conversation.title,
+        messages:
+          serverUserId && localUserMessageId
+            ? conversation.messages.map((item) => (item.id === localUserMessageId ? { ...item, id: serverUserId } : item))
+            : conversation.messages,
       }));
       setAttachments([]);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Error inesperado");
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function saveEditedDraft() {
+    if (!editingDraft) return;
+    const conversationId = activeConversation.id;
+    const current = activeConversation.messages.find((item) => item.id === editingDraft.id);
+    if (!current) return;
+    setSavingDraft(true);
+    setDraftError(null);
+    replaceMessage(conversationId, editingDraft.id, { ...current, content: editedDraftText });
+    try {
+      const response = await fetch("/api/chat", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ conversationId, messageId: editingDraft.id, content: editedDraftText }),
+      });
+      if (!response.ok) {
+        const data = (await response.json().catch(() => ({}))) as { error?: string };
+        setDraftError(
+          `La edición quedó en este navegador, pero no se guardó en el servidor: ${data.error || `error ${response.status}`}`,
+        );
+        return;
+      }
+      setEditingDraft(null);
+    } catch {
+      setDraftError("La edición quedó en este navegador, pero no hay conexión con el servidor.");
+    } finally {
+      setSavingDraft(false);
     }
   }
 
@@ -344,6 +386,8 @@ export function ChatView({ variant = "page" }: { variant?: "page" | "drawer" }) 
                       type="button"
                       className="rounded-md border border-line px-3 py-1.5 text-xs"
                       onClick={() => {
+                        // El editor parte siempre del contenido actual del mensaje, no de una copia local antigua.
+                        localStorage.removeItem(`glosa.doc.chat-${message.id}`);
                         setEditingDraft({ id: message.id, text: message.content });
                         setEditedDraftText(message.content);
                       }}
@@ -366,7 +410,7 @@ export function ChatView({ variant = "page" }: { variant?: "page" | "drawer" }) 
                       type="button"
                       className="rounded-md bg-primary px-3 py-1.5 text-sm text-primary-fg"
                       onClick={() =>
-                        send(lastUserMessage?.content || composerValue, true, message.id)
+                        send(lastUserMessage?.content || composerValue, true, message.id, lastUserMessage?.id)
                       }
                     >
                       Aprobar plan
@@ -551,46 +595,31 @@ export function ChatView({ variant = "page" }: { variant?: "page" | "drawer" }) 
               <button
                 type="button"
                 className="rounded-md bg-primary px-3 py-1.5 text-sm text-primary-fg"
+                disabled={savingDraft}
+                onClick={() => void saveEditedDraft()}
+              >
+                {savingDraft ? "Guardando…" : "Guardar en el mensaje"}
+              </button>
+              <button
+                type="button"
+                className="rounded-md border border-border px-3 py-1.5 text-sm"
                 onClick={() => {
-                  const current = activeConversation.messages.find((item) => item.id === editingDraft.id);
-                  if (!current) return;
-                  const next = { ...current, content: editedDraftText };
-                  replaceMessage(activeConversation.id, editingDraft.id, next);
-                  void fetch("/api/chat", {
-                    method: "PATCH",
-                    headers: { "Content-Type": "application/json" },
-                    credentials: "include",
-                    body: JSON.stringify({
-                      conversationId: activeConversation.id,
-                      messageId: editingDraft.id,
-                      content: editedDraftText,
-                    }),
-                  });
+                  setDraftError(null);
                   setEditingDraft(null);
                 }}
               >
-                Guardar en el mensaje
-              </button>
-              <button type="button" className="rounded-md border border-border px-3 py-1.5 text-sm" onClick={() => setEditingDraft(null)}>
                 Cerrar
               </button>
             </div>
           </div>
-          <div className="border-b border-border px-4 py-2">
-            <label className="text-xs text-ink-2">
-              Texto editable del borrador
-              <textarea
-                value={editedDraftText}
-                onChange={(event) => setEditedDraftText(event.target.value)}
-                className="mt-1 min-h-24 w-full rounded-md border border-border px-3 py-2 text-sm"
-              />
-            </label>
-          </div>
+          {draftError && <p className="border-b border-border px-4 py-2 text-sm text-alto">{draftError}</p>}
+          {/* Un solo editor: lo que se escribe aquí es lo que se guarda en el mensaje. */}
           <div className="min-h-0 flex-1">
             <WordEditor
               docId={`chat-${editingDraft.id}`}
               title="Borrador del chat"
               initialText={editingDraft.text}
+              onChange={({ text }) => setEditedDraftText(text)}
             />
           </div>
         </div>

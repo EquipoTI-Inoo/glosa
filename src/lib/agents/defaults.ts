@@ -1,102 +1,43 @@
-import type { AgentRecord } from "@/lib/agents/types";
+import type { AgentModelTier, AgentRecord } from "@/lib/agents/types";
+import definitions from "@/lib/agents/default-agents.json";
 
-const FIRM = "firm-vargas";
+export const DEMO_AGENT_FIRM_ID = "firm-vargas";
 const NOW = "2026-12-27T00:00:00.000Z";
 
-export const defaultAgents: AgentRecord[] = [
-  {
-    id: "agt-plazos",
-    firmId: FIRM,
-    slug: "vigilante-plazos",
-    name: "Vigilante de Plazos",
-    role: "Control de vencimientos",
-    mission: "Detectar vencimientos próximos y proponer recordatorios o impulsos internos.",
-    instructions:
-      "Revisa los plazos no cumplidos. Si vencen en los próximos 14 días, propone un recordatorio o un impulso procesal. No envíes nada fuera del estudio.",
-    allowedTools: ["list_deadlines", "create_deadline", "case_note"],
-    triggers: ["daily_round", "deadline.upcoming"],
+type Definition = (typeof definitions)[number];
+
+/**
+ * Id estable de un agente por defecto. En el estudio demo se mantienen los ids
+ * históricos (`agt-plazos`); en otros estudios se añade el id del estudio para
+ * que no choquen entre sí.
+ */
+export function defaultAgentId(firmId: string, key: string) {
+  return firmId === DEMO_AGENT_FIRM_ID ? `agt-${key}` : `agt-${key}-${firmId}`;
+}
+
+function toRecord(firmId: string, def: Definition, now: string): AgentRecord {
+  return {
+    id: defaultAgentId(firmId, def.key),
+    firmId,
+    slug: def.slug,
+    name: def.name,
+    role: def.role,
+    mission: def.mission,
+    instructions: def.instructions,
+    allowedTools: [...def.allowedTools],
+    triggers: [...def.triggers],
     autonomy: "propose",
-    runDaily: true,
-    dailyLimit: 8,
-    modelTier: "haiku",
+    runDaily: def.runDaily,
+    dailyLimit: def.dailyLimit,
+    modelTier: def.modelTier as AgentModelTier,
     enabled: true,
-    createdAt: NOW,
-    updatedAt: NOW,
-  },
-  {
-    id: "agt-estancados",
-    firmId: FIRM,
-    slug: "monitor-casos",
-    name: "Monitor de Casos sin Movimiento",
-    role: "Seguimiento de expedientes",
-    mission: "Detectar casos estancados y proponer seguimiento interno.",
-    instructions:
-      "Marca casos activos cuya última actualización tenga 7 días o más. Propón una nota de seguimiento para el abogado responsable.",
-    allowedTools: ["list_cases", "case_note", "follow_up_client"],
-    triggers: ["daily_round"],
-    autonomy: "propose",
-    runDaily: true,
-    dailyLimit: 6,
-    modelTier: "haiku",
-    enabled: true,
-    createdAt: NOW,
-    updatedAt: NOW,
-  },
-  {
-    id: "agt-documental",
-    firmId: FIRM,
-    slug: "analista-documental",
-    name: "Analista Documental",
-    role: "Revisión de archivos",
-    mission: "Revisar archivos subidos al caso y proponer alertas o tareas.",
-    instructions:
-      "Cuando se suba un documento, propone una nota en el caso con riesgos evidentes o una tarea de revisión humana. No alteres el archivo.",
-    allowedTools: ["list_documents", "flag_risk", "case_note"],
-    triggers: ["document.uploaded"],
-    autonomy: "propose",
-    runDaily: false,
-    dailyLimit: 12,
-    modelTier: "sonnet",
-    enabled: true,
-    createdAt: NOW,
-    updatedAt: NOW,
-  },
-  {
-    id: "agt-minutas",
-    firmId: FIRM,
-    slug: "secretario-minutas",
-    name: "Secretario de Minutas",
-    role: "Cierre de reuniones",
-    mission: "Detectar notas o reuniones pendientes de cierre y proponer minuta y plazos.",
-    instructions:
-      "Si hay reuniones de ejemplo o notas pendientes, propone una minuta y los plazos acordados. El abogado aprueba antes de aplicar.",
-    allowedTools: ["generate_minutes", "create_deadline", "case_note"],
-    triggers: ["meeting.pending_minutes", "daily_round"],
-    autonomy: "propose",
-    runDaily: true,
-    dailyLimit: 6,
-    modelTier: "sonnet",
-    enabled: true,
-    createdAt: NOW,
-    updatedAt: NOW,
-  },
-  {
-    id: "agt-clientes",
-    firmId: FIRM,
-    slug: "coordinador-clientes",
-    name: "Coordinador de Clientes",
-    role: "Reporte consolidado",
-    mission: "Armar resúmenes por cliente agrupando todos sus casos y proponer un borrador de reporte.",
-    instructions:
-      "Agrupa los casos de cada cliente y propone un borrador interno de reporte. No envíes correos ni comunicaciones externas.",
-    allowedTools: ["list_clients", "list_cases", "follow_up_client", "case_note"],
-    triggers: ["daily_round", "case.created"],
-    autonomy: "propose",
-    runDaily: true,
-    dailyLimit: 6,
-    modelTier: "sonnet",
-    enabled: true,
-    createdAt: NOW,
-    updatedAt: NOW,
-  },
-];
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+export function defaultAgentsForFirm(firmId: string, now = new Date().toISOString()): AgentRecord[] {
+  return definitions.map((def) => toRecord(firmId, def, now));
+}
+
+export const defaultAgents: AgentRecord[] = defaultAgentsForFirm(DEMO_AGENT_FIRM_ID, NOW);

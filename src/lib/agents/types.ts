@@ -7,7 +7,8 @@ export type AgentActionType =
   | "follow_up_client"
   | "generate_minutes"
   | "case_note";
-export type AgentProposalStatus = "pending" | "approved" | "rejected" | "executed";
+/** `approved` = reclamada y en ejecución; `failed` = aprobada pero la acción no pudo aplicarse. */
+export type AgentProposalStatus = "pending" | "approved" | "rejected" | "executed" | "failed";
 
 export type AgentRecord = {
   id: string;

@@ -3,7 +3,7 @@ import path from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { hashExtensionToken } from "../src/lib/auth/api";
 import { meetingExamples } from "../src/lib/data/meetings";
-import { memoryStore, resetMemoryStore } from "../src/lib/db/memory";
+import { DEMO_FIRM_ID, memoryStore, resetMemoryStore } from "../src/lib/db/memory";
 import { analyzeMeetingHeuristic } from "../src/lib/meetings/analyze";
 import { analyzeAndMaybeSave, saveMeeting } from "../src/lib/meetings/service";
 
@@ -23,18 +23,23 @@ describe("reuniones, tokens y extensión", () => {
   });
 
   it("persiste la reunión y dispara meeting.pending_minutes", async () => {
-    const saved = await saveMeeting({
-      title: "Negociación de arrendamiento",
-      caseId: "mat-0142",
-      transcript: meetingExamples[0].text,
-      status: "draft",
-      agreements: [{ id: "agr-1", text: "Enviar contrapropuesta", owner: "Mateo Ríos", dueDate: "2026-12-22" }],
-    });
-    const listed = await memoryStore.listMeetings();
+    const scope = { firmId: DEMO_FIRM_ID, userId: "usr-mateo", privileged: false };
+    const saved = await saveMeeting(
+      scope,
+      {
+        title: "Negociación de arrendamiento",
+        caseId: "mat-0142",
+        transcript: meetingExamples[0].text,
+        status: "draft",
+        agreements: [{ id: "agr-1", text: "Enviar contrapropuesta", owner: "Mateo Ríos", dueDate: "2026-12-22" }],
+      },
+      { agents: "await" },
+    );
+    const listed = await memoryStore.listMeetings(scope);
     expect(listed.some((item) => item.id === saved.id)).toBe(true);
-    const runs = await memoryStore.listAgentRuns("agt-minutas");
+    const runs = await memoryStore.listAgentRuns(DEMO_FIRM_ID, "agt-minutas");
     expect(runs.some((run) => run.triggerType === "event")).toBe(true);
-    const pending = await memoryStore.listAgentProposals("pending");
+    const pending = await memoryStore.listAgentProposals(DEMO_FIRM_ID, "pending");
     expect(pending.some((item) => item.agentId === "agt-minutas")).toBe(true);
   });
 
@@ -58,14 +63,14 @@ describe("reuniones, tokens y extensión", () => {
   });
 
   it("guarda un clip como nota del caso", async () => {
-    const note = await memoryStore.createNote({
+    const note = await memoryStore.createNote(DEMO_FIRM_ID, {
       id: "note-clip",
       caseId: "mat-0064",
       authorId: "usr-elena",
       body: "Clip web: Resolución\nhttps://example.pe/res\nTexto de la resolución",
       createdAt: new Date().toISOString(),
     });
-    const notes = await memoryStore.listNotes("mat-0064");
+    const notes = await memoryStore.listNotes(DEMO_FIRM_ID, "mat-0064");
     expect(notes[0]?.id).toBe(note.id);
     expect(notes[0]?.body).toContain("https://example.pe/res");
   });

@@ -1,6 +1,6 @@
 import { Pool, type QueryResultRow } from "pg";
 import { ROLE_LABELS, type RoleId } from "@/lib/auth/session";
-import type { CaseDocument, ChatMessage, Client, Conversation, Finding, Matter, RepresentedParty } from "@/lib/types";
+import type { CaseDocument, ChatMessage, Client, Finding, Matter, RepresentedParty } from "@/lib/types";
 import type {
   AgentJobRecord,
   AgentProposalRecord,
@@ -10,10 +10,12 @@ import type {
 import type { ExtensionTokenRecord, MeetingRecord } from "@/lib/meetings/types";
 import type { Agreement } from "@/lib/modules/types";
 import type {
+  AccessScope,
   CaseDeadlineRecord,
   CaseNoteRecord,
   DataStore,
   SessionRecord,
+  ThreadRecord,
   UserRecord,
 } from "@/lib/db/types";
 
@@ -21,7 +23,12 @@ let pool: Pool | null = null;
 
 function getPool() {
   if (!pool) {
-    pool = new Pool({ connectionString: process.env.DATABASE_URL });
+    const ssl = process.env.DATABASE_SSL?.trim().toLowerCase() === "true";
+    pool = new Pool({
+      connectionString: process.env.DATABASE_URL,
+      max: Number(process.env.DATABASE_POOL_MAX) || 10,
+      ssl: ssl ? { rejectUnauthorized: process.env.DATABASE_SSL_REJECT_UNAUTHORIZED !== "false" } : undefined,
+    });
   }
   return pool;
 }
@@ -103,11 +110,73 @@ function mapDocument(row: QueryResultRow): CaseDocument {
   };
 }
 
+function mapDeadline(row: QueryResultRow): CaseDeadlineRecord {
+  return {
+    id: row.id,
+    caseId: row.case_id,
+    title: row.title,
+    dueDate: new Date(row.due_date).toISOString().slice(0, 10),
+    kind: row.kind,
+    materia: row.materia,
+    source: row.source,
+    done: Boolean(row.done),
+  };
+}
+
+function mapFinding(row: QueryResultRow): Finding {
+  return {
+    id: row.finding_key,
+    severity: row.severity,
+    title: row.title,
+    explanation: row.explanation,
+    location: row.location,
+    original: row.original,
+    proposed: row.proposed,
+    suggested: row.suggested,
+    citationIds: [],
+    status: row.status,
+  };
+}
+
 const CASE_SELECT = `
   SELECT c.*, cl.name AS client_name
   FROM cases c
-  LEFT JOIN clients cl ON cl.id = c.client_id
+  LEFT JOIN clients cl ON cl.id = c.client_id AND cl.firm_id = c.firm_id
 `;
+
+/** Lanza si un upsert no tocó filas: el id ya existe en otro estudio. */
+function assertWritten(rowCount: number | null, message: string) {
+  if (!rowCount) throw new Error(message);
+}
+
+async function threadsWithMessages(rows: QueryResultRow[]): Promise<ThreadRecord[]> {
+  if (!rows.length) return [];
+  const ids = rows.map((row) => row.id);
+  const messages = await getPool().query(
+    "SELECT * FROM chat_messages WHERE thread_id = ANY($1::text[]) ORDER BY created_at ASC",
+    [ids],
+  );
+  return rows.map((thread) => ({
+    id: thread.id,
+    matterId: thread.case_id ?? "",
+    title: thread.title,
+    updatedAt: new Date(thread.updated_at).toISOString(),
+    status: thread.status,
+    firmId: thread.firm_id ?? null,
+    userId: thread.user_id ?? null,
+    messages: messages.rows
+      .filter((row) => row.thread_id === thread.id)
+      .map(
+        (row): ChatMessage => ({
+          id: row.id,
+          role: row.role,
+          content: row.content,
+          createdAt: new Date(row.created_at).toISOString(),
+          citations: row.citations ?? undefined,
+        }),
+      ),
+  }));
+}
 
 const postgresCore: Omit<
   DataStore,
@@ -121,6 +190,7 @@ const postgresCore: Omit<
   | "listAgentProposals"
   | "getAgentProposal"
   | "upsertAgentProposal"
+  | "claimAgentProposal"
   | "listAgentJobs"
   | "upsertAgentJob"
   | "listMeetings"
@@ -136,10 +206,25 @@ const postgresCore: Omit<
     const result = await getPool().query("SELECT COUNT(*)::int AS count FROM users");
     return result.rows[0]?.count ?? 0;
   },
+  async listFirmIds() {
+    const result = await getPool().query("SELECT id FROM firms ORDER BY created_at ASC");
+    return result.rows.map((row) => String(row.id));
+  },
+  async getFirm(id) {
+    const result = await getPool().query("SELECT id, name FROM firms WHERE id = $1", [id]);
+    return result.rows[0] ? { id: result.rows[0].id, name: result.rows[0].name } : null;
+  },
+  async createFirm(firm) {
+    await getPool().query("INSERT INTO firms (id, name) VALUES ($1, $2) ON CONFLICT (id) DO NOTHING", [
+      firm.id,
+      firm.name,
+    ]);
+    return firm;
+  },
   async findUserByEmail(email) {
     const result = await getPool().query(
       `SELECT u.*, f.name AS firm_name FROM users u JOIN firms f ON f.id = u.firm_id WHERE lower(u.email) = lower($1)`,
-      [email],
+      [email.trim()],
     );
     return result.rows[0] ? mapUser(result.rows[0]) : null;
   },
@@ -158,6 +243,9 @@ const postgresCore: Omit<
     const created = await this.findUserById(user.id);
     if (!created) throw new Error("No se pudo crear el usuario.");
     return created;
+  },
+  async updateUserPassword(userId, passwordHash) {
+    await getPool().query("UPDATE users SET password_hash = $1 WHERE id = $2", [passwordHash, userId]);
   },
   async createSession(session: SessionRecord) {
     await getPool().query(
@@ -196,19 +284,23 @@ const postgresCore: Omit<
   async deleteSessionByTokenHash(tokenHash) {
     await getPool().query("DELETE FROM sessions WHERE token_hash = $1", [tokenHash]);
   },
-  async listClients() {
-    const result = await getPool().query("SELECT * FROM clients ORDER BY name ASC");
+  async deleteUserSessions(userId, exceptTokenHash) {
+    await getPool().query("DELETE FROM sessions WHERE user_id = $1 AND token_hash IS DISTINCT FROM $2", [
+      userId,
+      exceptTokenHash ?? null,
+    ]);
+  },
+
+  async listClients(firmId) {
+    const result = await getPool().query("SELECT * FROM clients WHERE firm_id = $1 ORDER BY name ASC", [firmId]);
     return result.rows.map(mapClient);
   },
-  async getClient(id) {
-    const result = await getPool().query("SELECT * FROM clients WHERE id = $1", [id]);
+  async getClient(firmId, id) {
+    const result = await getPool().query("SELECT * FROM clients WHERE id = $1 AND firm_id = $2", [id, firmId]);
     return result.rows[0] ? mapClient(result.rows[0]) : null;
   },
-  async upsertClient(client) {
-    const firm = await getPool().query("SELECT id FROM firms ORDER BY created_at ASC LIMIT 1");
-    const firmId = firm.rows[0]?.id;
-    if (!firmId) throw new Error("No hay un estudio configurado.");
-    await getPool().query(
+  async upsertClient(firmId, client) {
+    const result = await getPool().query(
       `INSERT INTO clients (id, firm_id, name, tax_id, kind, contact, email, phone, notes, updated_at)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, NOW())
        ON CONFLICT (id) DO UPDATE SET
@@ -219,28 +311,30 @@ const postgresCore: Omit<
          email = EXCLUDED.email,
          phone = EXCLUDED.phone,
          notes = EXCLUDED.notes,
-         updated_at = NOW()`,
+         updated_at = NOW()
+       WHERE clients.firm_id = EXCLUDED.firm_id`,
       [client.id, firmId, client.name, client.taxId, client.kind, client.contact, client.email, client.phone, client.notes],
     );
-    return (await this.getClient(client.id)) ?? client;
+    assertWritten(result.rowCount, "El cliente pertenece a otro estudio.");
+    return (await this.getClient(firmId, client.id)) ?? client;
   },
-  async listCases() {
-    const result = await getPool().query(`${CASE_SELECT} ORDER BY c.updated_at DESC`);
+  async listCases(firmId) {
+    const result = await getPool().query(`${CASE_SELECT} WHERE c.firm_id = $1 ORDER BY c.updated_at DESC`, [firmId]);
     return result.rows.map(mapCase);
   },
-  async getCase(id) {
-    const result = await getPool().query(`${CASE_SELECT} WHERE c.id = $1`, [id]);
+  async getCase(firmId, id) {
+    const result = await getPool().query(`${CASE_SELECT} WHERE c.id = $1 AND c.firm_id = $2`, [id, firmId]);
     return result.rows[0] ? mapCase(result.rows[0]) : null;
   },
-  async upsertCase(matter) {
-    const firm = await getPool().query("SELECT id FROM firms ORDER BY created_at ASC LIMIT 1");
-    const firmId = firm.rows[0]?.id;
-    if (!firmId) throw new Error("No hay un estudio configurado.");
-    await getPool().query(
+  async upsertCase(firmId, matter) {
+    const result = await getPool().query(
       `INSERT INTO cases (
          id, firm_id, client_id, code, title, tag, represented_party, counterparty,
          area, forum, status, lawyer, description, notes, updated_at
-       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14, NOW())
+       ) VALUES (
+         $1, $2, (SELECT id FROM clients WHERE id = $3 AND firm_id = $2),
+         $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, NOW()
+       )
        ON CONFLICT (id) DO UPDATE SET
          client_id = EXCLUDED.client_id,
          code = EXCLUDED.code,
@@ -254,7 +348,8 @@ const postgresCore: Omit<
          lawyer = EXCLUDED.lawyer,
          description = EXCLUDED.description,
          notes = EXCLUDED.notes,
-         updated_at = NOW()`,
+         updated_at = NOW()
+       WHERE cases.firm_id = EXCLUDED.firm_id`,
       [
         matter.id,
         firmId,
@@ -272,54 +367,56 @@ const postgresCore: Omit<
         matter.notes,
       ],
     );
-    return (await this.getCase(matter.id)) ?? matter;
+    assertWritten(result.rowCount, "El caso pertenece a otro estudio.");
+    return (await this.getCase(firmId, matter.id)) ?? matter;
   },
-  async listDocuments(caseId) {
-    const result = caseId
-      ? await getPool().query("SELECT * FROM case_documents WHERE case_id = $1 ORDER BY created_at DESC", [caseId])
-      : await getPool().query("SELECT * FROM case_documents ORDER BY created_at DESC");
+
+  async listDocuments(firmId, caseId) {
+    const result = await getPool().query(
+      `SELECT d.* FROM case_documents d JOIN cases c ON c.id = d.case_id
+       WHERE c.firm_id = $1 AND ($2::text IS NULL OR d.case_id = $2)
+       ORDER BY d.created_at DESC`,
+      [firmId, caseId ?? null],
+    );
     return result.rows.map(mapDocument);
   },
-  async getDocument(id) {
-    const result = await getPool().query("SELECT * FROM case_documents WHERE id = $1", [id]);
+  async getDocument(firmId, id) {
+    const result = await getPool().query(
+      `SELECT d.* FROM case_documents d JOIN cases c ON c.id = d.case_id WHERE d.id = $1 AND c.firm_id = $2`,
+      [id, firmId],
+    );
     return result.rows[0] ? mapDocument(result.rows[0]) : null;
   },
-  async createDocument(doc) {
-    await getPool().query(
+  async createDocument(firmId, doc) {
+    const result = await getPool().query(
       `INSERT INTO case_documents (id, case_id, uploaded_by, original_name, stored_name, mime, size_bytes)
-       VALUES ($1,$2,$3,$4,$5,$6,$7)`,
-      [doc.id, doc.caseId, doc.uploadedBy ?? null, doc.originalName, doc.storedName, doc.mime, doc.size],
+       SELECT $1, c.id, $3, $4, $5, $6, $7 FROM cases c WHERE c.id = $2 AND c.firm_id = $8`,
+      [doc.id, doc.caseId, doc.uploadedBy ?? null, doc.originalName, doc.storedName, doc.mime, doc.size, firmId],
     );
+    assertWritten(result.rowCount, "Caso no encontrado.");
     return doc;
   },
-  async listDeadlines(caseId) {
-    const result = caseId
-      ? await getPool().query("SELECT * FROM case_deadlines WHERE case_id = $1 ORDER BY due_date ASC", [caseId])
-      : await getPool().query("SELECT * FROM case_deadlines ORDER BY due_date ASC");
-    return result.rows.map(
-      (row): CaseDeadlineRecord => ({
-        id: row.id,
-        caseId: row.case_id,
-        title: row.title,
-        dueDate: new Date(row.due_date).toISOString().slice(0, 10),
-        kind: row.kind,
-        materia: row.materia,
-        source: row.source,
-        done: Boolean(row.done),
-      }),
+  async listDeadlines(firmId, caseId) {
+    const result = await getPool().query(
+      `SELECT d.* FROM case_deadlines d JOIN cases c ON c.id = d.case_id
+       WHERE c.firm_id = $1 AND ($2::text IS NULL OR d.case_id = $2)
+       ORDER BY d.due_date ASC`,
+      [firmId, caseId ?? null],
     );
+    return result.rows.map(mapDeadline);
   },
-  async upsertDeadline(deadline) {
-    await getPool().query(
+  async upsertDeadline(firmId, deadline) {
+    const result = await getPool().query(
       `INSERT INTO case_deadlines (id, case_id, title, due_date, kind, materia, source, done)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
+       SELECT $1, c.id, $3, $4, $5, $6, $7, $8 FROM cases c WHERE c.id = $2 AND c.firm_id = $9
        ON CONFLICT (id) DO UPDATE SET
          title = EXCLUDED.title,
          due_date = EXCLUDED.due_date,
          kind = EXCLUDED.kind,
          materia = EXCLUDED.materia,
          source = EXCLUDED.source,
-         done = EXCLUDED.done`,
+         done = EXCLUDED.done
+       WHERE case_deadlines.case_id = EXCLUDED.case_id`,
       [
         deadline.id,
         deadline.caseId,
@@ -329,12 +426,18 @@ const postgresCore: Omit<
         deadline.materia,
         deadline.source,
         deadline.done,
+        firmId,
       ],
     );
+    assertWritten(result.rowCount, "Caso no encontrado.");
     return deadline;
   },
-  async listNotes(caseId) {
-    const result = await getPool().query("SELECT * FROM case_notes WHERE case_id = $1 ORDER BY created_at DESC", [caseId]);
+  async listNotes(firmId, caseId) {
+    const result = await getPool().query(
+      `SELECT n.* FROM case_notes n JOIN cases c ON c.id = n.case_id
+       WHERE n.case_id = $1 AND c.firm_id = $2 ORDER BY n.created_at DESC`,
+      [caseId, firmId],
+    );
     return result.rows.map(
       (row): CaseNoteRecord => ({
         id: row.id,
@@ -345,60 +448,42 @@ const postgresCore: Omit<
       }),
     );
   },
-  async createNote(note) {
-    await getPool().query(
-      `INSERT INTO case_notes (id, case_id, author_id, body) VALUES ($1,$2,$3,$4)`,
-      [note.id, note.caseId, note.authorId, note.body],
+  async createNote(firmId, note) {
+    const result = await getPool().query(
+      `INSERT INTO case_notes (id, case_id, author_id, body)
+       SELECT $1, c.id, $3, $4 FROM cases c WHERE c.id = $2 AND c.firm_id = $5`,
+      [note.id, note.caseId, note.authorId, note.body, firmId],
     );
+    assertWritten(result.rowCount, "Caso no encontrado.");
     return note;
   },
-  async listThreads() {
-    const threads = await getPool().query("SELECT * FROM chat_threads ORDER BY updated_at DESC");
-    const conversations: Conversation[] = [];
-    for (const thread of threads.rows) {
-      const messages = await getPool().query(
-        "SELECT * FROM chat_messages WHERE thread_id = $1 ORDER BY created_at ASC",
-        [thread.id],
-      );
-      conversations.push({
-        id: thread.id,
-        matterId: thread.case_id ?? "",
-        title: thread.title,
-        updatedAt: new Date(thread.updated_at).toISOString(),
-        status: thread.status,
-        messages: messages.rows.map(
-          (row): ChatMessage => ({
-            id: row.id,
-            role: row.role,
-            content: row.content,
-            createdAt: new Date(row.created_at).toISOString(),
-            citations: row.citations ?? undefined,
-          }),
-        ),
-      });
-    }
-    return conversations;
-  },
-  async upsertThread(thread) {
-    await getPool().query(
-      `INSERT INTO chat_threads (id, case_id, title, status, updated_at)
-       VALUES ($1,$2,$3,$4, NOW())
-       ON CONFLICT (id) DO UPDATE SET
-         case_id = EXCLUDED.case_id,
-         title = EXCLUDED.title,
-         status = EXCLUDED.status,
-         updated_at = NOW()`,
-      [thread.id, thread.matterId || null, thread.title, thread.status],
+
+  async listThreads(scope: AccessScope) {
+    const threads = await getPool().query(
+      `SELECT * FROM chat_threads WHERE firm_id = $1 AND ($3::boolean OR user_id = $2) ORDER BY updated_at DESC`,
+      [scope.firmId, scope.userId, scope.privileged],
     );
-    for (const message of thread.messages) {
-      await getPool().query(
-        `INSERT INTO chat_messages (id, thread_id, role, content, citations, created_at)
-         VALUES ($1,$2,$3,$4,$5,$6)
-         ON CONFLICT (id) DO UPDATE SET content = EXCLUDED.content, citations = EXCLUDED.citations`,
-        [message.id, thread.id, message.role, message.content, message.citations ? JSON.stringify(message.citations) : null, message.createdAt],
-      );
-    }
-    return thread;
+    return threadsWithMessages(threads.rows);
+  },
+  async getThread(scope, id) {
+    const threads = await getPool().query(
+      `SELECT * FROM chat_threads WHERE id = $1 AND firm_id = $2 AND ($4::boolean OR user_id = $3)`,
+      [id, scope.firmId, scope.userId, scope.privileged],
+    );
+    return (await threadsWithMessages(threads.rows))[0] ?? null;
+  },
+  async ensureThread(scope, input) {
+    const result = await getPool().query(
+      `INSERT INTO chat_threads (id, firm_id, user_id, case_id, title, status, updated_at)
+       VALUES ($1, $2, $3, (SELECT id FROM cases WHERE id = $4 AND firm_id = $2), $5, 'lista', NOW())
+       ON CONFLICT (id) DO UPDATE SET updated_at = NOW()
+       WHERE chat_threads.firm_id = EXCLUDED.firm_id
+         AND ($6::boolean OR chat_threads.user_id = EXCLUDED.user_id)
+       RETURNING *`,
+      [input.id, scope.firmId, scope.userId, input.matterId || null, input.title || "Nueva conversación", scope.privileged],
+    );
+    if (!result.rows[0]) return null;
+    return (await threadsWithMessages(result.rows))[0] ?? null;
   },
   async appendChatMessage(threadId, message) {
     await getPool().query(
@@ -409,23 +494,33 @@ const postgresCore: Omit<
     );
     await getPool().query("UPDATE chat_threads SET updated_at = NOW() WHERE id = $1", [threadId]);
   },
-  async updateChatMessage(threadId, message) {
-    await getPool().query(
-      `UPDATE chat_messages SET content = $1, citations = $2 WHERE id = $3 AND thread_id = $4`,
-      [message.content, message.citations ? JSON.stringify(message.citations) : null, message.id, threadId],
+  async updateChatMessageContent(threadId, messageId, content) {
+    const result = await getPool().query(
+      `UPDATE chat_messages SET content = $1 WHERE id = $2 AND thread_id = $3`,
+      [content, messageId, threadId],
     );
+    return (result.rowCount ?? 0) > 0;
   },
-  async saveFindings(caseId, findings: Finding[]) {
+
+  async saveFindings(firmId, reviewId, caseId, findings: Finding[]) {
     for (const finding of findings) {
       await getPool().query(
         `INSERT INTO review_findings (
-           id, case_id, finding_key, severity, title, explanation, location, original, proposed, suggested, status
-         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+           id, firm_id, review_id, case_id, finding_key, severity, title, explanation, location,
+           original, proposed, suggested, status
+         ) VALUES (
+           $1, $2, $3, (SELECT id FROM cases WHERE id = $4 AND firm_id = $2),
+           $5, $6, $7, $8, $9, $10, $11, $12, $13
+         )
          ON CONFLICT (id) DO UPDATE SET
            proposed = EXCLUDED.proposed,
-           status = EXCLUDED.status`,
+           status = EXCLUDED.status,
+           updated_at = NOW()
+         WHERE review_findings.firm_id = EXCLUDED.firm_id`,
         [
-          `${caseId ?? "sin-caso"}-${finding.id}`,
+          `${reviewId}-${finding.id}`,
+          firmId,
+          reviewId,
           caseId,
           finding.id,
           finding.severity,
@@ -439,6 +534,22 @@ const postgresCore: Omit<
         ],
       );
     }
+  },
+  async updateFinding(firmId, reviewId, findingKey, patch) {
+    const result = await getPool().query(
+      `UPDATE review_findings
+         SET status = COALESCE($4, status), proposed = COALESCE($5, proposed), updated_at = NOW()
+       WHERE firm_id = $1 AND review_id = $2 AND finding_key = $3`,
+      [firmId, reviewId, findingKey, patch.status ?? null, patch.proposed ?? null],
+    );
+    return (result.rowCount ?? 0) > 0;
+  },
+  async listFindings(firmId, reviewId) {
+    const result = await getPool().query(
+      "SELECT * FROM review_findings WHERE firm_id = $1 AND review_id = $2 ORDER BY created_at ASC",
+      [firmId, reviewId],
+    );
+    return result.rows.map(mapFinding);
   },
 };
 
@@ -501,16 +612,16 @@ function mapProposal(row: QueryResultRow): AgentProposalRecord {
 }
 
 export const postgresStore: DataStore = Object.assign(postgresCore, {
-  async listAgents() {
-    const result = await getPool().query("SELECT * FROM agents ORDER BY name ASC");
+  async listAgents(firmId: string) {
+    const result = await getPool().query("SELECT * FROM agents WHERE firm_id = $1 ORDER BY name ASC", [firmId]);
     return result.rows.map(mapAgent);
   },
-  async getAgent(id: string) {
-    const result = await getPool().query("SELECT * FROM agents WHERE id = $1", [id]);
+  async getAgent(firmId: string, id: string) {
+    const result = await getPool().query("SELECT * FROM agents WHERE id = $1 AND firm_id = $2", [id, firmId]);
     return result.rows[0] ? mapAgent(result.rows[0]) : null;
   },
   async upsertAgent(agent: AgentRecord) {
-    await getPool().query(
+    const result = await getPool().query(
       `INSERT INTO agents (
          id, firm_id, slug, name, role, mission, instructions, allowed_tools, triggers,
          autonomy, run_daily, daily_limit, model_tier, enabled, updated_at
@@ -520,7 +631,9 @@ export const postgresStore: DataStore = Object.assign(postgresCore, {
          instructions = EXCLUDED.instructions, allowed_tools = EXCLUDED.allowed_tools,
          triggers = EXCLUDED.triggers, autonomy = EXCLUDED.autonomy, run_daily = EXCLUDED.run_daily,
          daily_limit = EXCLUDED.daily_limit, model_tier = EXCLUDED.model_tier,
-         enabled = EXCLUDED.enabled, updated_at = NOW()`,
+         enabled = EXCLUDED.enabled, updated_at = NOW()
+       WHERE agents.firm_id = EXCLUDED.firm_id
+       RETURNING *`,
       [
         agent.id,
         agent.firmId,
@@ -538,17 +651,19 @@ export const postgresStore: DataStore = Object.assign(postgresCore, {
         agent.enabled,
       ],
     );
-    const saved = await getPool().query("SELECT * FROM agents WHERE id = $1", [agent.id]);
-    return saved.rows[0] ? mapAgent(saved.rows[0]) : agent;
+    assertWritten(result.rowCount, "El agente pertenece a otro estudio.");
+    return mapAgent(result.rows[0]);
   },
-  async listAgentRuns(agentId?: string) {
-    const result = agentId
-      ? await getPool().query("SELECT * FROM agent_runs WHERE agent_id = $1 ORDER BY started_at DESC", [agentId])
-      : await getPool().query("SELECT * FROM agent_runs ORDER BY started_at DESC");
+  async listAgentRuns(firmId: string, agentId?: string) {
+    const result = await getPool().query(
+      `SELECT * FROM agent_runs WHERE firm_id = $1 AND ($2::text IS NULL OR agent_id = $2)
+       ORDER BY started_at DESC LIMIT 200`,
+      [firmId, agentId ?? null],
+    );
     return result.rows.map(mapRun);
   },
-  async getAgentRun(id: string) {
-    const result = await getPool().query("SELECT * FROM agent_runs WHERE id = $1", [id]);
+  async getAgentRun(firmId: string, id: string) {
+    const result = await getPool().query("SELECT * FROM agent_runs WHERE id = $1 AND firm_id = $2", [id, firmId]);
     return result.rows[0] ? mapRun(result.rows[0]) : null;
   },
   async upsertAgentRun(run: AgentRunRecord) {
@@ -560,7 +675,8 @@ export const postgresStore: DataStore = Object.assign(postgresCore, {
        ON CONFLICT (id) DO UPDATE SET
          status = EXCLUDED.status, summary = EXCLUDED.summary, trace = EXCLUDED.trace,
          tokens_in = EXCLUDED.tokens_in, tokens_out = EXCLUDED.tokens_out,
-         estimated_cost_usd = EXCLUDED.estimated_cost_usd, finished_at = EXCLUDED.finished_at`,
+         estimated_cost_usd = EXCLUDED.estimated_cost_usd, finished_at = EXCLUDED.finished_at
+       WHERE agent_runs.firm_id = EXCLUDED.firm_id`,
       [
         run.id,
         run.firmId,
@@ -579,32 +695,41 @@ export const postgresStore: DataStore = Object.assign(postgresCore, {
     );
     return run;
   },
-  async countAgentRunsToday(agentId: string, day: string) {
+  async countAgentRunsToday(firmId: string, agentId: string, day: string) {
     const result = await getPool().query(
-      `SELECT COUNT(*)::int AS count FROM agent_runs WHERE agent_id = $1 AND started_at::date = $2::date`,
-      [agentId, day],
+      `SELECT COUNT(*)::int AS count FROM agent_runs
+       WHERE firm_id = $1 AND agent_id = $2 AND (started_at AT TIME ZONE 'America/Lima')::date = $3::date`,
+      [firmId, agentId, day],
     );
     return result.rows[0]?.count ?? 0;
   },
-  async listAgentProposals(status?: string) {
-    const result = status
-      ? await getPool().query("SELECT * FROM agent_proposals WHERE status = $1 ORDER BY created_at DESC", [status])
-      : await getPool().query("SELECT * FROM agent_proposals ORDER BY created_at DESC");
+  async listAgentProposals(firmId: string, status?: string) {
+    const result = await getPool().query(
+      `SELECT * FROM agent_proposals WHERE firm_id = $1 AND ($2::text IS NULL OR status = $2)
+       ORDER BY created_at DESC LIMIT 500`,
+      [firmId, status ?? null],
+    );
     return result.rows.map(mapProposal);
   },
-  async getAgentProposal(id: string) {
-    const result = await getPool().query("SELECT * FROM agent_proposals WHERE id = $1", [id]);
+  async getAgentProposal(firmId: string, id: string) {
+    const result = await getPool().query("SELECT * FROM agent_proposals WHERE id = $1 AND firm_id = $2", [id, firmId]);
     return result.rows[0] ? mapProposal(result.rows[0]) : null;
   },
   async upsertAgentProposal(proposal: AgentProposalRecord) {
-    await getPool().query(
+    const result = await getPool().query(
       `INSERT INTO agent_proposals (
          id, firm_id, agent_id, run_id, case_id, client_id, title, description,
          action_type, payload, status, reviewed_by, reviewed_at, created_at
-       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
+       ) VALUES (
+         $1, $2, $3, $4,
+         (SELECT id FROM cases WHERE id = $5 AND firm_id = $2),
+         (SELECT id FROM clients WHERE id = $6 AND firm_id = $2),
+         $7, $8, $9, $10, $11, $12, $13, $14
+       )
        ON CONFLICT (id) DO UPDATE SET
          title = EXCLUDED.title, description = EXCLUDED.description, payload = EXCLUDED.payload,
-         status = EXCLUDED.status, reviewed_by = EXCLUDED.reviewed_by, reviewed_at = EXCLUDED.reviewed_at`,
+         status = EXCLUDED.status, reviewed_by = EXCLUDED.reviewed_by, reviewed_at = EXCLUDED.reviewed_at
+       WHERE agent_proposals.firm_id = EXCLUDED.firm_id`,
       [
         proposal.id,
         proposal.firmId,
@@ -622,10 +747,24 @@ export const postgresStore: DataStore = Object.assign(postgresCore, {
         proposal.createdAt,
       ],
     );
+    assertWritten(result.rowCount, "La propuesta pertenece a otro estudio.");
     return proposal;
   },
-  async listAgentJobs() {
-    const result = await getPool().query("SELECT * FROM agent_jobs ORDER BY created_at DESC");
+  async claimAgentProposal(
+    firmId: string,
+    id: string,
+    next: { status: AgentProposalRecord["status"]; reviewedBy: string | null; reviewedAt: string },
+  ) {
+    const result = await getPool().query(
+      `UPDATE agent_proposals SET status = $3, reviewed_by = $4, reviewed_at = $5
+       WHERE id = $1 AND firm_id = $2 AND status = 'pending'
+       RETURNING *`,
+      [id, firmId, next.status, next.reviewedBy, next.reviewedAt],
+    );
+    return result.rows[0] ? mapProposal(result.rows[0]) : null;
+  },
+  async listAgentJobs(firmId: string) {
+    const result = await getPool().query("SELECT * FROM agent_jobs WHERE firm_id = $1 ORDER BY created_at DESC", [firmId]);
     return result.rows.map(
       (row): AgentJobRecord => ({
         id: row.id,
@@ -646,7 +785,8 @@ export const postgresStore: DataStore = Object.assign(postgresCore, {
       `INSERT INTO agent_jobs (
          id, firm_id, parent_job_id, from_agent_id, to_agent_id, instructions, status, result, depth
        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
-       ON CONFLICT (id) DO UPDATE SET status = EXCLUDED.status, result = EXCLUDED.result`,
+       ON CONFLICT (id) DO UPDATE SET status = EXCLUDED.status, result = EXCLUDED.result
+       WHERE agent_jobs.firm_id = EXCLUDED.firm_id`,
       [
         job.id,
         job.firmId,
@@ -661,28 +801,41 @@ export const postgresStore: DataStore = Object.assign(postgresCore, {
     );
     return job;
   },
-  async listMeetings() {
-    const result = await getPool().query("SELECT * FROM meetings ORDER BY updated_at DESC");
+  async listMeetings(scope: AccessScope) {
+    const result = await getPool().query(
+      `SELECT * FROM meetings WHERE firm_id = $1 AND ($3::boolean OR created_by = $2) ORDER BY updated_at DESC`,
+      [scope.firmId, scope.userId, scope.privileged],
+    );
     return result.rows.map(mapMeeting);
   },
-  async getMeeting(id: string) {
-    const result = await getPool().query("SELECT * FROM meetings WHERE id = $1", [id]);
+  async getMeeting(scope: AccessScope, id: string) {
+    const result = await getPool().query(
+      `SELECT * FROM meetings WHERE id = $1 AND firm_id = $2 AND ($4::boolean OR created_by = $3)`,
+      [id, scope.firmId, scope.userId, scope.privileged],
+    );
     return result.rows[0] ? mapMeeting(result.rows[0]) : null;
   },
   async upsertMeeting(meeting: MeetingRecord) {
-    await getPool().query(
+    const result = await getPool().query(
       `INSERT INTO meetings (
          id, firm_id, case_id, client_id, title, source, meeting_url, started_at, duration_seconds,
          transcript, summary, agreements, risks, open_questions, participants, email_draft, status,
          created_by, created_at, updated_at
-       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19, NOW())
+       ) VALUES (
+         $1, $2,
+         (SELECT id FROM cases WHERE id = $3 AND firm_id = $2),
+         (SELECT id FROM clients WHERE id = $4 AND firm_id = $2),
+         $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, NOW()
+       )
        ON CONFLICT (id) DO UPDATE SET
          case_id = EXCLUDED.case_id, client_id = EXCLUDED.client_id, title = EXCLUDED.title,
          source = EXCLUDED.source, meeting_url = EXCLUDED.meeting_url, started_at = EXCLUDED.started_at,
          duration_seconds = EXCLUDED.duration_seconds, transcript = EXCLUDED.transcript,
          summary = EXCLUDED.summary, agreements = EXCLUDED.agreements, risks = EXCLUDED.risks,
          open_questions = EXCLUDED.open_questions, participants = EXCLUDED.participants,
-         email_draft = EXCLUDED.email_draft, status = EXCLUDED.status, updated_at = NOW()`,
+         email_draft = EXCLUDED.email_draft, status = EXCLUDED.status, updated_at = NOW()
+       WHERE meetings.firm_id = EXCLUDED.firm_id
+       RETURNING *`,
       [
         meeting.id,
         meeting.firmId,
@@ -705,8 +858,8 @@ export const postgresStore: DataStore = Object.assign(postgresCore, {
         meeting.createdAt,
       ],
     );
-    const saved = await getPool().query("SELECT * FROM meetings WHERE id = $1", [meeting.id]);
-    return saved.rows[0] ? mapMeeting(saved.rows[0]) : meeting;
+    assertWritten(result.rowCount, "La reunión pertenece a otro estudio.");
+    return mapMeeting(result.rows[0]);
   },
   async listExtensionTokens(userId: string) {
     const result = await getPool().query(

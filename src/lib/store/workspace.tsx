@@ -179,13 +179,37 @@ async function syncFromServer() {
   }
 }
 
+export type SaveResult = { ok: boolean; error?: string };
+
+async function persistRemote<T>(url: string, method: "POST" | "PATCH", body: unknown) {
+  try {
+    const response = await fetch(url, {
+      method,
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify(body),
+    });
+    const data = (await response.json().catch(() => null)) as (T & { error?: string }) | null;
+    if (!response.ok) {
+      const error = data?.error || `No se pudo guardar en el servidor (error ${response.status}).`;
+      console.warn(`[LexIA] ${error}`);
+      return { ok: false, error, data: null };
+    }
+    return { ok: true, data };
+  } catch {
+    const error = "No hay conexión con el servidor; el cambio quedó solo en este navegador.";
+    console.warn(`[LexIA] ${error}`);
+    return { ok: false, error, data: null };
+  }
+}
+
 type WorkspaceContextValue = Snapshot & {
   matters: Matter[];
   cases: Matter[];
   clients: Client[];
   caseItems: CaseItem[];
-  saveCase: (matter: Matter) => void;
-  saveClient: (client: Client) => void;
+  saveCase: (matter: Matter) => Promise<SaveResult>;
+  saveClient: (client: Client) => Promise<SaveResult>;
   saveCaseItem: (item: CaseItem) => void;
   moveCaseItem: (itemId: string, caseId: string) => void;
   setActiveMatterId: (id: string) => void;
@@ -300,21 +324,29 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       cases: state.cases,
       clients: state.clients,
       caseItems: state.caseItems,
-      saveCase: (matter) => {
+      saveCase: async (matter) => {
         const current = getSnapshot();
         const next = normalizeMatter(matter);
         const exists = current.cases.some((item) => item.id === next.id);
         update({
           cases: exists ? current.cases.map((item) => (item.id === next.id ? next : item)) : [next, ...current.cases],
         });
-        void fetch(exists ? `/api/cases/${next.id}` : "/api/cases", {
-          method: exists ? "PATCH" : "POST",
-          headers: { "Content-Type": "application/json" },
-          credentials: "include",
-          body: JSON.stringify(next),
-        });
+        const result = await persistRemote<{ case?: Matter }>(exists ? `/api/cases/${next.id}` : "/api/cases", exists ? "PATCH" : "POST", next);
+        const saved = result.data?.case;
+        if (result.ok && saved) {
+          // El servidor asigna el id definitivo: se reemplaza el provisional local.
+          const after = getSnapshot();
+          update({
+            cases: after.cases.map((item) => (item.id === next.id ? normalizeMatter(saved) : item)),
+            activeMatterId: after.activeMatterId === next.id ? saved.id : after.activeMatterId,
+            conversations: after.conversations.map((conversation) =>
+              conversation.matterId === next.id ? { ...conversation, matterId: saved.id } : conversation,
+            ),
+          });
+        }
+        return { ok: result.ok, error: result.error };
       },
-      saveClient: (client) => {
+      saveClient: async (client) => {
         const current = getSnapshot();
         const exists = current.clients.some((item) => item.id === client.id);
         update({
@@ -322,12 +354,22 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
             ? current.clients.map((item) => (item.id === client.id ? client : item))
             : [client, ...current.clients],
         });
-        void fetch(exists ? `/api/clients/${client.id}` : "/api/clients", {
-          method: exists ? "PATCH" : "POST",
-          headers: { "Content-Type": "application/json" },
-          credentials: "include",
-          body: JSON.stringify(client),
-        });
+        const result = await persistRemote<{ client?: Client }>(
+          exists ? `/api/clients/${client.id}` : "/api/clients",
+          exists ? "PATCH" : "POST",
+          client,
+        );
+        const saved = result.data?.client;
+        if (result.ok && saved) {
+          const after = getSnapshot();
+          update({
+            clients: after.clients.map((item) => (item.id === client.id ? saved : item)),
+            cases: after.cases.map((item) =>
+              item.clientId === client.id ? { ...item, clientId: saved.id, client: saved.name } : item,
+            ),
+          });
+        }
+        return { ok: result.ok, error: result.error };
       },
       saveCaseItem: (item) => {
         const current = getSnapshot();

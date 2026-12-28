@@ -1,5 +1,6 @@
 import { reviewContract } from "@/lib/review/engine";
 import type { Finding } from "@/lib/types";
+import { LLM_TIMEOUT_MS, callAnthropicMessages, sonnetModel } from "@/lib/llm/anthropic";
 
 function parseFindings(raw: string): Finding[] | null {
   const start = raw.indexOf("[");
@@ -28,31 +29,21 @@ function parseFindings(raw: string): Finding[] | null {
 }
 
 async function reviewWithAnthropic(text: string): Promise<Finding[] | null> {
-  const response = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: {
-      "x-api-key": process.env.ANTHROPIC_API_KEY ?? "",
-      "anthropic-version": "2023-06-01",
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      model: process.env.ANTHROPIC_MODEL || "claude-sonnet-4-5",
-      max_tokens: 1800,
-      temperature: 0.1,
-      system:
-        "Eres Alexia, revisora jurídica de LexIA. Responde solo un JSON con un arreglo de hallazgos. Cada hallazgo: id, severity (alto|medio|bajo), title, explanation, location, original, proposed, citationIds. Textos en español.",
-      messages: [{ role: "user", content: `Revisa este contrato y propone correcciones:\n\n${text.slice(0, 12000)}` }],
-    }),
+  const data = await callAnthropicMessages({
+    model: sonnetModel(),
+    maxTokens: 1800,
+    temperature: 0.1,
+    system:
+      "Eres Alexia, revisora jurídica de LexIA. Responde solo un JSON con un arreglo de hallazgos. Cada hallazgo: id, severity (alto|medio|bajo), title, explanation, location, original, proposed, citationIds. Textos en español.",
+    messages: [{ role: "user", content: `Revisa este contrato y propone correcciones:\n\n${text.slice(0, 12000)}` }],
   });
-  if (!response.ok) throw new Error(`Anthropic respondió ${response.status}`);
-  const data = (await response.json()) as { content?: { type: string; text?: string }[] };
-  const content = data.content?.find((block) => block.type === "text")?.text ?? "";
-  return parseFindings(content);
+  return parseFindings(data.text);
 }
 
 async function reviewWithOpenAI(text: string): Promise<Finding[] | null> {
   const response = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
+    signal: AbortSignal.timeout(LLM_TIMEOUT_MS),
     headers: {
       Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
       "Content-Type": "application/json",

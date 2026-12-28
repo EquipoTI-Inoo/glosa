@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { casePrimaryLabel, caseSearchHaystack, normalizeMatter } from "../src/lib/cases/display";
 import { clients } from "../src/lib/data/clients";
 import { matters } from "../src/lib/data/matters";
-import { memoryStore, resetMemoryStore } from "../src/lib/db/memory";
+import { DEMO_FIRM_ID, memoryStore, resetMemoryStore } from "../src/lib/db/memory";
 
 describe("modelo Clientes → Casos", () => {
   it("enlaza cada caso demo con un cliente, un tag y la parte representada", () => {
@@ -30,9 +30,9 @@ describe("modelo Clientes → Casos", () => {
 
   it("persiste clientes y casos en el fallback de memoria", async () => {
     resetMemoryStore();
-    const listed = await memoryStore.listCases();
+    const listed = await memoryStore.listCases(DEMO_FIRM_ID);
     expect(listed[0]?.clientId).toBeTruthy();
-    const created = await memoryStore.upsertClient({
+    const created = await memoryStore.upsertClient(DEMO_FIRM_ID, {
       id: "cli-nuevo",
       name: "Rosa Quispe Huamán",
       taxId: "45678912",
@@ -53,7 +53,7 @@ describe("modelo Clientes → Casos", () => {
       representedParty: "Denunciado",
       code: "EXP-2026-0200",
     });
-    const saved = await memoryStore.upsertCase(matter);
+    const saved = await memoryStore.upsertCase(DEMO_FIRM_ID, matter);
     expect(saved.tag).toBe("Nulidad Sunafil");
     expect(saved.representedParty).toBe("Denunciado");
     expect(casePrimaryLabel(saved)).toBe("Nulidad Sunafil · Rosa Quispe Huamán");

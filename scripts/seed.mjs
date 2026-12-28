@@ -25,11 +25,26 @@ const cases = [
   ["mat-0081", "cli-pacifico", "EXP-2026-0081", "Contrato de trabajo sujeto a modalidad", "Contrato modal", "Asesorado", "Rosa Quispe Huamán", "Laboral", "Juzgados laborales de Lima", "cerrado", "Elena Vargas", "Contrato modal y liquidación de beneficios al cierre del plazo.", "Boletas y liquidación entregadas el 15 de diciembre de 2026."],
 ];
 
+function demoSeedEnabled() {
+  return process.env.SEED_DEMO?.trim() === "1" || process.env.LEXIA_DEMO_MODE?.trim().toLowerCase() === "true";
+}
+
 async function main() {
   const databaseUrl = process.env.DATABASE_URL?.trim();
   if (!databaseUrl) {
     console.error("Configure DATABASE_URL para ejecutar el seed.");
     process.exit(1);
+  }
+  // Las cuentas demo tienen una contraseña pública: solo se crean si se pide explícitamente.
+  if (!demoSeedEnabled()) {
+    console.error(
+      "El seed de demostración está desactivado. Defina SEED_DEMO=1 (o LEXIA_DEMO_MODE=true) para cargarlo.\n" +
+        "Para una instalación real use `npm run db:bootstrap` con ADMIN_EMAIL, ADMIN_PASSWORD y FIRM_NAME.",
+    );
+    process.exit(1);
+  }
+  if (process.env.NODE_ENV === "production") {
+    console.warn("ATENCIÓN: está cargando cuentas de demostración con contraseña pública en un entorno de producción.");
   }
 
   const client = new pg.Client({ connectionString: databaseUrl });
@@ -48,9 +63,11 @@ async function main() {
       ["usr-lucia", "lucia.paredes@estudio.pe", "Lucía Paredes", "practicante"],
     ];
     for (const [id, email, name, role] of users) {
+      // Si el correo ya existe con otro id, no se toca (evita romper la transacción por UNIQUE(email)).
       await client.query(
         `INSERT INTO users (id, firm_id, email, name, role, password_hash)
-         VALUES ($1, 'firm-vargas', $2, $3, $4, $5)
+         SELECT $1, 'firm-vargas', $2, $3, $4, $5
+         WHERE NOT EXISTS (SELECT 1 FROM users WHERE lower(email) = lower($2) AND id <> $1)
          ON CONFLICT (id) DO UPDATE SET email = EXCLUDED.email, name = EXCLUDED.name, role = EXCLUDED.role`,
         [id, email, name, role, passwordHash],
       );

@@ -1,4 +1,6 @@
 import { analyzeMeeting } from "@/lib/modules/meetings";
+import { callAnthropicMessages, sonnetModel } from "@/lib/llm/anthropic";
+import { isIsoDate } from "@/lib/validation";
 import type { MeetingAnalysisResult } from "@/lib/meetings/types";
 
 function participantsFrom(text: string) {
@@ -54,7 +56,7 @@ function parseAnalysis(raw: string): MeetingAnalysisResult | null {
             id: item.id || `agr-${index}`,
             text: String(item.text ?? ""),
             owner: String(item.owner ?? "Por asignar"),
-            dueDate: String(item.dueDate ?? ""),
+            dueDate: isIsoDate(item.dueDate) ? item.dueDate : "",
           }))
         : [],
       risks: Array.isArray(parsed.risks) ? parsed.risks.map(String) : [],
@@ -76,25 +78,15 @@ export async function analyzeMeetingSmart(text: string): Promise<MeetingAnalysis
   const fallback = analyzeMeetingHeuristic(text);
   if (!process.env.ANTHROPIC_API_KEY) return fallback;
   try {
-    const response = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: {
-        "x-api-key": process.env.ANTHROPIC_API_KEY,
-        "anthropic-version": "2023-06-01",
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: process.env.ANTHROPIC_MODEL || "claude-sonnet-4-5",
-        max_tokens: 1600,
-        temperature: 0.1,
-        system:
-          "Eres Alexia, secretaria jurídica de LexIA. Responde solo JSON con: summary, minute, agreements[{id,text,owner,dueDate}], risks[], questions[], participants[], email. Español. El abogado revisa antes de enviar nada al cliente.",
-        messages: [{ role: "user", content: `Analiza esta reunión y propone minuta, acuerdos, riesgos, preguntas y correo:\n\n${text.slice(0, 12000)}` }],
-      }),
+    const data = await callAnthropicMessages({
+      model: sonnetModel(),
+      maxTokens: 1600,
+      temperature: 0.1,
+      system:
+        "Eres Alexia, secretaria jurídica de LexIA. Responde solo JSON con: summary, minute, agreements[{id,text,owner,dueDate}], risks[], questions[], participants[], email. Las fechas dueDate en formato AAAA-MM-DD o vacías. Español. El abogado revisa antes de enviar nada al cliente.",
+      messages: [{ role: "user", content: `Analiza esta reunión y propone minuta, acuerdos, riesgos, preguntas y correo:\n\n${text.slice(0, 12000)}` }],
     });
-    if (!response.ok) return fallback;
-    const data = (await response.json()) as { content?: { type: string; text?: string }[] };
-    const parsed = parseAnalysis(data.content?.find((block) => block.type === "text")?.text ?? "");
+    const parsed = parseAnalysis(data.text);
     return parsed ?? fallback;
   } catch {
     return fallback;

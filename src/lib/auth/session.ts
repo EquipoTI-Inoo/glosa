@@ -1,7 +1,8 @@
 export type RoleId = "admin" | "socio" | "abogado" | "practicante";
 
 export type Session = {
-  id?: string;
+  id: string;
+  firmId: string;
   email: string;
   name: string;
   role: RoleId;
@@ -19,30 +20,6 @@ export const ROLE_LABELS: Record<RoleId, string> = {
   abogado: "Abogado",
   practicante: "Practicante",
 };
-
-export const demoProfiles: Session[] = [
-  {
-    email: "elena.vargas@estudio.pe",
-    name: "Elena Vargas",
-    role: "socio",
-    roleLabel: "Socio",
-    firm: "Vargas & Asociados",
-  },
-  {
-    email: "mateo.rios@estudio.pe",
-    name: "Mateo Ríos",
-    role: "abogado",
-    roleLabel: "Abogado",
-    firm: "Vargas & Asociados",
-  },
-  {
-    email: "lucia.paredes@estudio.pe",
-    name: "Lucía Paredes",
-    role: "practicante",
-    roleLabel: "Practicante",
-    firm: "Vargas & Asociados",
-  },
-];
 
 const ALL_PATHS = [
   "/",
@@ -93,9 +70,22 @@ export function canAccess(role: RoleId, path: string) {
   return roleAccess[role].some((allowed) => path === allowed || path.startsWith(`${allowed}/`));
 }
 
+/** Admin o socio: configuran agentes y ven los registros de todo el estudio. */
 export function canManageUsers(role: RoleId) {
   return role === "admin" || role === "socio";
 }
+
+/** Solo un administrador puede crear usuarios (y por tanto otros administradores). */
+export function canCreateUsers(role: RoleId) {
+  return role === "admin";
+}
+
+/** Ejecutar agentes, decidir propuestas y usar el Revisor: todos menos el practicante. */
+export function canOperateAgents(role: RoleId) {
+  return role !== "practicante";
+}
+
+export const MIN_PASSWORD_LENGTH = 10;
 
 export function readSession(): Session | null {
   if (typeof window === "undefined") return null;

@@ -1,19 +1,20 @@
-import { createHmac } from "node:crypto";
-import { getRequestSession, toPublicSession } from "@/lib/auth/server";
+import { configErrorResponse, getRequestSession, hashToken, toPublicSession } from "@/lib/auth/server";
 import type { Session } from "@/lib/auth/session";
 import { getStore } from "@/lib/db";
 
-function authSecret() {
-  return process.env.AUTH_SECRET?.trim() || "lexia-dev-auth-secret";
-}
-
+/** Mismo HMAC que las sesiones: en la base solo queda el hash del token. */
 export function hashExtensionToken(token: string) {
-  return createHmac("sha256", authSecret()).update(token).digest("hex");
+  return hashToken(token);
 }
 
 export function corsHeaders(request: Request): Record<string, string> {
   const origin = request.headers.get("origin") ?? "";
   if (!origin.startsWith("chrome-extension://")) return {};
+  const allowedIds = (process.env.LEXIA_EXTENSION_IDS ?? "")
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
+  if (allowedIds.length && !allowedIds.some((id) => origin === `chrome-extension://${id}`)) return {};
   return {
     "Access-Control-Allow-Origin": origin,
     "Access-Control-Allow-Headers": "Authorization, Content-Type",
@@ -34,36 +35,35 @@ export function withCors(request: Request, response: Response) {
   return response;
 }
 
-export async function requireApiAuth(request: Request) {
+async function resolveApiSession(request: Request): Promise<Session | Response> {
   const header = request.headers.get("authorization") ?? "";
   const bearer = header.toLowerCase().startsWith("bearer ") ? header.slice(7).trim() : "";
   if (bearer) {
     const found = await getStore().findExtensionTokenByHash(hashExtensionToken(bearer));
     if (!found || found.revokedAt) {
-      return {
-        session: null,
-        error: withCors(request, Response.json({ error: "Token de extensión inválido o revocado." }, { status: 401 })),
-      };
+      return Response.json({ error: "Token de extensión inválido o revocado." }, { status: 401 });
+    }
+    const user = await getStore().findUserById(found.userId);
+    if (!user || user.firmId !== found.firmId) {
+      return Response.json({ error: "Usuario de la extensión no encontrado." }, { status: 401 });
     }
     await getStore().touchExtensionToken(found.id);
-    const user = await getStore().findUserById(found.userId);
-    if (!user) {
-      return {
-        session: null,
-        error: withCors(request, Response.json({ error: "Usuario de la extensión no encontrado." }, { status: 401 })),
-      };
-    }
-    return { session: toPublicSession(user), error: null };
+    return toPublicSession(user);
   }
-
   const session = await getRequestSession();
-  if (!session) {
-    return {
-      session: null,
-      error: withCors(request, Response.json({ error: "Debe iniciar sesión." }, { status: 401 })),
-    };
+  if (!session) return Response.json({ error: "Debe iniciar sesión." }, { status: 401 });
+  return session;
+}
+
+export async function requireApiAuth(request: Request): Promise<ApiAuth> {
+  let resolved: Session | Response;
+  try {
+    resolved = await resolveApiSession(request);
+  } catch (error) {
+    return { session: null, error: withCors(request, configErrorResponse(error)) };
   }
-  return { session, error: null };
+  if (resolved instanceof Response) return { session: null, error: withCors(request, resolved) };
+  return { session: resolved, error: null };
 }
 
 export type ApiAuth = { session: Session; error: null } | { session: null; error: Response };

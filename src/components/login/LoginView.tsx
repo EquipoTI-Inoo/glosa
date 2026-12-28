@@ -6,23 +6,41 @@ import { useRouter } from "next/navigation";
 import { ArrowUpRight, Check, Eye, EyeOff } from "lucide-react";
 import { AlexiaMark, Logo } from "@/components/brand/Logo";
 import { useAuth } from "@/lib/auth/AuthProvider";
-import { demoProfiles } from "@/lib/auth/session";
 import { brand } from "@/lib/brand";
 
-const DEMO_PASSWORD = "LexiaDemo2026!";
+type DemoInfo = {
+  password: string;
+  accounts: Array<{ email: string; name: string; role: string; roleLabel: string }>;
+};
 
 export function LoginView() {
   const router = useRouter();
   const { ready, session, login } = useAuth();
-  const [email, setEmail] = useState("elena.vargas@estudio.pe");
-  const [password, setPassword] = useState(DEMO_PASSWORD);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Solo en modo demo de desarrollo (LEXIA_DEMO_MODE=true y NODE_ENV distinto de production).
+  const [demo, setDemo] = useState<DemoInfo | null>(null);
 
   useEffect(() => {
     if (ready && session) router.replace("/inicio");
   }, [ready, session, router]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void fetch("/api/auth/demo", { credentials: "include" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: ({ enabled?: boolean } & Partial<DemoInfo>) | null) => {
+        if (cancelled || !data?.enabled || !data.password || !data.accounts?.length) return;
+        setDemo({ password: data.password, accounts: data.accounts });
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   async function authenticate(destination = "/inicio") {
     if (!email.trim() || !password.trim()) {
@@ -160,16 +178,17 @@ export function LoginView() {
               </div>
             </div>
 
+            {demo && (
             <div>
-              <span className="block text-[12.5px] font-semibold text-[#1B1626]">Perfiles del estudio</span>
+              <span className="block text-[12.5px] font-semibold text-[#1B1626]">Perfiles de demostración</span>
               <div className="mt-1.5 grid grid-cols-3 gap-2">
-                {demoProfiles.map((profile) => (
+                {demo.accounts.map((profile) => (
                   <button
-                    key={profile.role}
+                    key={profile.email}
                     type="button"
                     onClick={() => {
                       setEmail(profile.email);
-                      setPassword(DEMO_PASSWORD);
+                      setPassword(demo.password);
                     }}
                     className={
                       email === profile.email
@@ -182,6 +201,7 @@ export function LoginView() {
                 ))}
               </div>
             </div>
+            )}
 
             {error && <p className="text-[13px] text-[#B42336]">{error}</p>}
 
@@ -202,10 +222,15 @@ export function LoginView() {
             </button>
           </div>
 
-          <p className="mt-6 text-center text-[11.5px] leading-[1.5] text-[#665F72]">
-            Cuentas de demostración: elena.vargas@estudio.pe, mateo.rios@estudio.pe o lucia.paredes@estudio.pe.
-            Contraseña inicial: LexiaDemo2026!
-          </p>
+          {demo ? (
+            <p className="mt-6 text-center text-[11.5px] leading-[1.5] text-[#665F72]">
+              Modo demostración (solo desarrollo): {demo.accounts.map((account) => account.email).join(", ")}.
+            </p>
+          ) : (
+            <p className="mt-6 text-center text-[11.5px] leading-[1.5] text-[#665F72]">
+              ¿No tienes cuenta? Pide el acceso al administrador de tu estudio.
+            </p>
+          )}
         </form>
       </section>
     </main>

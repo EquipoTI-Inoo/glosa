@@ -9,6 +9,18 @@ import type { Agreement } from "@/lib/modules/types";
 import { useOps } from "@/lib/store/ops";
 import { useWorkspace } from "@/lib/store/workspace";
 
+type ExtensionTokenSummary = {
+  id: string;
+  label: string;
+  lastUsedAt: string | null;
+  revokedAt: string | null;
+  createdAt: string;
+};
+
+function formatDateTime(value: string) {
+  return new Date(value).toLocaleString("es-PE", { timeZone: "America/Lima", dateStyle: "short", timeStyle: "short" });
+}
+
 export function MeetingsView() {
   const { cases, clients, activeMatter, setActiveMatterId } = useWorkspace();
   const { deadlines, setDeadlines } = useOps();
@@ -25,25 +37,65 @@ export function MeetingsView() {
   const [tokenValue, setTokenValue] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  // Caso de la reunión abierta (no el caso activo de la pantalla) y si la minuta tiene ediciones sin guardar.
+  const [meetingCaseId, setMeetingCaseId] = useState<string | null>(null);
+  const [dirty, setDirty] = useState(false);
+  const [tokens, setTokens] = useState<ExtensionTokenSummary[]>([]);
 
   async function loadMeetings() {
     const response = await fetch("/api/meetings", { credentials: "include" });
-    if (!response.ok) return;
+    if (!response.ok) {
+      setError("No se pudo cargar el historial de reuniones.");
+      return;
+    }
     const data = (await response.json()) as { meetings: MeetingRecord[] };
     setMeetings(data.meetings);
   }
 
+  async function loadTokens() {
+    const response = await fetch("/api/extension/tokens", { credentials: "include" });
+    if (!response.ok) {
+      setError("No se pudieron cargar los tokens de la extensión.");
+      return;
+    }
+    const data = (await response.json()) as { tokens: ExtensionTokenSummary[] };
+    setTokens(data.tokens);
+  }
+
   useEffect(() => {
     let cancelled = false;
-    void fetch("/api/meetings", { credentials: "include" }).then(async (response) => {
-      if (!response.ok || cancelled) return;
-      const data = (await response.json()) as { meetings: MeetingRecord[] };
-      if (!cancelled) setMeetings(data.meetings);
-    });
+    void fetch("/api/meetings", { credentials: "include" })
+      .then(async (response) => {
+        if (cancelled) return;
+        if (!response.ok) {
+          setError("No se pudo cargar el historial de reuniones.");
+          return;
+        }
+        const data = (await response.json()) as { meetings: MeetingRecord[] };
+        if (!cancelled) setMeetings(data.meetings);
+      })
+      .catch(() => {
+        if (!cancelled) setError("No hay conexión con el servidor.");
+      });
     return () => {
       cancelled = true;
     };
   }, []);
+
+  async function revokeToken(id: string) {
+    if (!window.confirm("¿Revocar este token? La extensión que lo use dejará de funcionar.")) return;
+    const response = await fetch(`/api/extension/tokens?id=${encodeURIComponent(id)}`, {
+      method: "DELETE",
+      credentials: "include",
+    });
+    if (!response.ok) {
+      const data = (await response.json().catch(() => ({}))) as { error?: string };
+      setError(data.error || "No se pudo revocar el token.");
+      return;
+    }
+    setNotice("Token revocado.");
+    await loadTokens();
+  }
 
   const visible = useMemo(() => {
     return meetings.filter((item) => {
@@ -54,7 +106,13 @@ export function MeetingsView() {
   }, [meetings, clientFilter, caseFilter]);
 
   function openMeeting(meeting: MeetingRecord) {
+    if (dirty && !window.confirm("Hay cambios sin guardar en la minuta actual. ¿Descartarlos y abrir otra reunión?")) {
+      return;
+    }
     setSelectedId(meeting.id);
+    setMeetingCaseId(meeting.caseId);
+    setDirty(false);
+    setError(null);
     setTitle(meeting.title);
     setText(meeting.transcript);
     if (meeting.caseId) setActiveMatterId(meeting.caseId);
@@ -71,8 +129,17 @@ export function MeetingsView() {
   }
 
   async function analyze() {
+    if (
+      selectedId &&
+      dirty &&
+      !window.confirm("Reanalizar reemplazará la minuta, los acuerdos y el correo que editó. ¿Desea continuar?")
+    ) {
+      return;
+    }
     setBusy(true);
     setError(null);
+    setNotice(null);
+    const caseId = selectedId ? meetingCaseId : activeMatter.id;
     try {
       const response = await fetch("/api/meetings/analyze", {
         method: "POST",
@@ -81,20 +148,20 @@ export function MeetingsView() {
         body: JSON.stringify({
           text,
           persist: true,
-          meeting: {
-            id: selectedId ?? undefined,
-            title,
-            caseId: activeMatter.id,
-            clientId: activeMatter.clientId,
-            source: "manual",
-            status: "draft",
-          },
+          meetingId: selectedId ?? undefined,
+          meeting: selectedId
+            ? { title }
+            : { title, caseId, source: "manual", status: "draft" },
         }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "No se pudo analizar la reunión.");
       setAnalysis(data.analysis);
-      if (data.meeting) setSelectedId(data.meeting.id);
+      setDirty(false);
+      if (data.meeting) {
+        setSelectedId(data.meeting.id);
+        setMeetingCaseId(data.meeting.caseId ?? null);
+      }
       setNotice("Minuta generada y guardada como borrador.");
       await loadMeetings();
     } catch (err) {
@@ -105,7 +172,11 @@ export function MeetingsView() {
   }
 
   async function saveEdits() {
-    if (!selectedId || !analysis) return;
+    if (!selectedId || !analysis) {
+      setError("Primero analice o abra una reunión guardada.");
+      return;
+    }
+    setError(null);
     const response = await fetch(`/api/meetings/${selectedId}`, {
       method: "PATCH",
       credentials: "include",
@@ -121,55 +192,80 @@ export function MeetingsView() {
       }),
     });
     if (!response.ok) {
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
       setError(data.error || "No se pudo guardar la minuta.");
       return;
     }
+    setDirty(false);
     setNotice("Cambios guardados.");
     await loadMeetings();
   }
 
   async function sendToRadar() {
     if (!analysis) return;
+    setError(null);
+    setNotice(null);
+    // Los acuerdos van al caso de la reunión, no al caso activo de la pantalla.
+    const caseId = selectedId ? meetingCaseId : activeMatter.id;
+    const matter = cases.find((item) => item.id === caseId);
+    if (!caseId) {
+      setError("Esta reunión no tiene un caso asociado. Asígnele un caso antes de enviar acuerdos al radar.");
+      return;
+    }
     const created = [];
+    const failures: string[] = [];
     for (const item of analysis.agreements.filter((agreement) => agreement.dueDate)) {
       const exists = deadlines.some(
-        (deadline) => deadline.matterId === activeMatter.id && deadline.title === item.text && deadline.dueDate === item.dueDate,
+        (deadline) => deadline.matterId === caseId && deadline.title === item.text && deadline.dueDate === item.dueDate,
       );
       if (exists) continue;
-      const response = await fetch("/api/deadlines", {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          caseId: activeMatter.id,
-          title: item.text,
-          dueDate: item.dueDate,
-          kind: "contractual",
-          materia: activeMatter.area,
-          source: "Acuerdo de reunión",
-        }),
-      });
-      if (response.ok) {
-        const data = await response.json();
+      try {
+        const response = await fetch("/api/deadlines", {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            caseId,
+            title: item.text,
+            dueDate: item.dueDate,
+            kind: "contractual",
+            materia: matter?.area ?? "",
+            source: "Acuerdo de reunión",
+          }),
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          failures.push(`«${item.text.slice(0, 60)}»: ${data.error || `error ${response.status}`}`);
+          continue;
+        }
         created.push({
           id: data.deadline.id,
-          matterId: activeMatter.id,
+          matterId: caseId,
           title: item.text,
           dueDate: item.dueDate,
           kind: "contractual" as const,
-          materia: activeMatter.area,
+          materia: matter?.area ?? "",
           source: "Acuerdo de reunión",
           done: false,
         });
+      } catch {
+        failures.push(`«${item.text.slice(0, 60)}»: sin conexión con el servidor`);
       }
     }
     if (created.length) setDeadlines([...created, ...deadlines]);
-    setNotice(created.length ? `Se enviaron ${created.length} acuerdos al radar de plazos.` : "No hay acuerdos con fecha para enviar.");
+    if (failures.length) setError(`No se pudieron enviar ${failures.length} acuerdo(s): ${failures.join("; ")}`);
+    setNotice(
+      created.length
+        ? `Se enviaron ${created.length} acuerdos al radar de plazos de ${matter ? casePrimaryLabel(matter) : "la reunión"}.`
+        : failures.length
+          ? null
+          : "No hay acuerdos nuevos con fecha para enviar.",
+    );
   }
 
   function updateAgreement(id: string, partial: Partial<Agreement>) {
     if (!analysis) return;
+    setDirty(true);
     setAnalysis({
       ...analysis,
       agreements: analysis.agreements.map((item) => (item.id === id ? { ...item, ...partial } : item)),
@@ -190,6 +286,7 @@ export function MeetingsView() {
     }
     setTokenValue(data.token);
     setCopied(false);
+    await loadTokens();
   }
 
   return (
@@ -199,7 +296,15 @@ export function MeetingsView() {
           <h1 className="font-serif text-3xl">Notas y reuniones</h1>
           <p className="mt-1 text-sm text-ink-2">Historial real de minutas. Alexia propone; el abogado revisa y decide.</p>
         </div>
-        <button type="button" className="rounded-md border border-border px-3 py-2 text-sm" onClick={() => setTokenOpen((value) => !value)}>
+        <button
+          type="button"
+          className="rounded-md border border-border px-3 py-2 text-sm"
+          onClick={() => {
+            const next = !tokenOpen;
+            setTokenOpen(next);
+            if (next) void loadTokens();
+          }}
+        >
           Conectar extensión de Chrome
         </button>
       </div>
@@ -229,7 +334,43 @@ export function MeetingsView() {
               </button>
             )}
           </div>
-          {tokenValue && <p className="mt-2 break-all font-mono text-xs">{tokenValue}</p>}
+          {tokenValue && (
+            <>
+              <p className="mt-2 break-all font-mono text-xs">{tokenValue}</p>
+              <p className="mt-1 text-xs text-ink-3">Cópielo ahora: por seguridad no se vuelve a mostrar.</p>
+            </>
+          )}
+          <h2 className="mt-4 text-xs font-medium">Mis tokens</h2>
+          {tokens.length === 0 ? (
+            <p className="mt-1 text-xs text-ink-2">No tiene tokens generados.</p>
+          ) : (
+            <ul className="mt-2 divide-y divide-border rounded-md border border-border">
+              {tokens.map((token) => (
+                <li key={token.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs">
+                  <span>
+                    <span className="font-medium">{token.label}</span>
+                    <span className="text-ink-3">
+                      {" "}
+                      · creado {formatDateTime(token.createdAt)}
+                      {" · "}
+                      {token.lastUsedAt ? `último uso ${formatDateTime(token.lastUsedAt)}` : "sin uso"}
+                    </span>
+                  </span>
+                  {token.revokedAt ? (
+                    <span className="text-ink-3">Revocado {formatDateTime(token.revokedAt)}</span>
+                  ) : (
+                    <button
+                      type="button"
+                      className="rounded-md border border-border px-2 py-1 text-xs text-alto"
+                      onClick={() => void revokeToken(token.id)}
+                    >
+                      Revocar
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
 
@@ -292,10 +433,14 @@ export function MeetingsView() {
                 type="button"
                 className="rounded-md border border-border px-2.5 py-1.5 text-xs"
                 onClick={() => {
+                  if (dirty && !window.confirm("Hay cambios sin guardar en la minuta actual. ¿Descartarlos?")) return;
                   setActiveMatterId(example.matterId);
                   setTitle(example.title);
                   setText(example.text);
                   setSelectedId(null);
+                  setMeetingCaseId(null);
+                  setAnalysis(null);
+                  setDirty(false);
                 }}
               >
                 {example.title}
@@ -319,7 +464,7 @@ export function MeetingsView() {
             <div className="space-y-4">
               <label className="block text-sm">
                 Minuta
-                <textarea value={analysis.minute} onChange={(event) => setAnalysis({ ...analysis, minute: event.target.value, summary: event.target.value })} className="mt-1 min-h-28 w-full rounded-md border border-border px-3 py-2 text-sm" />
+                <textarea value={analysis.minute} onChange={(event) => { setDirty(true); setAnalysis({ ...analysis, minute: event.target.value, summary: event.target.value }); }} className="mt-1 min-h-28 w-full rounded-md border border-border px-3 py-2 text-sm" />
               </label>
               <div>
                 <h2 className="text-sm font-medium">Acuerdos</h2>
@@ -335,7 +480,7 @@ export function MeetingsView() {
               </div>
               <label className="block text-sm">
                 Borrador de correo
-                <textarea value={analysis.email} onChange={(event) => setAnalysis({ ...analysis, email: event.target.value })} className="mt-1 min-h-28 w-full rounded-md border border-border px-3 py-2 text-sm" />
+                <textarea value={analysis.email} onChange={(event) => { setDirty(true); setAnalysis({ ...analysis, email: event.target.value }); }} className="mt-1 min-h-28 w-full rounded-md border border-border px-3 py-2 text-sm" />
               </label>
               <button type="button" className="rounded-md bg-primary px-3 py-2 text-sm text-primary-fg" onClick={() => void sendToRadar()}>
                 Enviar acuerdos al radar de plazos

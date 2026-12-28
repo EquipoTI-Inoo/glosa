@@ -49,10 +49,14 @@ export function AlexiaAskBar() {
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           placeholder="Pregunta lo que quieras a Alexia…"
+          aria-label="Pregunta para Alexia"
           className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none"
         />
-        <span className="hidden max-w-[180px] truncate rounded-full bg-[#F1ECF4] px-2.5 py-1 text-[11px] font-medium text-[#5B2BC4] sm:inline">
-          {casePrimaryLabel(activeMatter)}
+        <span
+          className="hidden max-w-[240px] truncate rounded-full bg-[#F1ECF4] px-2.5 py-1 text-[11px] font-medium text-[#5B2BC4] sm:inline"
+          title={`${casePrimaryLabel(activeMatter)} · ${activeMatter.representedParty}`}
+        >
+          {casePrimaryLabel(activeMatter)} · {activeMatter.representedParty}
         </span>
         <button type="submit" className="rounded-full bg-[#6D3BE6] px-3 py-1.5 text-xs font-medium text-white">
           Enviar

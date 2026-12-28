@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { CaseIdentity } from "@/components/cases/CaseIdentity";
 import { useAuth } from "@/lib/auth/AuthProvider";
-import { canManageUsers } from "@/lib/auth/session";
+import { canManageUsers, canOperateAgents } from "@/lib/auth/session";
 import type { AgentProposalRecord, AgentRecord, AgentRunRecord } from "@/lib/agents/types";
 import { useWorkspace } from "@/lib/store/workspace";
 
@@ -34,6 +34,9 @@ export function EquipoIaView() {
   const { session } = useAuth();
   const { cases } = useWorkspace();
   const canManage = session ? canManageUsers(session.role) : false;
+  // El practicante ve las propuestas pero no puede aprobar, rechazar ni ejecutar agentes (el servidor también lo bloquea).
+  const canOperate = session ? canOperateAgents(session.role) : false;
+  const [busyId, setBusyId] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("propuestas");
   const [agents, setAgents] = useState<AgentRecord[]>([]);
   const [proposals, setProposals] = useState<AgentProposalRecord[]>([]);
@@ -43,24 +46,50 @@ export function EquipoIaView() {
   const [creating, setCreating] = useState(false);
   const [newName, setNewName] = useState("");
 
-  async function refresh() {
-    const [agentsRes, proposalsRes, runsRes] = await Promise.all([
-      fetch("/api/agents", { credentials: "include" }),
-      fetch("/api/agents/proposals", { credentials: "include" }),
-      fetch("/api/agents/runs", { credentials: "include" }),
-    ]);
-    if (!agentsRes.ok || !proposalsRes.ok || !runsRes.ok) {
-      setError("No se pudo cargar el equipo de IA.");
-      return;
+  async function refresh(keepError = false) {
+    try {
+      const [agentsRes, proposalsRes, runsRes] = await Promise.all([
+        fetch("/api/agents", { credentials: "include" }),
+        fetch("/api/agents/proposals", { credentials: "include" }),
+        fetch("/api/agents/runs", { credentials: "include" }),
+      ]);
+      if (!agentsRes.ok || !proposalsRes.ok || !runsRes.ok) {
+        setError("No se pudo cargar el equipo de IA.");
+        return;
+      }
+      const agentsData = (await agentsRes.json()) as { agents: AgentRecord[] };
+      const proposalsData = (await proposalsRes.json()) as { proposals: AgentProposalRecord[] };
+      const runsData = (await runsRes.json()) as { runs: AgentRunRecord[] };
+      setAgents(agentsData.agents);
+      setProposals(proposalsData.proposals);
+      setRuns(runsData.runs);
+      if (!keepError) setError(null);
+      window.dispatchEvent(new Event("lexia:proposals-changed"));
+    } catch {
+      setError("No hay conexión con el servidor. Inténtelo de nuevo.");
     }
-    const agentsData = (await agentsRes.json()) as { agents: AgentRecord[] };
-    const proposalsData = (await proposalsRes.json()) as { proposals: AgentProposalRecord[] };
-    const runsData = (await runsRes.json()) as { runs: AgentRunRecord[] };
-    setAgents(agentsData.agents);
-    setProposals(proposalsData.proposals);
-    setRuns(runsData.runs);
+  }
+
+  /** Ejecuta una acción contra la API mostrando el error del servidor o de red. */
+  async function act(id: string, request: () => Promise<Response>, fallback: string) {
+    setBusyId(id);
     setError(null);
-    window.dispatchEvent(new Event("lexia:proposals-changed"));
+    try {
+      const response = await request();
+      if (!response.ok) {
+        const data = (await response.json().catch(() => ({}))) as { error?: string };
+        setError(data.error || fallback);
+        await refresh(true);
+        return false;
+      }
+      await refresh();
+      return true;
+    } catch {
+      setError("No hay conexión con el servidor. Inténtelo de nuevo.");
+      return false;
+    } finally {
+      setBusyId(null);
+    }
   }
 
   useEffect(() => {
@@ -84,6 +113,8 @@ export function EquipoIaView() {
       setRuns(runsData.runs);
       setError(null);
       window.dispatchEvent(new Event("lexia:proposals-changed"));
+    }).catch(() => {
+      if (!cancelled) setError("No hay conexión con el servidor. Inténtelo de nuevo.");
     });
     return () => {
       cancelled = true;
@@ -94,37 +125,35 @@ export function EquipoIaView() {
 
   async function decide(proposal: AgentProposalRecord, decision: "approve" | "reject") {
     const draft = drafts[proposal.id];
-    const response = await fetch(`/api/agents/proposals/${proposal.id}/decide`, {
-      method: "POST",
-      credentials: "include",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        decision,
-        title: draft?.title ?? proposal.title,
-        description: draft?.description ?? proposal.description,
-      }),
-    });
-    const data = await response.json();
-    if (!response.ok) {
-      setError(data.error || "No se pudo revisar la propuesta.");
-      return;
-    }
-    await refresh();
+    await act(
+      proposal.id,
+      () =>
+        fetch(`/api/agents/proposals/${proposal.id}/decide`, {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            decision,
+            title: draft?.title ?? proposal.title,
+            description: draft?.description ?? proposal.description,
+          }),
+        }),
+      "No se pudo revisar la propuesta.",
+    );
   }
 
   async function patchAgent(agent: AgentRecord, partial: Partial<AgentRecord>) {
-    const response = await fetch(`/api/agents/${agent.id}`, {
-      method: "PATCH",
-      credentials: "include",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(partial),
-    });
-    if (!response.ok) {
-      const data = await response.json();
-      setError(data.error || "No se pudo actualizar el agente.");
-      return;
-    }
-    await refresh();
+    await act(
+      agent.id,
+      () =>
+        fetch(`/api/agents/${agent.id}`, {
+          method: "PATCH",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(partial),
+        }),
+      "No se pudo actualizar el agente.",
+    );
   }
 
   return (
@@ -196,22 +225,30 @@ export function EquipoIaView() {
                   }
                   className="mt-2 min-h-20 w-full rounded-md border border-border px-3 py-2 text-sm"
                 />
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    className="rounded-md bg-primary px-3 py-1.5 text-xs text-primary-fg"
-                    onClick={() => void decide(proposal, "approve")}
-                  >
-                    Aprobar y aplicar
-                  </button>
-                  <button
-                    type="button"
-                    className="rounded-md border border-border px-3 py-1.5 text-xs"
-                    onClick={() => void decide(proposal, "reject")}
-                  >
-                    Rechazar
-                  </button>
-                </div>
+                {canOperate ? (
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      className="rounded-md bg-primary px-3 py-1.5 text-xs text-primary-fg disabled:opacity-50"
+                      disabled={busyId === proposal.id}
+                      onClick={() => void decide(proposal, "approve")}
+                    >
+                      {busyId === proposal.id ? "Aplicando…" : "Aprobar y aplicar"}
+                    </button>
+                    <button
+                      type="button"
+                      className="rounded-md border border-border px-3 py-1.5 text-xs disabled:opacity-50"
+                      disabled={busyId === proposal.id}
+                      onClick={() => void decide(proposal, "reject")}
+                    >
+                      Rechazar
+                    </button>
+                  </div>
+                ) : (
+                  <p className="mt-3 text-xs text-ink-3">
+                    Solo un abogado, socio o administrador puede aprobar o rechazar propuestas.
+                  </p>
+                )}
               </li>
             );
           })}
@@ -238,15 +275,20 @@ export function EquipoIaView() {
                     type="button"
                     className="rounded-md bg-primary px-3 py-2 text-sm text-primary-fg"
                     onClick={() => {
-                      void fetch("/api/agents", {
-                        method: "POST",
-                        credentials: "include",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ name: newName, runDaily: true }),
-                      }).then(() => {
+                      void act(
+                        "nuevo-agente",
+                        () =>
+                          fetch("/api/agents", {
+                            method: "POST",
+                            credentials: "include",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ name: newName, runDaily: true }),
+                          }),
+                        "No se pudo crear el agente.",
+                      ).then((ok) => {
+                        if (!ok) return;
                         setCreating(false);
                         setNewName("");
-                        return refresh();
                       });
                     }}
                   >
@@ -315,15 +357,22 @@ export function EquipoIaView() {
                     className="mt-1 min-h-16 w-full rounded-md border border-border px-2 py-1.5 text-sm"
                   />
                 </label>
-                <button
-                  type="button"
-                  className="mt-3 rounded-md border border-border px-3 py-1.5 text-xs"
-                  onClick={() =>
-                    void fetch(`/api/agents/${agent.id}/run`, { method: "POST", credentials: "include" }).then(() => refresh())
-                  }
-                >
-                  Ejecutar ahora
-                </button>
+                {canOperate && (
+                  <button
+                    type="button"
+                    className="mt-3 rounded-md border border-border px-3 py-1.5 text-xs disabled:opacity-50"
+                    disabled={busyId === agent.id}
+                    onClick={() =>
+                      void act(
+                        agent.id,
+                        () => fetch(`/api/agents/${agent.id}/run`, { method: "POST", credentials: "include" }),
+                        "No se pudo ejecutar el agente.",
+                      )
+                    }
+                  >
+                    {busyId === agent.id ? "Ejecutando…" : "Ejecutar ahora"}
+                  </button>
+                )}
               </li>
             ))}
           </ul>
@@ -336,11 +385,16 @@ export function EquipoIaView() {
             <button
               type="button"
               className="rounded-md bg-primary px-3 py-2 text-sm text-primary-fg"
+              disabled={busyId === "ronda"}
               onClick={() =>
-                void fetch("/api/agents/daily-round", { method: "POST", credentials: "include" }).then(() => refresh())
+                void act(
+                  "ronda",
+                  () => fetch("/api/agents/daily-round", { method: "POST", credentials: "include" }),
+                  "No se pudo correr la ronda diaria.",
+                )
               }
             >
-              Correr ronda diaria
+              {busyId === "ronda" ? "Corriendo…" : "Correr ronda diaria"}
             </button>
           )}
           <div className="mt-4 overflow-x-auto rounded-[12px] border border-border bg-card">
@@ -352,7 +406,7 @@ export function EquipoIaView() {
                   <th className="px-3 py-2">Estado</th>
                   <th className="px-3 py-2">Resumen</th>
                   <th className="px-3 py-2">Tokens</th>
-                  <th className="px-3 py-2">Costo</th>
+                  <th className="px-3 py-2">Costo estimado</th>
                 </tr>
               </thead>
               <tbody>

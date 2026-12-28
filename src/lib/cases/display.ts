@@ -48,10 +48,12 @@ export function normalizeMatter(raw: Partial<Matter> & { id: string }): Matter {
     clientId: raw.clientId ?? "",
     client: raw.client ?? "",
     counterparty: raw.counterparty ?? "",
-    representedParty: raw.representedParty ?? "Asesorado",
+    representedParty: REPRESENTED_PARTIES.includes(raw.representedParty as RepresentedParty)
+      ? (raw.representedParty as RepresentedParty)
+      : "Asesorado",
     area: raw.area ?? "",
     forum: raw.forum ?? "",
-    status: raw.status ?? "activo",
+    status: raw.status === "activo" || raw.status === "en espera" || raw.status === "cerrado" ? raw.status : "activo",
     lawyer: raw.lawyer ?? "",
     description: raw.description ?? "",
     notes: raw.notes ?? "",

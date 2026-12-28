@@ -1,3 +1,4 @@
+const DEFAULT_BASE_URL = "https://glosa.inoo.pe";
 const statusEl = document.getElementById("status");
 const caseSelect = document.getElementById("caseSelect");
 const caseMeta = document.getElementById("caseMeta");
@@ -7,9 +8,13 @@ function setStatus(text) {
   statusEl.textContent = text;
 }
 
+function normalizeBaseUrl(value) {
+  return (value || DEFAULT_BASE_URL).replace(/\/$/, "");
+}
+
 async function loadConfig() {
   const stored = await chrome.storage.local.get(["baseUrl", "token", "caseId"]);
-  document.getElementById("baseUrl").value = stored.baseUrl || "https://glosa.inoo.pe";
+  document.getElementById("baseUrl").value = stored.baseUrl || DEFAULT_BASE_URL;
   document.getElementById("token").value = stored.token || "";
   return stored;
 }
@@ -17,7 +22,7 @@ async function loadConfig() {
 async function api(path, options = {}) {
   const { baseUrl, token } = await chrome.storage.local.get(["baseUrl", "token"]);
   if (!token) throw new Error("Configure el token de la extensión.");
-  const response = await fetch(`${(baseUrl || "https://glosa.inoo.pe").replace(/\/$/, "")}${path}`, {
+  const response = await fetch(`${normalizeBaseUrl(baseUrl)}${path}`, {
     ...options,
     headers: {
       Authorization: `Bearer ${token}`,
@@ -38,7 +43,7 @@ function caseLabel(matter) {
 async function loadCases() {
   const data = await api("/api/cases");
   const stored = await chrome.storage.local.get(["caseId"]);
-  caseSelect.innerHTML = "";
+  caseSelect.replaceChildren();
   for (const matter of data.cases || []) {
     const option = document.createElement("option");
     option.value = matter.id;
@@ -55,25 +60,51 @@ async function loadCases() {
   }
 }
 
-async function activeTabContext() {
-  const tab = await new Promise((resolve) => {
+async function activeTab() {
+  return new Promise((resolve) => {
     chrome.runtime.sendMessage({ type: "lexia-get-tab" }, (response) => resolve(response?.tab ?? null));
   });
+}
+
+/**
+ * Lee la pestaña activa inyectando content-clipper.js bajo demanda (permiso
+ * activeTab o los hosts jurídicos declarados). No hay script inyectado en
+ * todas las páginas.
+ */
+async function activeTabContext() {
+  const tab = await activeTab();
   if (!tab?.id) return { url: "", title: "", text: "" };
-  const [{ result }] = await chrome.scripting.executeScript({
-    target: { tabId: tab.id },
-    func: () => ({
-      url: location.href,
-      title: document.title,
-      text: (document.body?.innerText || "").slice(0, 4000),
-    }),
-  });
-  return result || { url: tab.url || "", title: tab.title || "", text: "" };
+  try {
+    const [injection] = await chrome.scripting.executeScript({
+      target: { tabId: tab.id },
+      files: ["content-clipper.js"],
+    });
+    return injection?.result || { url: tab.url || "", title: tab.title || "", text: "" };
+  } catch {
+    throw new Error("No se puede leer esta pestaña. Pulse el ícono de LexIA en la página y vuelva a intentarlo.");
+  }
+}
+
+/** Agrega un mensaje al historial usando nodos de texto (sin HTML). */
+function appendMessage(author, text) {
+  const paragraph = document.createElement("p");
+  paragraph.className = "msg";
+  const strong = document.createElement("strong");
+  strong.textContent = author;
+  paragraph.appendChild(strong);
+  paragraph.appendChild(document.createTextNode(text));
+  messagesEl.appendChild(paragraph);
+  paragraph.scrollIntoView({ block: "end" });
 }
 
 document.getElementById("saveConfig").addEventListener("click", async () => {
+  const baseUrl = document.getElementById("baseUrl").value.trim() || DEFAULT_BASE_URL;
+  if (!/^https:\/\//i.test(baseUrl) && !/^http:\/\/localhost(:\d+)?$/i.test(baseUrl.replace(/\/$/, ""))) {
+    setStatus("Use una URL https:// (o http://localhost en desarrollo) para no enviar el token sin cifrar.");
+    return;
+  }
   await chrome.storage.local.set({
-    baseUrl: document.getElementById("baseUrl").value.trim() || "https://glosa.inoo.pe",
+    baseUrl,
     token: document.getElementById("token").value.trim(),
   });
   setStatus("Configuración guardada.");
@@ -110,8 +141,12 @@ document.getElementById("clipBtn").addEventListener("click", async () => {
 
 document.getElementById("chatForm").addEventListener("submit", async (event) => {
   event.preventDefault();
-  const prompt = document.getElementById("prompt").value.trim();
+  const promptEl = document.getElementById("prompt");
+  const prompt = promptEl.value.trim();
   if (!prompt) return;
+  const submit = event.submitter;
+  if (submit) submit.disabled = true;
+  setStatus("Alexia está respondiendo…");
   try {
     let message = prompt;
     if (document.getElementById("useTab").checked) {
@@ -129,15 +164,14 @@ document.getElementById("chatForm").addEventListener("submit", async (event) => 
         approved: true,
       }),
     });
-    messagesEl.insertAdjacentHTML(
-      "beforeend",
-      `<p class="msg"><strong>Usted · ${selected?.textContent || ""}</strong>${prompt}</p>
-       <p class="msg"><strong>Alexia</strong>${(data.content || "").replace(/</g, "&lt;")}</p>`,
-    );
-    document.getElementById("prompt").value = "";
+    appendMessage(`Usted · ${selected?.textContent || ""}`, prompt);
+    appendMessage("Alexia", data.content || "");
+    promptEl.value = "";
     setStatus("Respuesta recibida.");
   } catch (error) {
     setStatus(error.message);
+  } finally {
+    if (submit) submit.disabled = false;
   }
 });
 

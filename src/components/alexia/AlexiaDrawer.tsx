@@ -33,7 +33,10 @@ export function AlexiaDrawer() {
       />
       <aside className="flex h-full w-full max-w-[440px] min-w-0 flex-col overflow-x-hidden border-l border-border bg-background shadow-xl">
         <div className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-2">
-          <p className="mr-auto min-w-0 truncate text-sm font-medium">Alexia · {casePrimaryLabel(activeMatter)}</p>
+          <p className="mr-auto min-w-0 truncate text-sm font-medium" title={`${casePrimaryLabel(activeMatter)} · ${activeMatter.representedParty}`}>
+            Alexia · {casePrimaryLabel(activeMatter)}{" "}
+            <span className="text-ink-3">· {activeMatter.representedParty}</span>
+          </p>
           <button
             type="button"
             className="rounded-md border border-border px-2 py-1 text-xs"
