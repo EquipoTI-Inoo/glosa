@@ -2,7 +2,8 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
-import nextConfig from "../next.config";
+import type { NextConfig } from "next";
+import * as nextConfigModule from "../next.config";
 import robots, { AI_AGENTS } from "@/app/robots";
 import sitemap from "@/app/sitemap";
 import { GET as llmsGet } from "@/app/llms.txt/route";
@@ -19,6 +20,8 @@ import { PUBLIC_PAGES } from "@/lib/seo/public-routes";
 import { blogPostingLd, breadcrumbLd, faqLd, organizationLd, softwareLd, websiteLd } from "@/lib/seo/jsonld";
 import { CANONICAL_ORIGIN, PRIVATE_ROUTES, robotsHeaderRules, wwwRedirectRules } from "@/lib/seo/http-rules";
 import { absoluteUrl, pageMetadata, SITE_URL } from "@/lib/seo/site";
+
+const nextConfig = ("default" in nextConfigModule ? nextConfigModule.default : nextConfigModule) as NextConfig;
 
 const ROOT = path.resolve(__dirname, "..");
 const words = (text: string) => text.trim().split(/\s+/).filter(Boolean).length;
@@ -355,7 +358,7 @@ describe("contenido AEO del blog y la home", () => {
       expect(count, post.slug).toBeLessThanOrEqual(1600);
       expect(words(post.quickAnswer), post.slug).toBeGreaterThanOrEqual(40);
       expect(words(post.quickAnswer), post.slug).toBeLessThanOrEqual(60);
-      const questions = tableOfContents(post).filter((h) => h.text.startsWith("¿"));
+      const questions = tableOfContents(post).filter((h: { text: string }) => h.text.startsWith("¿"));
       expect(questions.length, post.slug).toBeGreaterThanOrEqual(2);
       expect(post.faq.length).toBeGreaterThanOrEqual(3);
       for (const f of post.faq) {
@@ -407,7 +410,7 @@ describe("contenido AEO del blog y la home", () => {
 describe("noindex, X-Robots-Tag y redirect www", () => {
   it("next.config aplica X-Robots-Tag a todas las rutas privadas, sus subrutas y /api", async () => {
     const headers = await nextConfig.headers!();
-    const bySource = new Map(headers.map((h) => [h.source, h.headers]));
+    const bySource = new Map(headers.map((h: { source: string; headers: { key: string; value: string }[] }) => [h.source, h.headers]));
     for (const route of ["/login", "/inicio", "/chat", "/revisor", "/redactor", "/fuentes", "/casos", "/clientes", "/agenda", "/plazos", "/equipo-ia", "/reuniones", "/asistente-documental", "/biblioteca", "/analytics", "/herramientas", "/cronologia", "/jurisprudencia", "/due-diligence", "/playbook", "/horas"]) {
       expect(bySource.get(route), route).toEqual([{ key: "X-Robots-Tag", value: "noindex, nofollow" }]);
       expect(bySource.get(`${route}/:path*`), route).toEqual([{ key: "X-Robots-Tag", value: "noindex, nofollow" }]);
