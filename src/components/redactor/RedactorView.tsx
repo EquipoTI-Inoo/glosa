@@ -312,6 +312,7 @@ export function RedactorView() {
             docId={"redactor-" + template.id}
             title={template.name}
             initialText={draft}
+            allowExpand
             onChange={({ text }) => {
               setDraft(text);
               setEdited(true);

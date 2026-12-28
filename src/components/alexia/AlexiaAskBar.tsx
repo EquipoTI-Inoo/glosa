@@ -2,7 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import { usePathname } from "next/navigation";
-import { AlexiaMark } from "@/components/brand/Logo";
+import { AlexiaAvatar } from "@/components/alexia/AlexiaAvatar";
 import { alexiaSuggestions, shouldHideAskBar } from "@/lib/alexia/suggestions";
 import { useWorkspace } from "@/lib/store/workspace";
 
@@ -41,7 +41,7 @@ export function AlexiaAskBar() {
           onClick={() => openWith()}
           aria-label="Abrir Alexia"
         >
-          <AlexiaMark size="sm" />
+          <AlexiaAvatar size="sm" mood="idle" label="" />
         </button>
         <input
           value={draft}

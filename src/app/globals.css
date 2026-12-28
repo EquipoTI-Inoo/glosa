@@ -477,6 +477,25 @@ html, body { min-height: 100%; }
   .word-editor .ProseMirror { min-height: 50vh; }
 }
 
+/* Vista amplia del redactor: hoja centrada, lectura cómoda en claro y oscuro. */
+.word-editor-expanded .word-page {
+  background: #FFFcf8;
+  color: #1B1626;
+  box-shadow: 0 24px 50px -28px rgba(27, 22, 38, 0.45);
+}
+.word-editor-expanded .word-editor .ProseMirror {
+  font-size: 12.5pt;
+  line-height: 1.75;
+  color: #1B1626;
+}
+.dark .word-editor-expanded {
+  background: #120E1B;
+}
+.dark .word-editor-expanded .word-page {
+  background: #F7F3EE;
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
 /* ---------- Caras de agentes (AgentAvatar.tsx): parpadeo al pasar el cursor y mientras trabajan ---------- */
 .agent-face .agent-eyes { transform-box: fill-box; transform-origin: center; }
 .agent-face:hover .agent-eyes,
@@ -489,6 +508,43 @@ html, body { min-height: 100%; }
   .agent-face:hover .agent-eyes,
   .agent-face .agent-eyes.agent-busy { animation: none; }
 }
+
+/* Personaje de Alexia (AlexiaAvatar.tsx): respiración, parpadeo y pulso según el ánimo. */
+.alexia-avatar { overflow: visible; }
+.alexia-avatar-body,
+.alexia-avatar-eyes,
+.alexia-avatar-spark { transform-box: fill-box; transform-origin: center; }
+.alexia-avatar.is-idle .alexia-avatar-body { animation: alexia-breathe 3.8s ease-in-out infinite; }
+.alexia-avatar.is-idle .alexia-avatar-eyes { animation: alexia-blink 5.4s ease-in-out infinite; }
+.alexia-avatar.is-thinking .alexia-avatar-body { animation: alexia-breathe 2.1s ease-in-out infinite; }
+.alexia-avatar.is-thinking .alexia-avatar-spark { animation: alexia-spark 1.5s ease-in-out infinite; }
+.alexia-avatar.is-thinking .alexia-avatar-eyes { transform: translateY(-1.4px); }
+.alexia-avatar.is-active .alexia-avatar-ring { opacity: 0.85; }
+.alexia-avatar.is-active .alexia-avatar-eyes { animation: alexia-blink 4.2s ease-in-out infinite; }
+@keyframes alexia-breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.035); }
+}
+@keyframes alexia-blink {
+  0%, 42%, 48%, 100% { transform: scaleY(1); }
+  45% { transform: scaleY(0.12); }
+}
+@keyframes alexia-spark {
+  0%, 100% { opacity: 0.55; transform: scale(0.86); }
+  50% { opacity: 1; transform: scale(1.12); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .alexia-avatar.is-idle .alexia-avatar-body,
+  .alexia-avatar.is-idle .alexia-avatar-eyes,
+  .alexia-avatar.is-thinking .alexia-avatar-body,
+  .alexia-avatar.is-thinking .alexia-avatar-spark,
+  .alexia-avatar.is-active .alexia-avatar-eyes { animation: none; }
+  .alexia-avatar.is-thinking .alexia-avatar-eyes { transform: none; }
+}
+
+/* Emblemas del directorio: el hover realza el tinte de marca. */
+.entity-chip:hover .entity-mark,
+.entity-chip:focus-visible .entity-mark { color: var(--p-accent); }
 
 /* Barra de Alexia: el foco se marca en la píldora redondeada, no con un rectángulo dentro del input. */
 .alexia-ask-input:focus,

@@ -15,6 +15,7 @@ import {
   Sparkles,
   Underline,
 } from "lucide-react";
+import { AlexiaAvatar } from "@/components/alexia/AlexiaAvatar";
 import { Face } from "@/components/equipo/AgentAvatar";
 import { cn } from "@/lib/cn";
 import { AGENT_STEPS } from "@/lib/public/agent-steps";
@@ -76,8 +77,7 @@ export function AlexiaPanel() {
             Revisa el contrato y dime qué inconsistencias ves antes de enviarlo al cliente.
           </div>
           <div className="flex gap-2.5">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/brand/alexia-marca.svg" alt="" className="h-7 w-7 shrink-0 rounded-[8px]" />
+            <AlexiaAvatar size="sm" mood="idle" label="" />
             <div className="rounded-[14px] rounded-tl-[4px] border border-[#1B1626]/8 bg-white px-3.5 py-3 text-[13px] leading-[1.65]">
               <p>Encontré tres puntos para revisar:</p>
               <ol className="mt-1.5 list-decimal space-y-1 pl-4">
