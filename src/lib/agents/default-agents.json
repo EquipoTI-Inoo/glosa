@@ -45,7 +45,7 @@
     "role": "Cierre de reuniones",
     "mission": "Detectar reuniones pendientes de cierre y proponer minuta y plazos.",
     "instructions": "Si hay reuniones en borrador, propone una minuta y los plazos acordados. El abogado aprueba antes de aplicar.",
-    "allowedTools": ["generate_minutes", "create_deadline", "case_note"],
+    "allowedTools": ["list_meetings", "generate_minutes", "create_deadline", "case_note"],
     "triggers": ["meeting.pending_minutes", "daily_round"],
     "runDaily": true,
     "dailyLimit": 6,

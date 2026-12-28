@@ -6,6 +6,7 @@ import type {
   AgentProposalStatus,
   AgentRecord,
   AgentRunRecord,
+  AgentSourceRecord,
 } from "@/lib/agents/types";
 import type { ExtensionTokenRecord, MeetingRecord } from "@/lib/meetings/types";
 
@@ -125,9 +126,16 @@ export type DataStore = {
   listFindings(firmId: string, reviewId: string): Promise<Finding[]>;
 
   // Agentes
+  /** Agentes del estudio sin los archivados. */
   listAgents(firmId: string): Promise<AgentRecord[]>;
+  /** Incluye archivados (con `archivedAt`): quien llama decide si los trata como inexistentes. */
   getAgent(firmId: string, id: string): Promise<AgentRecord | null>;
   upsertAgent(agent: AgentRecord): Promise<AgentRecord>;
+  /** Marca archived_at; conserva runs, propuestas y fuentes. Devuelve false si no existía o ya estaba archivado. */
+  archiveAgent(firmId: string, id: string, archivedAt: string): Promise<boolean>;
+  listAgentSources(firmId: string, agentId: string): Promise<AgentSourceRecord[]>;
+  /** Reemplaza todas las fuentes del agente por `sources` (sincronización del estudio). */
+  replaceAgentSources(firmId: string, agentId: string, sources: AgentSourceRecord[]): Promise<AgentSourceRecord[]>;
   listAgentRuns(firmId: string, agentId?: string): Promise<AgentRunRecord[]>;
   getAgentRun(firmId: string, id: string): Promise<AgentRunRecord | null>;
   upsertAgentRun(run: AgentRunRecord): Promise<AgentRunRecord>;

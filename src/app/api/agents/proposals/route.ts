@@ -1,3 +1,4 @@
+import { agentDirectory } from "@/lib/agents/access";
 import { requireSession } from "@/lib/auth/server";
 import { getStore } from "@/lib/db";
 import { errorResponse } from "@/lib/http";
@@ -7,8 +8,10 @@ export async function GET(request: Request) {
   if (auth.error) return auth.error;
   try {
     const status = new URL(request.url).searchParams.get("status") || undefined;
-    const proposals = await getStore().listAgentProposals(auth.session.firmId, status);
-    return Response.json({ proposals });
+    const store = getStore();
+    const all = await store.listAgentProposals(auth.session.firmId, status);
+    const { hidden } = await agentDirectory(store, auth.session, all.map((item) => item.agentId));
+    return Response.json({ proposals: all.filter((item) => !hidden.has(item.agentId)) });
   } catch (error) {
     return errorResponse(error, "No se pudieron cargar las propuestas.");
   }

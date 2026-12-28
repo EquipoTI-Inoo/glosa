@@ -1,4 +1,6 @@
 import { decideProposal } from "@/lib/agents";
+import { canSeeAgent } from "@/lib/agents/access";
+import { getStore } from "@/lib/db";
 import { forbidden, requireSession } from "@/lib/auth/server";
 import { canOperateAgents } from "@/lib/auth/session";
 import { errorResponse, jsonError } from "@/lib/http";
@@ -12,6 +14,11 @@ export async function POST(request: Request, ctx: RouteContext<"/api/agents/prop
   }
   const { id } = await ctx.params;
   try {
+    // Las propuestas de un agente personal solo las decide su dueño.
+    const store = getStore();
+    const existing = await store.getAgentProposal(auth.session.firmId, id);
+    const owner = existing ? await store.getAgent(auth.session.firmId, existing.agentId) : null;
+    if (owner && !canSeeAgent(owner, auth.session)) return jsonError("Propuesta no encontrada.", 404);
     const body = await readJson(request);
     if (body.decision !== "approve" && body.decision !== "reject") {
       return jsonError("Indique si aprueba o rechaza la propuesta.", 400);
