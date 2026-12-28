@@ -84,16 +84,18 @@ export function CaseDetailView({ caseId }: { caseId: string }) {
   }
 
   return (
-    <div className="h-full overflow-y-auto px-4 py-5 lg:px-6">
-      <Link href="/casos" className="text-xs text-primary-text">Casos</Link>
+    <div className="min-w-0 px-4 py-5 lg:px-8 lg:py-6">
+      <Link href="/casos" className="text-xs text-primary-text">← Casos</Link>
       <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <CaseIdentity matter={draft} />
-          <h1 className="mt-1 font-serif text-3xl">{draft.tag || draft.title}</h1>
+        <div className="min-w-0">
+          <h1 className="font-serif text-[26px] leading-tight sm:text-[28px]">{draft.tag || draft.title}</h1>
+          <div className="mt-1">
+            <CaseIdentity matter={draft} />
+          </div>
         </div>
         <button
           type="button"
-          className="rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground"
+          className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground"
           onClick={() => {
             saveCase({ ...draft, updatedAt: new Date().toISOString().slice(0, 10) });
             setActiveMatterId(draft.id);

@@ -2,7 +2,13 @@ import { citationsFromIds } from "@/lib/citations";
 import { getLegalSourceAdapter } from "@/lib/sources/adapter";
 import type { AgentRequest, AgentResult } from "@/lib/llm/types";
 import { planAgent, runMockAgent } from "@/lib/llm/mock-agent";
-import { LLM_TIMEOUT_MS, callAnthropicMessages, sonnetModel } from "@/lib/llm/anthropic";
+import { LONG_MAX_TOKENS, anthropicModel, callAnthropicMessages } from "@/lib/llm/anthropic";
+import { describeError, resolveLlmProvider, type LlmProvider } from "@/lib/llm/config";
+import { callOpenAIChat } from "@/lib/llm/openai";
+import { buildAlexiaSystemPrompt } from "@/lib/llm/prompt";
+
+/** El chat puede redactar escritos largos: presupuesto amplio para thinking + texto. */
+export const CHAT_MAX_TOKENS = LONG_MAX_TOKENS;
 
 function retrievedContext(request: AgentRequest) {
   const hits = getLegalSourceAdapter()
@@ -20,14 +26,23 @@ function retrievedContext(request: AgentRequest) {
   return { hits, attachments, sources };
 }
 
-function systemPrompt() {
-  return [
-    "Eres Alexia, asistente jurídica de LexIA para un estudio jurídico peruano.",
-    "Responde en español. La IA propone y el abogado decide.",
-    "Solo puedes citar fuentes cuyo identificador aparezca en el contexto recuperado, usando [n] en el texto.",
-    "Si no hay soporte, dilo. No inventes expedientes ni artículos.",
-    "Cierra recordando que el resultado requiere revisión de un abogado.",
-  ].join(" ");
+/** System prompt del chat de Alexia (conocimiento de plataforma + dominio legal peruano + fecha en Lima). */
+export function systemPrompt(today?: string) {
+  return buildAlexiaSystemPrompt({
+    role: "Alexia, asistente jurídica",
+    today,
+    instructions: [
+      "Reglas del chat:",
+      "- Para citar fuentes del contexto recuperado usa [n]; solo cita identificadores que aparezcan en ese contexto.",
+      "- Si no hay soporte suficiente en las fuentes ni en conocimiento verificable, dilo y sugiere consultar Jurisprudencia y normas o Fuentes.",
+      "- Usa la pantalla, el caso y el cliente indicados para orientar la respuesta y sugerir el módulo de LexIA adecuado para el siguiente paso.",
+      "- Cierra recordando que el resultado requiere revisión de un abogado.",
+    ],
+  });
+}
+
+function userMessage(request: AgentRequest, sources: string, attachments: string) {
+  return `Consulta:\n${request.message}\n\nPantalla: ${request.screen || "(no indicada)"}\nCaso: ${request.matterId || "(ninguno)"}\nCliente: ${request.clientId || "(ninguno)"}\n\nFuentes recuperadas:\n${sources || "(ninguna)"}\n\nAdjuntos:\n${attachments || "(ninguno)"}`;
 }
 
 function verifyCitations(content: string, allowedIds: string[]) {
@@ -38,32 +53,14 @@ function verifyCitations(content: string, allowedIds: string[]) {
 
 async function callOpenAI(request: AgentRequest): Promise<AgentResult> {
   const { hits, attachments, sources } = retrievedContext(request);
-  const response = await fetch("https://api.openai.com/v1/chat/completions", {
-    method: "POST",
-    signal: AbortSignal.timeout(LLM_TIMEOUT_MS),
-    headers: {
-      Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      model: process.env.OPENAI_MODEL || "gpt-4.1-mini",
-      temperature: 0.2,
-      messages: [
-        { role: "system", content: systemPrompt() },
-        {
-          role: "user",
-          content: `Consulta:\n${request.message}\n\nPantalla: ${request.screen || "(no indicada)"}\nCaso: ${request.matterId || "(ninguno)"}\nCliente: ${request.clientId || "(ninguno)"}\n\nFuentes recuperadas:\n${sources}\n\nAdjuntos:\n${attachments || "(ninguno)"}`,
-        },
-      ],
-    }),
+  const content = await callOpenAIChat({
+    temperature: 0.2,
+    maxTokens: CHAT_MAX_TOKENS,
+    messages: [
+      { role: "system", content: systemPrompt() },
+      { role: "user", content: userMessage(request, sources, attachments) },
+    ],
   });
-  if (!response.ok) {
-    throw new Error(`OpenAI respondió ${response.status}`);
-  }
-  const data = (await response.json()) as {
-    choices?: { message?: { content?: string } }[];
-  };
-  const content = data.choices?.[0]?.message?.content?.trim();
   if (!content) throw new Error("OpenAI no devolvió texto");
   return {
     provider: "openai",
@@ -79,16 +76,10 @@ async function callOpenAI(request: AgentRequest): Promise<AgentResult> {
 async function callAnthropic(request: AgentRequest): Promise<AgentResult> {
   const { hits, attachments, sources } = retrievedContext(request);
   const data = await callAnthropicMessages({
-    model: sonnetModel(),
-    maxTokens: 1200,
-    temperature: 0.2,
+    model: anthropicModel(),
+    maxTokens: CHAT_MAX_TOKENS,
     system: systemPrompt(),
-    messages: [
-      {
-        role: "user",
-        content: `Consulta:\n${request.message}\n\nPantalla: ${request.screen || "(no indicada)"}\nCaso: ${request.matterId || "(ninguno)"}\nCliente: ${request.clientId || "(ninguno)"}\n\nFuentes recuperadas:\n${sources}\n\nAdjuntos:\n${attachments || "(ninguno)"}`,
-      },
-    ],
+    messages: [{ role: "user", content: userMessage(request, sources, attachments) }],
   });
   const content = data.text.trim();
   if (!content) throw new Error("Anthropic no devolvió texto");
@@ -103,16 +94,13 @@ async function callAnthropic(request: AgentRequest): Promise<AgentResult> {
   };
 }
 
-export function resolveProvider(): "mock" | "openai" | "anthropic" {
-  const configured = (process.env.LLM_PROVIDER || "auto").toLowerCase();
-  if (configured === "mock") return "mock";
-  if (configured === "openai" && process.env.OPENAI_API_KEY) return "openai";
-  if (configured === "anthropic" && process.env.ANTHROPIC_API_KEY) return "anthropic";
-  if (configured === "auto") {
-    if (process.env.ANTHROPIC_API_KEY) return "anthropic";
-    if (process.env.OPENAI_API_KEY) return "openai";
-  }
-  return "mock";
+/**
+ * Proveedor efectivo. LLM_PROVIDER y las llaves se limpian de espacios/comillas.
+ * auto (o vacío/ inválido): anthropic si hay ANTHROPIC_API_KEY, luego openai, luego mock.
+ * Los avisos de configuración se registran una sola vez por proceso.
+ */
+export function resolveProvider(): LlmProvider {
+  return resolveLlmProvider();
 }
 
 export async function runAgent(request: AgentRequest): Promise<AgentResult> {
@@ -120,7 +108,8 @@ export async function runAgent(request: AgentRequest): Promise<AgentResult> {
   try {
     if (provider === "openai") return await callOpenAI(request);
     if (provider === "anthropic") return await callAnthropic(request);
-  } catch {
+  } catch (error) {
+    console.error(`[LexIA LLM] Alexia cayó al motor de demostración (${provider}): ${describeError(error)}`);
     const fallback = runMockAgent(request);
     return {
       ...fallback,

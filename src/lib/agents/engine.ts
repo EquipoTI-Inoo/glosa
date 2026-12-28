@@ -2,7 +2,16 @@ import { randomBytes } from "node:crypto";
 import { getStore } from "@/lib/db";
 import type { DataStore } from "@/lib/db/types";
 import { ConflictError, NotFoundError } from "@/lib/http";
-import { callAnthropicMessages, estimateCostUsd, haikuModel, sonnetModel, type LlmUsage } from "@/lib/llm/anthropic";
+import {
+  MIN_MAX_TOKENS,
+  anthropicModel,
+  callAnthropicMessages,
+  estimateCostUsd,
+  haikuModel,
+  type LlmUsage,
+} from "@/lib/llm/anthropic";
+import { buildAlexiaSystemPrompt } from "@/lib/llm/prompt";
+import { canUseProvider, describeError } from "@/lib/llm/config";
 import { addDays, daysBetween, limaToday } from "@/lib/time";
 import { AGENT_ACTION_VALUES, isIsoDate, isOneOf } from "@/lib/validation";
 import type { Matter } from "@/lib/types";
@@ -170,19 +179,27 @@ async function anthropicDrafts(
   today: string,
   event?: AgentEvent,
 ): Promise<RemoteDrafts | null> {
-  if (!process.env.ANTHROPIC_API_KEY) return null;
+  if (!canUseProvider("anthropic")) return null;
   const [cases, clients, deadlines] = await Promise.all([
     store.listCases(firmId),
     store.listClients(firmId),
     store.listDeadlines(firmId),
   ]);
-  const model = agent.modelTier === "haiku" ? haikuModel() : sonnetModel();
+  const model = agent.modelTier === "haiku" ? haikuModel() : anthropicModel();
   try {
     const result = await callAnthropicMessages({
       model,
-      maxTokens: 1200,
-      temperature: 0.1,
-      system: `Eres un agente interno de LexIA. Hoy es ${today} (America/Lima). Responde solo JSON: {proposals:[{caseId,clientId,title,description,actionType,payload}]}. actionType: ${AGENT_ACTION_VALUES.join("|")}. caseId debe ser uno de los casos recibidos. Fechas dueDate en formato AAAA-MM-DD. Español. No envíes nada externo.`,
+      maxTokens: MIN_MAX_TOKENS,
+      system: buildAlexiaSystemPrompt({
+        role: `un agente interno proactivo ("${agent.name}") del Equipo IA`,
+        today,
+        instructions: [
+          "Formato: responde solo JSON: {proposals:[{caseId,clientId,title,description,actionType,payload}]}.",
+          `actionType: ${AGENT_ACTION_VALUES.join("|")}. caseId debe ser uno de los casos recibidos.`,
+          "Fechas dueDate en formato AAAA-MM-DD; al calcular plazos procesales cuenta días hábiles en Perú.",
+          "Tus propuestas quedan pendientes de aprobación del abogado; no envíes nada externo.",
+        ],
+      }),
       messages: [
         {
           role: "user",
@@ -202,7 +219,8 @@ async function anthropicDrafts(
     const parsed = JSON.parse(result.text.slice(start, end + 1)) as { proposals?: unknown };
     if (!Array.isArray(parsed.proposals)) return null;
     return { drafts: parsed.proposals, usage: result.usage, model: result.model };
-  } catch {
+  } catch (error) {
+    console.error(`[LexIA LLM] Agente ${agent.id}: se usan reglas locales por error de Anthropic: ${describeError(error)}`);
     return null;
   }
 }

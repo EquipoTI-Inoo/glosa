@@ -409,7 +409,7 @@
   .risk-mark-medium { background: var(--risk-medium-soft); box-shadow: inset 3px 0 0 var(--risk-medium-solid); }
   .risk-mark-low    { background: var(--risk-low-soft);    box-shadow: inset 3px 0 0 var(--risk-low-solid); }
 
-  .badge-risk { display: inline-flex; align-items: center; gap: 0.35em; font: 700 0.6875rem/1 var(--font-display); letter-spacing: 0.04em; text-transform: uppercase; padding: 0.4em 0.7em; border: 1px solid; border-radius: 8px; }
+  .badge-risk { display: inline-flex; align-items: center; gap: 0.35em; font: 600 0.75rem/1 var(--font-display); letter-spacing: 0; padding: 0.35em 0.6em; border: 1px solid; border-radius: 8px; }
   .badge-risk-high   { color: var(--risk-high);   background: var(--risk-high-soft);   border-color: var(--risk-high-line); }
   .badge-risk-medium { color: var(--risk-medium); background: var(--risk-medium-soft); border-color: var(--risk-medium-line); }
   .badge-risk-low    { color: var(--risk-low);    background: var(--risk-low-soft);    border-color: var(--risk-low-line); }
@@ -441,6 +441,8 @@ html, body { min-height: 100%; }
   body { background: white; color: black; }
   .no-print { display: none !important; }
   .print-document { box-shadow: none !important; border: 0 !important; }
+  /* El shell usa alto fijo con scroll interno; al imprimir se libera para no recortar. */
+  .app-shell, .app-shell main { height: auto !important; overflow: visible !important; }
 }
 
 .word-editor .ProseMirror {

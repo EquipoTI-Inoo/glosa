@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { BookA, Calculator, Copy, Languages, Mic, MicOff, Send } from "lucide-react";
+import { DemoBadge, Page, PageHeader } from "@/components/ui/PageHeader";
 import {
   convertCurrencyOrUnit,
   DEMO_RATES_IN_PEN,
@@ -158,17 +159,12 @@ export function ToolsView() {
   }
 
   return (
-    <div className="h-full overflow-y-auto px-4 py-5 lg:px-8">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-2">
-        Utilidades del ejercicio diario
-      </p>
-      <div className="mt-1 flex flex-wrap items-center gap-2">
-        <h1 className="font-serif text-3xl">Herramientas jurídicas</h1>
-        <span className="rounded-[12px] bg-risk-medium-soft px-2 py-0.5 text-xs text-risk-medium">Demo</span>
-      </div>
-      <p className="mt-2 max-w-3xl text-sm text-ink-2">
-        Diccionario jurídico peruano, traductor jurídico bilingüe, conversor de divisas y unidades procesales (UIT/URP) y dictado por voz.
-      </p>
+    <Page>
+      <PageHeader
+        title="Herramientas"
+        badge={<DemoBadge />}
+        description="Diccionario, traductor jurídico, conversor UIT/URP y dictado."
+      />
 
       <div role="tablist" aria-label="Herramientas jurídicas" className="mt-5 flex flex-wrap gap-2 border-b border-border pb-3">
         {[
@@ -515,6 +511,6 @@ export function ToolsView() {
           </section>
         </div>
       )}
-    </div>
+    </Page>
   );
 }

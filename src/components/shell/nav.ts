@@ -30,18 +30,18 @@ export const navGroups = [
   {
     label: "Tu espacio",
     items: [
-      { href: "/inicio", label: "Inicio y expedientes", icon: LayoutDashboard },
+      { href: "/inicio", label: "Inicio", icon: LayoutDashboard },
       { href: "/clientes", label: "Clientes", icon: Users },
       { href: "/casos", label: "Casos", icon: FolderOpen },
       { href: "/revisor", label: "Revisor y redline", icon: Scale },
       { href: "/jurisprudencia", label: "Jurisprudencia y normas", icon: BookOpen },
-      { href: "/agenda", label: "Agenda y calendario", icon: CalendarDays },
+      { href: "/agenda", label: "Agenda", icon: CalendarDays },
       { href: "/reuniones", label: "Notas y reuniones", icon: NotebookPen },
       { href: "/plazos", label: "Radar de plazos", icon: CalendarClock },
     ],
   },
   {
-    label: "Documentos e investigación",
+    label: "Documentos",
     items: [
       { href: "/redactor", label: "Redactor", icon: FilePenLine },
       { href: "/asistente-documental", label: "Asistente documental", icon: FileSearch },

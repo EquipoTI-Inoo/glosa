@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { CaseIdentity } from "@/components/cases/CaseIdentity";
+import { Page, PageHeader } from "@/components/ui/PageHeader";
+import { sentence } from "@/lib/text";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { canManageUsers, canOperateAgents } from "@/lib/auth/session";
 import type { AgentProposalRecord, AgentRecord, AgentRunRecord } from "@/lib/agents/types";
@@ -157,24 +159,21 @@ export function EquipoIaView() {
   }
 
   return (
-    <div className="h-full overflow-x-hidden overflow-y-auto px-4 py-5 lg:px-6">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-3">Estudio</p>
-      <h1 className="mt-1 font-serif text-3xl">Equipo IA</h1>
-      <p className="mt-1 max-w-2xl text-sm text-ink-2">
-        Agentes internos que observan el estudio, proponen acciones y esperan la decisión del abogado.
-      </p>
+    <Page>
+      <PageHeader title="Equipo IA" description="Agentes que proponen acciones; el abogado decide." />
 
-      <div className="mt-4 flex flex-wrap gap-2">
+      <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Secciones">
         {(
           [
-            ["propuestas", `Propuestas pendientes (${pending.length})`],
-            ["equipo", "Equipo de agentes"],
+            ["propuestas", `Propuestas (${pending.length})`],
+            ["equipo", "Agentes"],
             ["ejecuciones", "Ejecuciones y costos"],
           ] as const
         ).map(([id, label]) => (
           <button
             key={id}
             type="button"
+            aria-pressed={tab === id}
             onClick={() => setTab(id)}
             className={
               tab === id
@@ -193,7 +192,7 @@ export function EquipoIaView() {
         <ul className="mt-5 space-y-3">
           {pending.length === 0 && (
             <li className="rounded-[12px] border border-border bg-card p-4 text-sm text-ink-2">
-              No hay propuestas pendientes. Ejecute un agente o la ronda diaria.
+              No hay propuestas pendientes.
             </li>
           )}
           {pending.map((proposal) => {
@@ -246,7 +245,7 @@ export function EquipoIaView() {
                   </div>
                 ) : (
                   <p className="mt-3 text-xs text-ink-3">
-                    Solo un abogado, socio o administrador puede aprobar o rechazar propuestas.
+                    Solo abogados, socios o administradores pueden decidir.
                   </p>
                 )}
               </li>
@@ -316,7 +315,6 @@ export function EquipoIaView() {
                     Activo
                   </label>
                 </div>
-                <p className="mt-2 text-sm text-ink-2">{agent.mission}</p>
                 <label className="mt-3 block text-xs">
                   Autonomía
                   <select
@@ -414,7 +412,7 @@ export function EquipoIaView() {
                   <tr key={run.id} className="border-b border-border last:border-0">
                     <td className="px-3 py-2">{agents.find((agent) => agent.id === run.agentId)?.name ?? run.agentId}</td>
                     <td className="px-3 py-2">{TRIGGER_LABEL[run.triggerType] ?? run.triggerType}</td>
-                    <td className="px-3 py-2">{run.status}</td>
+                    <td className="px-3 py-2">{sentence(run.status)}</td>
                     <td className="px-3 py-2">{run.summary}</td>
                     <td className="px-3 py-2 tabular-nums">
                       {run.tokensIn}/{run.tokensOut}
@@ -427,6 +425,6 @@ export function EquipoIaView() {
           </div>
         </div>
       )}
-    </div>
+    </Page>
   );
 }

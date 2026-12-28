@@ -1,5 +1,7 @@
 import { analyzeMeeting } from "@/lib/modules/meetings";
-import { callAnthropicMessages, sonnetModel } from "@/lib/llm/anthropic";
+import { LONG_MAX_TOKENS, anthropicModel, callAnthropicMessages } from "@/lib/llm/anthropic";
+import { canUseProvider, describeError } from "@/lib/llm/config";
+import { buildAlexiaSystemPrompt } from "@/lib/llm/prompt";
 import { isIsoDate } from "@/lib/validation";
 import type { MeetingAnalysisResult } from "@/lib/meetings/types";
 
@@ -76,19 +78,25 @@ function parseAnalysis(raw: string): MeetingAnalysisResult | null {
 
 export async function analyzeMeetingSmart(text: string): Promise<MeetingAnalysisResult> {
   const fallback = analyzeMeetingHeuristic(text);
-  if (!process.env.ANTHROPIC_API_KEY) return fallback;
+  if (!canUseProvider("anthropic")) return fallback;
   try {
     const data = await callAnthropicMessages({
-      model: sonnetModel(),
-      maxTokens: 1600,
-      temperature: 0.1,
-      system:
-        "Eres Alexia, secretaria jurídica de LexIA. Responde solo JSON con: summary, minute, agreements[{id,text,owner,dueDate}], risks[], questions[], participants[], email. Las fechas dueDate en formato AAAA-MM-DD o vacías. Español. El abogado revisa antes de enviar nada al cliente.",
+      model: anthropicModel(),
+      maxTokens: LONG_MAX_TOKENS,
+      system: buildAlexiaSystemPrompt({
+        role: "Alexia, secretaria jurídica (módulo Notas y reuniones)",
+        instructions: [
+          "Formato: responde solo JSON con: summary, minute, agreements[{id,text,owner,dueDate}], risks[], questions[], participants[], email.",
+          "Las fechas dueDate en formato AAAA-MM-DD o vacías; si un acuerdo fija un plazo en días hábiles, calcúlalo desde hoy con calendario peruano o déjalo vacío si es incierto.",
+          "El correo es un borrador: el abogado lo revisa antes de enviar nada al cliente.",
+        ],
+      }),
       messages: [{ role: "user", content: `Analiza esta reunión y propone minuta, acuerdos, riesgos, preguntas y correo:\n\n${text.slice(0, 12000)}` }],
     });
     const parsed = parseAnalysis(data.text);
     return parsed ?? fallback;
-  } catch {
+  } catch (error) {
+    console.error(`[LexIA LLM] Reuniones: se usa el análisis local por error de Anthropic: ${describeError(error)}`);
     return fallback;
   }
 }

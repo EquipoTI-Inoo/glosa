@@ -98,7 +98,7 @@ export const jurisprudence: JurisprudenceRecord[] = [
   },
   {
     id: "jur-in-comp-06",
-    entity: "Indecopi",
+    entity: "INDECOPI",
     organ: "Sala Especializada en Protección al Consumidor (ficha de demostración)",
     caseNumber: "DEMO-RES-1882-2023/SPC-INDECOPI",
     date: "2023-10-11",
@@ -117,7 +117,7 @@ export const jurisprudence: JurisprudenceRecord[] = [
   },
   {
     id: "jur-in-pie-07",
-    entity: "Indecopi",
+    entity: "INDECOPI",
     organ: "Comisión de Signos Distintivos (ficha de demostración)",
     caseNumber: "DEMO-RES-0744-2022/CSD-INDECOPI",
     date: "2022-05-19",
@@ -353,7 +353,7 @@ export const jurisprudence: JurisprudenceRecord[] = [
   },
   {
     id: "jur-indecopi-cons-19",
-    entity: "Indecopi",
+    entity: "INDECOPI",
     docType: "Jurisprudencia",
     outcome: "Fundado en parte",
     organ: "Sala Especializada en Protección al Consumidor (demo)",
@@ -514,7 +514,7 @@ export const materias = Array.from(
 export const entities: JurisprudenceRecord["entity"][] = [
   "Corte Suprema / PJ",
   "Tribunal Constitucional",
-  "Indecopi",
+  "INDECOPI",
   "Tribunal Fiscal",
   "Doctrina",
 ];

@@ -3,7 +3,7 @@ export type Severity = "alto" | "medio" | "bajo";
 export type EntityKind =
   | "Corte Suprema / PJ"
   | "Tribunal Constitucional"
-  | "Indecopi"
+  | "INDECOPI"
   | "Tribunal Fiscal"
   | "Doctrina";
 

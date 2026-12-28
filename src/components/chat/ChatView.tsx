@@ -7,7 +7,6 @@ import { ArrowRight, Paperclip, Send } from "lucide-react";
 import { AlexiaMark } from "@/components/brand/Logo";
 import { CaseIdentity } from "@/components/cases/CaseIdentity";
 import { SaveToCase } from "@/components/cases/SaveToCase";
-import { casePrimaryLabel } from "@/lib/cases/display";
 import { SourceSelector } from "@/components/sources/SourceSelector";
 import { selectedSourceNames, useSourceSelection } from "@/lib/sources/selection";
 import { WordEditor } from "@/components/editor/WordEditor";
@@ -322,7 +321,7 @@ export function ChatView({ variant = "page" }: { variant?: "page" | "drawer" }) 
             <div>
               <h1 className="text-[15px] font-medium text-ink">Alexia</h1>
               <p className="text-[12px] text-ink-3">
-                Asistente jurídica de LexIA · Pulsa una cita [1] [2] [3] para ver su respaldo
+                Asistente jurídica · Pulsa una cita [n] para ver su fuente
               </p>
             </div>
           </div>
@@ -332,13 +331,11 @@ export function ChatView({ variant = "page" }: { variant?: "page" | "drawer" }) 
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 lg:px-8">
         {empty ? (
           <div className="mx-auto max-w-2xl pt-8">
-            <span className="v6-eyebrow">Alexia · {casePrimaryLabel(activeMatter)}</span>
-            <h2 className="mt-3 text-[28px] font-medium leading-tight tracking-[-0.025em]">
+            <h2 className="text-[28px] font-medium leading-tight tracking-[-0.025em]">
               ¿Qué necesita el expediente <span className="v6-grad">hoy?</span>
             </h2>
-            <p className="mt-3 max-w-xl text-sm leading-6 text-ink-2">
-              Alexia planifica, consulta fuentes y deja citas verificables. Tú apruebas las
-              tareas largas y decides qué sale del estudio.
+            <p className="mt-2 max-w-xl text-sm leading-6 text-ink-2">
+              Alexia cita sus fuentes; tú apruebas y decides qué sale del estudio.
             </p>
             <div className="mt-6 grid gap-2 sm:grid-cols-2">
               {QUICK_ACTIONS.map((action) => (
@@ -367,8 +364,10 @@ export function ChatView({ variant = "page" }: { variant?: "page" | "drawer" }) 
               >
                 <div className="flex items-center gap-2">
                   {message.role === "assistant" && <AlexiaMark size="xs" />}
-                  <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-ink-3">
-                    {message.role === "user" ? "Consulta del abogado" : `${brand.agentName} · ${message.citations?.length ?? 0} fuentes enlazadas`}
+                  <p className="text-[12px] font-medium text-ink-3">
+                    {message.role === "user"
+                      ? "Tu consulta"
+                      : `${brand.agentName} · ${message.citations?.length ?? 0} ${(message.citations?.length ?? 0) === 1 ? "fuente" : "fuentes"}`}
                   </p>
                 </div>
                 <div className="mt-2 text-sm leading-6">
@@ -513,7 +512,7 @@ export function ChatView({ variant = "page" }: { variant?: "page" | "drawer" }) 
                 }
               }}
               rows={2}
-              placeholder="Escriba un encargo o adjunte un contrato…"
+              placeholder="Escribe un encargo o adjunta un contrato…"
               className="max-h-40 min-h-[48px] flex-1 resize-none bg-transparent text-sm"
             />
             <button

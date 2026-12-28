@@ -30,19 +30,20 @@ export function ClientDetailView({ clientId }: { clientId: string }) {
   }
 
   return (
-    <div className="h-full overflow-y-auto px-4 py-5 lg:px-6">
+    <div className="min-w-0 px-4 py-5 lg:px-8 lg:py-6">
       <Link href="/clientes" className="text-xs text-primary-text">
-        Clientes
+        ← Clientes
       </Link>
       <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="text-xs text-ink-3">{draft.kind}</p>
-          <h1 className="font-serif text-3xl">{draft.name}</h1>
-          <p className="mt-1 font-mono text-xs text-ink-3">{draft.taxId || "Sin RUC/DNI"}</p>
+        <div className="min-w-0">
+          <h1 className="font-serif text-[26px] leading-tight sm:text-[28px]">{draft.name}</h1>
+          <p className="mt-1 text-xs text-ink-3">
+            {draft.kind} · <span className="font-mono">{draft.taxId || "Sin RUC/DNI"}</span>
+          </p>
         </div>
         <button
           type="button"
-          className="rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground"
+          className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground"
           onClick={() => saveClient({ ...draft, updatedAt: new Date().toISOString().slice(0, 10) })}
         >
           Guardar cliente

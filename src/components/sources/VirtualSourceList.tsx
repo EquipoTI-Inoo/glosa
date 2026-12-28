@@ -30,6 +30,16 @@ export function VirtualSourceList({
     return () => observer.disconnect();
   }, []);
 
+  // Al cambiar filtros, volver al inicio de la lista (solo este contenedor, no la página).
+  const [seenSources, setSeenSources] = useState(sources);
+  if (seenSources !== sources) {
+    setSeenSources(sources);
+    setScrollTop(0);
+  }
+  useEffect(() => {
+    if (scroller.current) scroller.current.scrollTop = 0;
+  }, [sources]);
+
   const start = Math.max(0, Math.floor(scrollTop / ROW) - OVERSCAN);
   const visible = Math.ceil(height / ROW) + OVERSCAN * 2;
   const slice = useMemo(() => sources.slice(start, start + visible), [sources, start, visible]);

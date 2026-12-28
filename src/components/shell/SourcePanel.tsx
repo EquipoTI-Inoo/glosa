@@ -25,7 +25,7 @@ export function SourcePanel() {
     >
       <div className="flex items-start justify-between gap-3 border-b border-line px-4 py-3">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-2">
+          <p className="text-[12px] font-medium text-ink-2">
             Fuente verificable
           </p>
           <h2 className="mt-1 font-serif text-xl leading-snug">{source.title}</h2>

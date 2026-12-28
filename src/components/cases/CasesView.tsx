@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { CaseIdentity } from "@/components/cases/CaseIdentity";
+import { Page, PageHeader } from "@/components/ui/PageHeader";
 import { caseSearchHaystack } from "@/lib/cases/display";
+import { sentence } from "@/lib/text";
 import { useWorkspace } from "@/lib/store/workspace";
 import type { Matter, MatterStatus } from "@/lib/types";
 
@@ -54,33 +56,33 @@ export function CasesView() {
   }
 
   return (
-    <div className="h-full overflow-y-auto px-4 py-5 lg:px-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-3">Estudio</p>
-          <h1 className="mt-1 font-serif text-3xl">Casos</h1>
-          <p className="mt-1 text-sm text-ink-2">Cada caso se identifica por su nombre corto, el cliente y la parte representada.</p>
-        </div>
-        <button type="button" className="rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground" onClick={() => setCreating(true)}>
-          Nuevo caso
-        </button>
-      </div>
+    <Page>
+      <PageHeader
+        title="Casos"
+        actions={
+          <button type="button" className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground" onClick={() => setCreating(true)}>
+            Nuevo caso
+          </button>
+        }
+      />
 
       <div className="mt-4 flex flex-wrap gap-2">
         <input
+          type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Buscar por cliente, tag, parte o expediente"
-          className="min-w-0 flex-1 rounded-md border border-border bg-card px-3 py-2 text-sm"
+          aria-label="Buscar caso"
+          className="min-w-0 flex-1 basis-56 rounded-md border border-border bg-card px-3 py-2 text-sm"
         />
-        <select value={status} onChange={(event) => setStatus(event.target.value as typeof status)} className="rounded-md border border-border bg-card px-2 py-2 text-sm">
+        <select aria-label="Estado" value={status} onChange={(event) => setStatus(event.target.value as typeof status)} className="rounded-md border border-border bg-card px-2 py-2 text-sm">
           {statuses.map((item) => (
             <option key={item} value={item}>
-              {item === "todos" ? "Todos los estados" : item}
+              {item === "todos" ? "Todos los estados" : sentence(item)}
             </option>
           ))}
         </select>
-        <select value={clientId} onChange={(event) => setClientId(event.target.value)} className="rounded-md border border-border bg-card px-2 py-2 text-sm">
+        <select aria-label="Cliente" value={clientId} onChange={(event) => setClientId(event.target.value)} className="min-w-0 max-w-full rounded-md border border-border bg-card px-2 py-2 text-sm">
           <option value="todos">Todos los clientes</option>
           {clients.map((client) => (
             <option key={client.id} value={client.id}>
@@ -88,7 +90,7 @@ export function CasesView() {
             </option>
           ))}
         </select>
-        <select value={party} onChange={(event) => setParty(event.target.value)} className="rounded-md border border-border bg-card px-2 py-2 text-sm">
+        <select aria-label="Parte representada" value={party} onChange={(event) => setParty(event.target.value)} className="rounded-md border border-border bg-card px-2 py-2 text-sm">
           <option value="todas">Todas las partes</option>
           <option>Demandante</option>
           <option>Demandado</option>
@@ -102,7 +104,7 @@ export function CasesView() {
 
       {creating && (
         <div className="mt-4 rounded-[12px] border border-border bg-card p-4">
-          <p className="text-sm">Se creará una carpeta vacía. Podrá completar el perfil al abrirla.</p>
+          <p className="text-sm">Se creará un caso vacío; complétalo al abrirlo.</p>
           <div className="mt-3 flex gap-2">
             <button type="button" className="rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground" onClick={createCase}>
               Crear caso
@@ -129,13 +131,13 @@ export function CasesView() {
                   <h2 className="mt-2 font-serif text-xl leading-snug">{item.title}</h2>
                 ) : null}
                 <p className="mt-3 text-xs text-ink-3">
-                  {item.status} · {item.area} · {count} elementos
+                  {sentence(item.status)} · {item.area} · {count} {count === 1 ? "elemento" : "elementos"}
                 </p>
               </Link>
             </li>
           );
         })}
       </ul>
-    </div>
+    </Page>
   );
 }

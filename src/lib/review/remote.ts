@@ -1,6 +1,20 @@
 import { reviewContract } from "@/lib/review/engine";
 import type { Finding } from "@/lib/types";
-import { LLM_TIMEOUT_MS, callAnthropicMessages, sonnetModel } from "@/lib/llm/anthropic";
+import { LONG_MAX_TOKENS, anthropicModel, callAnthropicMessages } from "@/lib/llm/anthropic";
+import { canUseProvider, describeError, resolveLlmProvider } from "@/lib/llm/config";
+import { callOpenAIChat } from "@/lib/llm/openai";
+import { buildAlexiaSystemPrompt } from "@/lib/llm/prompt";
+
+function reviewSystem() {
+  return buildAlexiaSystemPrompt({
+    role: "Alexia, revisora jurídica (módulo Revisor y redline)",
+    instructions: [
+      "Formato: responde solo un JSON con un arreglo de hallazgos. Cada hallazgo: id, severity (alto|medio|bajo), title, explanation, location, original, proposed, citationIds.",
+      "original debe ser texto literal del documento; proposed es la redacción sugerida en estilo jurídico formal peruano.",
+      "En explanation fundamenta con la norma peruana aplicable solo si estás seguro; si requiere verificación, indícalo.",
+    ],
+  });
+}
 
 function parseFindings(raw: string): Finding[] | null {
   const start = raw.indexOf("[");
@@ -30,70 +44,46 @@ function parseFindings(raw: string): Finding[] | null {
 
 async function reviewWithAnthropic(text: string): Promise<Finding[] | null> {
   const data = await callAnthropicMessages({
-    model: sonnetModel(),
-    maxTokens: 1800,
-    temperature: 0.1,
-    system:
-      "Eres Alexia, revisora jurídica de LexIA. Responde solo un JSON con un arreglo de hallazgos. Cada hallazgo: id, severity (alto|medio|bajo), title, explanation, location, original, proposed, citationIds. Textos en español.",
+    model: anthropicModel(),
+    maxTokens: LONG_MAX_TOKENS,
+    system: reviewSystem(),
     messages: [{ role: "user", content: `Revisa este contrato y propone correcciones:\n\n${text.slice(0, 12000)}` }],
   });
   return parseFindings(data.text);
 }
 
 async function reviewWithOpenAI(text: string): Promise<Finding[] | null> {
-  const response = await fetch("https://api.openai.com/v1/chat/completions", {
-    method: "POST",
-    signal: AbortSignal.timeout(LLM_TIMEOUT_MS),
-    headers: {
-      Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      model: process.env.OPENAI_MODEL || "gpt-4.1-mini",
-      temperature: 0.1,
-      messages: [
-        {
-          role: "system",
-          content:
-            "Eres Alexia, revisora jurídica de LexIA. Responde solo un JSON con un arreglo de hallazgos. Cada hallazgo: id, severity (alto|medio|bajo), title, explanation, location, original, proposed, citationIds. Textos en español.",
-        },
-        { role: "user", content: `Revisa este contrato y propone correcciones:\n\n${text.slice(0, 12000)}` },
-      ],
-    }),
+  const content = await callOpenAIChat({
+    temperature: 0.1,
+    maxTokens: LONG_MAX_TOKENS,
+    messages: [
+      { role: "system", content: reviewSystem() },
+      { role: "user", content: `Revisa este contrato y propone correcciones:\n\n${text.slice(0, 12000)}` },
+    ],
   });
-  if (!response.ok) throw new Error(`OpenAI respondió ${response.status}`);
-  const data = (await response.json()) as { choices?: { message?: { content?: string } }[] };
-  return parseFindings(data.choices?.[0]?.message?.content ?? "");
+  return parseFindings(content);
 }
 
 export async function reviewDocument(text: string): Promise<{ findings: Finding[]; provider: "anthropic" | "openai" | "mock" }> {
   const local = reviewContract(text).map((finding) => ({ ...finding, suggested: finding.proposed }));
-  const preferAnthropic = Boolean(process.env.ANTHROPIC_API_KEY) && (process.env.LLM_PROVIDER || "auto") !== "mock";
-  const preferOpenAI = Boolean(process.env.OPENAI_API_KEY) && (process.env.LLM_PROVIDER || "auto") !== "mock";
+  const preferred = resolveLlmProvider();
+  if (preferred === "mock") return { findings: local, provider: "mock" };
 
-  if (preferAnthropic && (process.env.LLM_PROVIDER || "auto") !== "openai") {
+  // Primero el proveedor resuelto; si falla, el otro solo si tiene llave.
+  const order = (preferred === "anthropic" ? ["anthropic", "openai"] : ["openai", "anthropic"]) as Array<
+    "anthropic" | "openai"
+  >;
+  for (const provider of order) {
+    if (!canUseProvider(provider)) continue;
     try {
-      const remote = await reviewWithAnthropic(text);
+      const remote = provider === "anthropic" ? await reviewWithAnthropic(text) : await reviewWithOpenAI(text);
       if (remote?.length) {
         const merged = new Map<string, Finding>(local.map((item) => [item.id, item]));
         for (const item of remote) merged.set(item.id, item);
-        return { findings: [...merged.values()], provider: "anthropic" };
+        return { findings: [...merged.values()], provider };
       }
-    } catch {
-      /* fallback */
-    }
-  }
-
-  if (preferOpenAI && (process.env.LLM_PROVIDER === "openai" || !preferAnthropic)) {
-    try {
-      const remote = await reviewWithOpenAI(text);
-      if (remote?.length) {
-        const merged = new Map<string, Finding>(local.map((item) => [item.id, item]));
-        for (const item of remote) merged.set(item.id, item);
-        return { findings: [...merged.values()], provider: "openai" };
-      }
-    } catch {
-      /* fallback */
+    } catch (error) {
+      console.error(`[LexIA LLM] Revisor: falló ${provider}, se usa el motor local: ${describeError(error)}`);
     }
   }
 
