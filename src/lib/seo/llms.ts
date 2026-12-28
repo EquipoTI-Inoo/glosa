@@ -23,7 +23,7 @@ export function buildLlmsTxt(base = SITE_URL) {
     "## Módulos",
     ...MODULES.map((m) => `- ${m}`),
     "",
-    "## Cobertura peruana (redacción prudente)",
+    "## Cobertura peruana",
     `- Directorio de referencia con ${DIRECTORY_COUNT_LABEL} entidades peruanas (Poder Judicial, Tribunal Constitucional, SUNAT, INDECOPI, OSCE, SMV, entre otras). Es un catálogo de nombres para orientar búsquedas; no implica integración con sus sistemas.`,
     "- El corpus de jurisprudencia y normas del MVP es de demostración: toda cita debe contrastarse en la fuente oficial (SPIJ, Congreso, Poder Judicial, Tribunal Constitucional, gob.pe).",
     "- Plantillas, plazos y referencias pensadas para el ordenamiento peruano; tratamiento de datos orientado a la Ley N.º 29733.",
