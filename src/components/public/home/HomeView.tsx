@@ -243,7 +243,7 @@ export function HomeView() {
         <Container>
           <div className="grid gap-10 lg:grid-cols-[0.95fr_1.05fr] lg:gap-16" data-reveal>
             <div>
-              <p className="v6-eyebrow">01 — Plataforma</p>
+              <p className="v6-eyebrow">Plataforma</p>
               <h2 className="pub-h2 mt-4">¿Qué es LexIA?</h2>
               <p className="mt-5 rounded-[16px] border-l-4 border-[#B98AF0] bg-[var(--p-lav)] px-5 py-4 text-[17px] leading-[1.7]">
                 {ENTITY_DEFINITION}
@@ -297,7 +297,7 @@ export function HomeView() {
         <div aria-hidden="true" className="absolute -right-40 top-10 h-[420px] w-[420px] rounded-full bg-[#6D3BE6]/25 blur-[120px]" />
         <Container className="relative">
           <div className="mx-auto max-w-[760px] text-center">
-            <p className="v6-eyebrow-dark justify-center">02 — Así trabaja LexIA</p>
+            <p className="v6-eyebrow-dark justify-center">Así trabaja LexIA</p>
             <h2 className="pub-h2 mt-4">
               Un solo entorno para el <span className="v6-grad">trabajo diario del estudio</span>
             </h2>
@@ -315,7 +315,7 @@ export function HomeView() {
       <section className="pub-lav py-16 lg:py-24">
         <Container>
           <div className="max-w-[720px]" data-reveal>
-            <p className="v6-eyebrow">03 — Cómo funciona</p>
+            <p className="v6-eyebrow">Cómo funciona</p>
             <h2 className="pub-h2 mt-4">
               De la consulta al escrito, <span className="v6-grad">con cada paso a la vista</span>
             </h2>
@@ -342,7 +342,7 @@ export function HomeView() {
         <div aria-hidden="true" className="absolute -left-32 bottom-0 h-[360px] w-[360px] rounded-full bg-[#FFC49A]/10 blur-[110px]" />
         <Container className="relative">
           <div className="max-w-[760px]" data-reveal>
-            <p className="v6-eyebrow-dark">04 — Alexia</p>
+            <p className="v6-eyebrow-dark">Alexia</p>
             <div className="mt-4 flex items-center gap-4">
               <AlexiaAvatar size="xl" mood="idle" className="shrink-0" />
               <h2 className="pub-h2 min-w-0">
@@ -435,7 +435,7 @@ export function HomeView() {
       <section className="pub-bg py-16 lg:py-24">
         <Container className="grid gap-10 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
           <div data-reveal>
-            <p className="v6-eyebrow">05 — Para quién</p>
+            <p className="v6-eyebrow">Para quién</p>
             <h2 className="pub-h2 mt-4">
               ¿Para quién es <span className="v6-grad">LexIA</span>?
             </h2>
@@ -462,7 +462,7 @@ export function HomeView() {
       <section className="pub-lav overflow-hidden py-16 lg:py-24">
         <Container className="grid gap-12 lg:grid-cols-[1fr_0.9fr] lg:items-center">
           <div data-reveal>
-            <p className="v6-eyebrow">06 — Derecho peruano</p>
+            <p className="v6-eyebrow">Derecho peruano</p>
             <h2 className="pub-h2 mt-4">
               Fuentes verificables: <span className="v6-grad">cada cita enlazada a su pasaje</span>
             </h2>
@@ -536,7 +536,7 @@ export function HomeView() {
       <section className="pub-bg pb-16 lg:pb-24">
         <Container className="grid gap-10 lg:grid-cols-[0.9fr_1.1fr]">
           <div data-reveal>
-            <p className="v6-eyebrow">07 — Principios</p>
+            <p className="v6-eyebrow">Principios</p>
             <h2 className="pub-h2 mt-4">¿Alexia sustituye el criterio del abogado?</h2>
             <p className="mt-5 rounded-[16px] border-l-4 border-[#B98AF0] bg-[var(--p-lav)] px-5 py-4 text-[17px] leading-[1.7]">
               No. Alexia acelera la lectura, el contraste normativo y la detección de inconsistencias, pero cada conclusión muestra su pasaje
@@ -561,7 +561,7 @@ export function HomeView() {
       <section className="relative overflow-hidden bg-[#120E1B] py-16 text-white lg:py-24">
         <Container className="grid gap-10 lg:grid-cols-[1fr_1fr] lg:items-center">
           <div data-reveal>
-            <p className="v6-eyebrow-dark">08 — Seguridad</p>
+            <p className="v6-eyebrow-dark">Seguridad</p>
             <h2 className="pub-h2 mt-4">
               Seguridad, reserva profesional y <span className="v6-grad">Ley N.º 29733</span>
             </h2>

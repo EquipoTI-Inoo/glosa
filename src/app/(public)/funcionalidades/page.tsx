@@ -140,7 +140,7 @@ export default function FuncionalidadesPage() {
         <section key={row.id} id={row.id} className={cn("scroll-mt-20 py-14 lg:py-20", i % 2 === 0 ? "pub-lav" : "pub-bg")}>
           <Container className="grid gap-10 lg:grid-cols-2 lg:items-center" >
             <div className={cn(i % 2 === 1 && "lg:order-2")} data-reveal>
-              <p className="v6-eyebrow">{String(i + 1).padStart(2, "0")} — Módulo</p>
+              <p className="v6-eyebrow">Módulo</p>
               <h2 className="pub-h2 mt-3 !text-[clamp(26px,3.2vw,36px)]">{row.h2}</h2>
               <p className="mt-4 text-[16px] leading-[1.75] pub-ink-2">{row.text}</p>
               <ul className="mt-5 space-y-2">
