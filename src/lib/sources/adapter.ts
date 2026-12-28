@@ -1,4 +1,6 @@
+import { jurisprudence } from "@/lib/data/jurisprudence";
 import { searchJurisprudence } from "@/lib/search/jurisprudence";
+import { keyTerms, rankRecords } from "@/lib/search/relevance";
 import type { JurisprudenceRecord, LegalDocType, ResolutionOutcome } from "@/lib/types";
 import { sourceByName } from "@/lib/sources/catalog";
 
@@ -22,9 +24,17 @@ export type SourceHit = JurisprudenceRecord & {
  * The current adapter only reads the demonstration corpus.
  * A later adapter may call an official index or API. It must not scrape sites.
  */
+export type RankedSearch = {
+  hits: SourceHit[];
+  /** Términos clave usados (sin tildes ni stopwords), para explicar resultados vacíos. */
+  terms: string[];
+};
+
 export interface LegalSourceAdapter {
   readonly mode: "demo" | "live";
   search(input: SourceSearchInput): SourceHit[];
+  /** Búsqueda por relevancia para preguntas en lenguaje natural (chat). */
+  rank(input: { query: string; sourceNames: string[] | null; limit?: number }): RankedSearch;
 }
 
 const DEMO_SOURCE_BY_ENTITY: Record<JurisprudenceRecord["entity"], string | null> = {
@@ -64,6 +74,15 @@ export const demoSourceAdapter: LegalSourceAdapter = {
         sourceName: demoSourceName(record),
         demo: true as const,
       }));
+  },
+  rank({ query, sourceNames, limit = 5 }) {
+    const pool = jurisprudence.filter((record) => recordMatchesSources(record, sourceNames));
+    const hits = rankRecords(pool, query, limit).map(({ record }) => ({
+      ...record,
+      sourceName: demoSourceName(record),
+      demo: true as const,
+    }));
+    return { hits, terms: keyTerms(query) };
   },
 };
 

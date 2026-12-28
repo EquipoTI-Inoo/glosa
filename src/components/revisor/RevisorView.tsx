@@ -1,16 +1,43 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { citationsFromIds } from "@/lib/citations";
 import { sampleContracts } from "@/lib/data/sample-contracts";
-import { applyFinding, reviewContract, severityLabel } from "@/lib/review/engine";
+import { applyFinding, canApplyAutomatically, reviewContract, severityLabel } from "@/lib/review/engine";
 import { cn } from "@/lib/cn";
 import { SaveToCase } from "@/components/cases/SaveToCase";
 import { WordEditor } from "@/components/editor/WordEditor";
 import { useWorkspace } from "@/lib/store/workspace";
 import type { Finding } from "@/lib/types";
 
-function Diff({ original, proposed }: { original: string; proposed: string }) {
+const HISTORY_KEY = "lexia.review.history";
+
+type ReviewHistoryEntry = {
+  id: string;
+  at: string;
+  label: string;
+  summary: string;
+  text: string;
+  findings: Finding[];
+};
+
+function Diff({ original, proposed, action }: { original: string; proposed: string; action?: Finding["action"] }) {
+  if (action === "delete" || !proposed.trim()) {
+    return (
+      <div className="mt-2 grid gap-2 text-xs">
+        <p className="rounded-md bg-alto-soft px-2 py-1.5 text-alto line-through">{original}</p>
+        <p className="rounded-md bg-bajo-soft px-2 py-1.5 text-bajo">Se eliminará este pasaje del documento.</p>
+      </div>
+    );
+  }
+  if (action === "manual") {
+    return (
+      <div className="mt-2 grid gap-2 text-xs">
+        <p className="rounded-md bg-alto-soft px-2 py-1.5 text-alto">{original}</p>
+        <p className="rounded-md bg-surface-2 px-2 py-1.5 text-ink-2">Indicación para el abogado (no se inserta): {proposed}</p>
+      </div>
+    );
+  }
   return (
     <div className="mt-2 grid gap-2 text-xs">
       <p className="rounded-md bg-alto-soft px-2 py-1.5 text-alto line-through">{original}</p>
@@ -29,6 +56,30 @@ export function RevisorView() {
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   // Id de la revisión guardada en el servidor (null mientras solo hay un análisis local de ejemplo).
   const [reviewId, setReviewId] = useState<string | null>(null);
+  const [history, setHistory] = useState<ReviewHistoryEntry[]>([]);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const historySeq = useRef(0);
+  const [applyNote, setApplyNote] = useState<string | null>(null);
+
+  function remember(label: string, nextFindings: Finding[], nextText: string) {
+    const entry: ReviewHistoryEntry = {
+      id: "rev-" + String((historySeq.current += 1)),
+      at: new Date().toISOString(),
+      label,
+      summary: nextFindings.length + " hallazgos · " + nextFindings.filter((item) => item.severity === "alto").length + " de severidad alta",
+      text: nextText,
+      findings: nextFindings,
+    };
+    setHistory((current) => {
+      const next = [entry, ...current].slice(0, 20);
+      try {
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(next));
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
+  }
 
   const active = findings.find((item) => item.id === activeId) ?? null;
   const openCount = findings.filter((item) => item.status === "abierto").length;
@@ -70,6 +121,7 @@ export function RevisorView() {
       setDrafts({});
       setActiveId(data.findings[0]?.id ?? null);
       setError(null);
+      remember("Revisión del documento", data.findings, nextText);
     } catch {
       setError("No hay conexión con el servidor.");
     }
@@ -92,7 +144,18 @@ export function RevisorView() {
 
   function apply(finding: Finding) {
     const proposed = drafts[finding.id] ?? finding.proposed;
-    const next = applyFinding(text, { ...finding, proposed });
+    const candidate = { ...finding, proposed };
+    const edited = drafts[finding.id] !== undefined && drafts[finding.id] !== finding.proposed;
+    if (!edited && !canApplyAutomatically(candidate, proposed)) {
+      setApplyNote("Esta observación es una indicación para el abogado. Escribe una redacción de reemplazo antes de aplicarla; la indicación no se inserta en el contrato.");
+      return;
+    }
+    const next = applyFinding(text, edited ? { ...candidate, action: proposed.trim() ? "replace" : "delete" } : candidate);
+    if (next === text) {
+      setApplyNote("No se encontró el pasaje original en el documento; no se modificó el texto.");
+      return;
+    }
+    setApplyNote(null);
     localStorage.removeItem("glosa.doc.revisor");
     setText(next);
     setEditorKey((value) => value + 1);
@@ -123,6 +186,7 @@ export function RevisorView() {
               setText(contract.text);
               setEditorKey((value) => value + 1);
               const next = reviewContract(contract.text);
+              remember(contract.name, next, contract.text);
               setReviewId(null);
               setFindings(next);
               setActiveId(next[0]?.id ?? null);
@@ -150,9 +214,59 @@ export function RevisorView() {
         >
           Revisar
         </button>
+        <button
+          type="button"
+          className="rounded-md border border-line px-2.5 py-1.5 text-xs hover:bg-surface-2"
+          aria-expanded={historyOpen}
+          onClick={() => {
+            if (!historyOpen) {
+              try {
+                const raw = localStorage.getItem(HISTORY_KEY);
+                if (raw) setHistory(JSON.parse(raw) as ReviewHistoryEntry[]);
+              } catch {
+                /* historial opcional */
+              }
+            }
+            setHistoryOpen((value) => !value);
+          }}
+        >
+          Historial de revisiones ({history.length})
+        </button>
         <SaveToCase kind="escrito" title="Contrato revisado" body={text} href="/revisor" />
       </div>
       {error && <p className="px-4 py-2 text-sm text-alto">{error}</p>}
+      {historyOpen && (
+        <section className="border-b border-line px-4 py-3 lg:px-8" aria-label="Historial de revisiones">
+          <h2 className="text-sm font-medium">Historial de revisiones</h2>
+          {history.length === 0 ? (
+            <p className="mt-2 text-xs text-ink-2">Todavía no hay revisiones guardadas en esta sesión.</p>
+          ) : (
+            <ul className="mt-2 max-h-48 space-y-1 overflow-y-auto">
+              {history.map((entry) => (
+                <li key={entry.id}>
+                  <button
+                    type="button"
+                    className="w-full rounded-md px-2 py-1.5 text-left text-xs hover:bg-surface-2"
+                    onClick={() => {
+                      localStorage.removeItem("glosa.doc.revisor");
+                      setText(entry.text);
+                      setEditorKey((value) => value + 1);
+                      setFindings(entry.findings);
+                      setActiveId(entry.findings[0]?.id ?? null);
+                      setReviewId(null);
+                      setHistoryOpen(false);
+                    }}
+                  >
+                    <span className="font-medium">{entry.label}</span>
+                    <span className="text-ink-2"> · {new Date(entry.at).toLocaleString("es-PE", { timeZone: "America/Lima" })} · {entry.summary}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+      {applyNote && <p className="px-4 py-2 text-sm text-medio" role="status">{applyNote}</p>}
       <div className="grid min-h-0 flex-1 overflow-y-auto lg:grid-cols-2 lg:overflow-hidden">
         <section className="flex min-h-[46vh] flex-col border-b border-line lg:min-h-0 lg:border-b-0 lg:border-r">
           <div className="border-b border-line px-4 py-2 text-xs text-ink-2">
@@ -213,7 +327,7 @@ export function RevisorView() {
                   </div>
                   {finding.status === "abierto" && (
                     <>
-                      <Diff original={finding.original} proposed={drafts[finding.id] ?? finding.proposed} />
+                      <Diff original={finding.original} proposed={drafts[finding.id] ?? finding.proposed} action={drafts[finding.id] !== undefined && drafts[finding.id] !== finding.proposed ? undefined : finding.action} />
                       <label className="mt-2 block text-xs text-ink-2">
                         Texto de la corrección
                         <textarea

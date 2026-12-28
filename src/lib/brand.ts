@@ -7,7 +7,7 @@ export const brand = {
   productLine: "Plataforma de inteligencia jurídica para estudios corporativos",
   locale: "es-PE",
   jurisdiction: "Perú",
-  supportEmail: "[correo@dominio.pe · CONFIRMAR]",
+  supportEmail: "",
   disclaimer:
     "Alexia usa IA y puede cometer errores. Contrasta siempre con la fuente citada; la decisión final es del abogado. Nada sale del estudio sin revisión humana.",
   confidentiality:

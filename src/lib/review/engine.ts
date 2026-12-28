@@ -1,4 +1,4 @@
-import type { Finding, Severity } from "@/lib/types";
+import type { Finding, FindingAction, Severity } from "@/lib/types";
 
 const MONTHS: Record<string, number> = {
   enero: 1,
@@ -19,7 +19,51 @@ const MONTHS: Record<string, number> = {
 function finding(
   partial: Omit<Finding, "status"> & { status?: Finding["status"] },
 ): Finding {
-  return { status: "abierto", ...partial };
+  return normalizeFindingAction({ status: "abierto", ...partial });
+}
+
+/**
+ * Texto que es una instrucción para el abogado ("Eliminar…", "Unificar…", "Revisar…")
+ * y no redacción contractual. Nunca debe insertarse en el documento.
+ */
+const INSTRUCTION_RE =
+  /^\s*(eliminar|suprimir|borrar|quitar|unificar|revisar|verificar|agregar|añadir|incluir|precisar|considerar|sustituir|reemplazar|modificar|corregir|definir|aclarar|evaluar|indicar|indique|completar|complete|usar|utilizar|se sugiere|sugerimos|se recomienda|recomendamos|conviene)\b/i;
+
+export function isInstructionText(value: string) {
+  return INSTRUCTION_RE.test(value);
+}
+
+const DELETE_RE = /^\s*(eliminar|suprimir|borrar|quitar)\b/i;
+
+/** Deduce la acción de un hallazgo (incluidos los que devuelve el LLM). */
+export function normalizeFindingAction(item: Finding): Finding {
+  let action: FindingAction | undefined = item.action;
+  if (!action) {
+    if (!item.proposed.trim()) action = "delete";
+    else if (DELETE_RE.test(item.proposed) && item.original.trim()) action = "delete";
+    else if (isInstructionText(item.proposed)) action = "manual";
+    else action = "replace";
+  }
+  if (action === "delete") return { ...item, action, proposed: "" };
+  return { ...item, action };
+}
+
+/**
+ * Oración que contiene la definición «term» … significa … (para eliminarla completa).
+ * Devuelve null si el término no aparece entre comillas angulares.
+ */
+export function definitionSentence(text: string, term: string) {
+  const marker = `«${term}»`;
+  const idx = text.indexOf(marker);
+  if (idx < 0) return null;
+  const lineStart = text.lastIndexOf("\n", idx) + 1;
+  const prevStop = text.lastIndexOf(". ", idx);
+  const start = Math.max(lineStart, prevStop >= lineStart ? prevStop + 2 : lineStart);
+  const lineEnd = text.indexOf("\n", idx);
+  const limit = lineEnd < 0 ? text.length : lineEnd;
+  const stop = text.indexOf(".", idx + marker.length);
+  const end = stop >= 0 && stop < limit ? stop + 1 : limit;
+  return text.slice(start, end);
 }
 
 function parseSpanishDate(text: string) {
@@ -153,6 +197,7 @@ export function reviewContract(text: string): Finding[] {
         location: "Contraprestación",
         original: honorarios.join(" / "),
         proposed: "Unificar el monto de la contraprestación en todas las cláusulas.",
+        action: "manual",
         citationIds: ["jur-tf-igv-08"],
       }),
     );
@@ -267,8 +312,11 @@ export function reviewContract(text: string): Finding[] {
           explanation:
             "El término se define y no vuelve a emplearse. Las definiciones huérfanas ensucian el contrato y pueden ocultar que una obligación prevista no se redactó.",
           location: "Definiciones",
-          original: `«${term}»`,
-          proposed: `Eliminar la definición de «${term}» o usarla en la cláusula operativa correspondiente.`,
+          // Se elimina la oración completa de la definición; si el abogado prefiere usarla,
+          // puede escribir un texto de reemplazo en lugar de dejar la corrección vacía.
+          original: definitionSentence(text, term) ?? `«${term}»`,
+          proposed: "",
+          action: "delete",
           citationIds: ["jur-tc-deb-04"],
         }),
       );
@@ -288,7 +336,8 @@ export function reviewContract(text: string): Finding[] {
             "El contrato remite a una cláusula que no aparece en el texto. Las remisiones rotas dificultan la interpretación y la ejecución.",
           location: match[0],
           original: match[0],
-          proposed: "la cláusula correspondiente de este contrato",
+          proposed: `Indique a qué cláusula existente remite el texto: el contrato no tiene cláusula ${num}.`,
+          action: "manual",
           citationIds: ["jur-tc-deb-04"],
         }),
       );
@@ -320,11 +369,39 @@ export function reviewContract(text: string): Finding[] {
   );
 }
 
+/** Elimina `fragment` y limpia el espacio o la línea vacía que deja. */
+function removeFragment(text: string, fragment: string) {
+  const idx = text.indexOf(fragment);
+  if (idx < 0) return text;
+  let start = idx;
+  let end = idx + fragment.length;
+  const atLineStart = start === 0 || text[start - 1] === "\n";
+  if (text[end] === " ") end += 1;
+  else if (atLineStart && text[end] === "\n") end += 1;
+  else if (text[start - 1] === " " && (end === text.length || text[end] === "\n")) start -= 1;
+  return text.slice(0, start) + text.slice(end);
+}
+
+/**
+ * Aplica la corrección al texto. Las indicaciones manuales nunca se insertan;
+ * las eliminaciones quitan el pasaje original sin dejar texto instructivo.
+ */
 export function applyFinding(text: string, finding: Finding) {
   if (!finding.original || !text.includes(finding.original)) {
     return text;
   }
-  return text.replace(finding.original, finding.proposed);
+  const proposed = finding.proposed ?? "";
+  const action = finding.action ?? normalizeFindingAction(finding).action;
+  if (action === "manual" || (proposed.trim() && isInstructionText(proposed))) return text;
+  if (action === "delete" || !proposed.trim()) return removeFragment(text, finding.original);
+  return text.replace(finding.original, proposed);
+}
+
+/** Si la corrección puede aplicarse automáticamente con el texto propuesto actual. */
+export function canApplyAutomatically(finding: Finding, proposed = finding.proposed) {
+  if (finding.action === "manual") return false;
+  if (proposed.trim() && isInstructionText(proposed)) return false;
+  return Boolean(finding.original);
 }
 
 export function severityLabel(severity: Severity) {

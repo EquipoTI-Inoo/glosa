@@ -51,6 +51,7 @@ export function WordEditor({ docId, title, initialText = "", initialHtml, onChan
   const [find, setFind] = useState("");
   const [replace, setReplace] = useState("");
   const [words, setWords] = useState(0);
+  const [docText, setDocText] = useState("");
   const saveTimer = useRef<number | null>(null);
 
   const startHtml = useMemo(() => {
@@ -82,11 +83,13 @@ export function WordEditor({ docId, title, initialText = "", initialHtml, onChan
     },
     onCreate: ({ editor: current }) => {
       setWords(countWords(current.getText()));
+      setDocText(current.getText());
     },
     onUpdate: ({ editor: current }) => {
       const html = current.getHTML();
       const text = current.getText();
       setWords(countWords(text));
+      setDocText(text);
       setSaved("Guardando…");
       onChange?.({ html, text, json: current.getJSON() });
       if (saveTimer.current) window.clearTimeout(saveTimer.current);
@@ -272,6 +275,23 @@ export function WordEditor({ docId, title, initialText = "", initialHtml, onChan
             <input value={replace} onChange={(event) => setReplace(event.target.value)} placeholder="Reemplazar" className="rounded border border-border px-2 py-1 text-xs" />
             <button type="button" className={tool} onClick={findNext}>Siguiente</button>
             <button type="button" className={tool} onClick={replaceCurrent}>Reemplazar</button>
+            <span className="text-[11px] text-ink-2" role="status" aria-live="polite">
+              {!find
+                ? ""
+                : (() => {
+                    const haystack = (docText || editor.getText()).toLowerCase();
+                    const needle = find.toLowerCase();
+                    let count = 0;
+                    let from = 0;
+                    while (needle && from <= haystack.length) {
+                      const hit = haystack.indexOf(needle, from);
+                      if (hit < 0) break;
+                      count += 1;
+                      from = hit + needle.length;
+                    }
+                    return count === 0 ? "Sin coincidencias" : count + (count === 1 ? " coincidencia" : " coincidencias");
+                  })()}
+            </span>
           </div>
         )}
       </div>

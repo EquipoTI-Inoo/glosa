@@ -23,6 +23,16 @@ function formatDate(value: string) {
   });
 }
 
+/** 48000 → "48,000.00" (formato es-PE: coma de miles y punto decimal). */
+export function formatAmount(raw: string) {
+  const clean = raw.trim().replace(/,/g, "");
+  if (!/^\d+(\.\d+)?$/.test(clean)) return raw;
+  return Number(clean).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+/** Marcador neutro para datos aún vacíos: nunca se imprime la etiqueta interna del campo. */
+export const BLANK = "__________";
+
 function jurisdictionText(value: string) {
   if (value === "arbitraje-ccl") {
     return "Cualquier controversia se resolverá mediante arbitraje de derecho administrado por el Centro de Arbitraje de la Cámara de Comercio de Lima, con sede en Lima, un (1) árbitro e idioma castellano, conforme al Decreto Legislativo 1071.";
@@ -51,8 +61,10 @@ export function renderContract(
 
   for (const variable of template.variables) {
     const raw = values[variable.id] ?? "";
-    const rendered = variable.type === "date" ? formatDate(raw) : raw;
-    output = output.replaceAll(`{{${variable.id}}}`, rendered || `[${variable.label}]`);
+    const value = raw.trim();
+    const rendered =
+      variable.type === "date" ? formatDate(value) : variable.type === "currency" ? formatAmount(value) : value;
+    output = output.replaceAll(`{{${variable.id}}}`, rendered || BLANK);
   }
 
   return output.replace(/\n{3,}/g, "\n\n").trim() + "\n";

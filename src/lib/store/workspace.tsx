@@ -224,6 +224,9 @@ type WorkspaceContextValue = Snapshot & {
   setAlexiaOpen: (open: boolean) => void;
   setAskBarHidden: (hidden: boolean) => void;
   activeMatter: Matter;
+  /** Expediente elegido explícitamente como contexto. null = «Sin expediente». */
+  contextMatter: Matter | null;
+  clearActiveMatter: () => void;
   activeConversation: Conversation;
   createConversation: (title?: string) => string;
   updateConversation: (id: string, updater: (conversation: Conversation) => Conversation) => void;
@@ -240,7 +243,12 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     void syncFromServer();
   }, []);
 
-  const activeMatter = state.cases.find((matter) => matter.id === state.activeMatterId) ?? state.cases[0] ?? seedCases[0];
+  // Si el id guardado ya no existe (p. ej. tras sincronizar con el servidor) no se sustituye
+  // en silencio por otro caso: el contexto queda en «Sin expediente».
+  const contextMatter = state.activeMatterId
+    ? (state.cases.find((matter) => matter.id === state.activeMatterId) ?? null)
+    : null;
+  const activeMatter = contextMatter ?? state.cases[0] ?? seedCases[0];
   const activeConversation =
     state.conversations.find((conversation) => conversation.id === state.activeConversationId) ??
     state.conversations[0];
@@ -387,6 +395,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         });
       },
       setActiveMatterId,
+      clearActiveMatter: () => update({ activeMatterId: "" }),
+      contextMatter,
       setActiveConversationId: (id) => update({ activeConversationId: id }),
       setSource: (citation) => update({ source: citation }),
       setTheme: (theme) => update({ theme }),
@@ -412,6 +422,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     [
       state,
       activeMatter,
+      contextMatter,
       activeConversation,
       setActiveMatterId,
       createConversation,

@@ -120,50 +120,43 @@ export function runMockAgent(request: AgentRequest): AgentResult {
   }
 
   if (intent === "search") {
-    const stop = new Set([
-      "buscar",
-      "busca",
-      "jurisprudencia",
-      "sobre",
-      "de",
-      "la",
-      "el",
-      "los",
-      "las",
-      "un",
-      "una",
-      "y",
-      "en",
-      "del",
-      "al",
-      "que",
-      "por",
-      "para",
-      "con",
-      "doctrina",
-    ]);
-    const query = fold(request.message)
-      .split(/\s+/)
-      .filter((token) => token && !stop.has(token))
-      .join(" ");
     const adapter = getLegalSourceAdapter();
-    const sourceNames = request.sourceNames ?? null;
-    const results = adapter.search({ query, sourceNames }).slice(0, 4);
-    const fallback = results.length ? results : adapter.search({ sourceNames }).slice(0, 4);
-    const citations = citationsFromIds(fallback.map((item) => item.id));
+    const { hits, terms } = adapter.rank({
+      query: request.query ?? request.message,
+      sourceNames: request.sourceNames ?? null,
+      limit: 4,
+    });
+    const citations = citationsFromIds(hits.map((item) => item.id));
+    const retrieval = { terms, matched: hits.length, corpus: "demo" as const };
+    if (!hits.length) {
+      return {
+        provider: "mock",
+        steps,
+        citations: [],
+        retrieval,
+        content: [
+          `No encontré una ficha indexada en el corpus de demostración para ${terms.length ? `«${terms.join(" ")}»` : "esta consulta"}.`,
+          "",
+          "Pruebe con otros términos (materia, número de artículo o entidad) en /jurisprudencia o revise las entidades disponibles en /fuentes.",
+          "",
+          brand.demoNotice,
+        ].join("\n"),
+      };
+    }
     return {
       provider: "mock",
       steps,
       citations,
+      retrieval,
       content: [
         "Estas fichas del corpus de demostración son las más cercanas a su consulta. Cada una puede abrirse para ver el extracto.",
         "",
-        ...fallback.map(
+        ...hits.map(
           (item, index) =>
             `[${index + 1}] **${item.title}** (Demo · ${item.sourceName}, ${item.caseNumber}). ${item.sumilla}`,
         ),
         "",
-        brand.demoNotice,
+        "Puede ampliar la búsqueda con filtros en /jurisprudencia. " + brand.demoNotice,
       ].join("\n"),
     };
   }
@@ -223,21 +216,23 @@ export function runMockAgent(request: AgentRequest): AgentResult {
   }
 
   const adapter = getLegalSourceAdapter();
-  const sourceNames = request.sourceNames ?? null;
-  const results = adapter.search({ query: request.message, sourceNames }).slice(0, 3);
-  const citations = citationsFromIds(
-    (results.length ? results : adapter.search({ materia: "Obligaciones", sourceNames })).map(
-      (item) => item.id,
-    ),
-  );
+  const { hits, terms } = adapter.rank({
+    query: request.query ?? request.message,
+    sourceNames: request.sourceNames ?? null,
+    limit: 3,
+  });
+  const citations = citationsFromIds(hits.map((item) => item.id));
   return {
     provider: "mock",
     steps,
     citations,
+    retrieval: { terms, matched: hits.length, corpus: "demo" },
     content: [
-      "Puedo revisar un contrato, redactar una cláusula, buscar jurisprudencia o resumir un expediente.",
+      "Puedo revisar un contrato (/revisor), redactar una cláusula (/redactor), buscar jurisprudencia (/jurisprudencia) o resumir un expediente.",
       "",
-      "Sobre su consulta, estas fuentes del corpus de demostración son el punto de partida:",
+      citations.length
+        ? "Sobre su consulta, estas fuentes del corpus de demostración son el punto de partida:"
+        : "No encontré una fuente indexada en el corpus de demostración para esta consulta. Puede ampliar la búsqueda en /jurisprudencia o revisar las entidades de /fuentes.",
       "",
       ...citations.map(
         (citation, index) => `[${index + 1}] **${citation.title}.** ${citation.excerpt}`,

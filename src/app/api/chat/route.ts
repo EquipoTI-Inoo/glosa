@@ -22,7 +22,11 @@ export async function POST(request: Request) {
 
   try {
     const body = (await readJson(request)) as AgentRequest & {
-      mode?: "plan" | "execute";
+      /**
+       * auto (recomendado): una sola petición; si la tarea requiere aprobación devuelve el plan,
+       * si no, ejecuta y responde. plan: solo el plan. execute: ejecuta (requiere approved si aplica).
+       */
+      mode?: "plan" | "execute" | "auto";
       conversationId?: unknown;
     };
     const original = typeof body.message === "string" ? body.message.trim() : "";
@@ -37,13 +41,17 @@ export async function POST(request: Request) {
       typeof body.matterId === "string" && body.matterId && (await store.getCase(scope.firmId, body.matterId))
         ? body.matterId
         : "";
-    const request_: AgentRequest = { ...body, message: original, matterId };
+    const request_: AgentRequest = { ...body, message: original, query: original, matterId };
     if (body.screen || body.clientId) {
       request_.message = `${original}\n\n[Contexto: pantalla ${body.screen || "inicio"}; cliente ${body.clientId || "ninguno"}; caso ${matterId || "ninguno"}]`;
     }
 
     if (body.mode === "plan") {
       return withCors(request, Response.json(planAgent(request_)));
+    }
+    if (body.mode === "auto" && body.approved !== true) {
+      const plan = planAgent(request_);
+      if (plan.needsApproval) return withCors(request, Response.json(plan));
     }
 
     const conversationId = typeof body.conversationId === "string" ? body.conversationId.slice(0, 120) : "";

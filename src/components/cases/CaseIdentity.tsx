@@ -26,7 +26,7 @@ export function CaseIdentity({
 }) {
   return (
     <span className={cn("inline-flex min-w-0 flex-wrap items-center gap-1.5", compact && "max-w-full")}>
-      <span className={cn("truncate font-medium", dark ? "text-white" : "text-ink")}>{casePrimaryLabel(matter)}</span>
+      <span className={cn("min-w-0 max-w-full break-words font-medium", dark ? "text-white" : "text-ink")}>{casePrimaryLabel(matter)}</span>
       <PartyBadge party={matter.representedParty} dark={dark} />
       <span className={cn("font-mono text-[11px]", dark ? "text-white/55" : "text-ink-3")}>{matter.code}</span>
       {!compact && matter.title !== caseTag(matter) ? (

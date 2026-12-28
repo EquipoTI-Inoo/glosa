@@ -20,7 +20,9 @@ export function CommandPalette() {
     commandOpen,
     setCommandOpen,
     matters,
+    clients,
     setActiveMatterId,
+    clearActiveMatter,
     setPendingPrompt,
     toggleTheme,
     createConversation,
@@ -49,27 +51,37 @@ export function CommandPalette() {
     const q = query.trim().toLowerCase();
     const matterItems = matters.map((matter) => ({
       id: matter.id,
-      label: `${casePrimaryLabel(matter)} · ${matter.representedParty} · ${matter.code}`,
+      label: `Caso: ${casePrimaryLabel(matter)} · ${matter.representedParty} · ${matter.code}`,
       matterId: matter.id,
+      href: `/casos/${matter.id}`,
+    }));
+    const clientItems = clients.map((client) => ({
+      id: `cliente-${client.id}`,
+      label: `Cliente: ${client.name}`,
+      href: `/clientes/${client.id}`,
     }));
     const all = [
       ...actions,
       ...matterItems,
+      ...clientItems,
+      { id: "sin-expediente", label: "Contexto: trabajar sin expediente" },
       { id: "theme", label: "Cambiar modo claro / oscuro" },
       { id: "new", label: "Nueva conversación" },
     ];
     return all.filter((item) => item.label.toLowerCase().includes(q));
-  }, [matters, query]);
+  }, [matters, clients, query]);
 
   if (!commandOpen) return null;
 
   function run(item: (typeof items)[number]) {
+    // Un caso o cliente abre su ficha; el contexto de expediente se sincroniza con esa ruta.
     if ("href" in item && item.href) router.push(item.href);
     if ("prompt" in item && item.prompt) {
       setPendingPrompt(item.prompt);
       router.push("/chat");
     }
-    if ("matterId" in item && item.matterId) setActiveMatterId(item.matterId);
+    if ("matterId" in item && typeof item.matterId === "string") setActiveMatterId(item.matterId);
+    if (item.id === "sin-expediente") clearActiveMatter();
     if (item.id === "theme") toggleTheme();
     if (item.id === "new") {
       createConversation();

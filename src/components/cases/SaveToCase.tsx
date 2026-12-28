@@ -10,11 +10,13 @@ export function SaveToCase({
   title,
   body,
   href,
+  disabled = false,
 }: {
   kind: CaseItemKind;
   title: string;
   body: string;
   href: string;
+  disabled?: boolean;
 }) {
   const { cases, activeMatter, saveCaseItem } = useWorkspace();
   const [caseId, setCaseId] = useState(activeMatter.id);
@@ -27,7 +29,7 @@ export function SaveToCase({
         <select
           value={caseId}
           onChange={(event) => setCaseId(event.target.value)}
-          className="ml-1 max-w-[min(100%,220px)] truncate rounded-md border border-border bg-card px-2 py-1 text-xs"
+          className="ml-1 w-[min(100%,180px)] max-w-full truncate rounded-md border border-border bg-card px-2 py-1 text-xs"
         >
           {cases.map((item) => (
             <option key={item.id} value={item.id}>
@@ -38,8 +40,11 @@ export function SaveToCase({
       </label>
       <button
         type="button"
-        className="rounded-md border border-border px-2.5 py-1 text-xs hover:bg-surface-2"
+        className="rounded-md border border-border px-2.5 py-1 text-xs hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-50"
+        disabled={disabled}
+        title={disabled ? "Corrige los datos antes de guardar" : undefined}
         onClick={() => {
+          if (disabled) return;
           saveCaseItem({
             id: `item-${Date.now()}`,
             caseId,

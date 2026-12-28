@@ -6,12 +6,14 @@ import { CaseIdentity } from "@/components/cases/CaseIdentity";
 import { Page, PageHeader } from "@/components/ui/PageHeader";
 import { clientSearchHaystack } from "@/lib/cases/display";
 import { useWorkspace } from "@/lib/store/workspace";
+import { compactErrors, emailError, hasErrors, phoneError, requiredText, taxIdError, type FieldErrors } from "@/lib/forms/validate";
 import type { Client, ClientKind } from "@/lib/types";
 
 export function ClientsView() {
   const { clients, cases, saveClient } = useWorkspace();
   const [query, setQuery] = useState("");
   const [creating, setCreating] = useState(false);
+  const [errors, setErrors] = useState<FieldErrors<"name" | "taxId" | "email" | "phone">>({});
   const [draft, setDraft] = useState({
     name: "",
     taxId: "",
@@ -29,7 +31,14 @@ export function ClientsView() {
   }, [clients, query]);
 
   function createClient() {
-    if (!draft.name.trim()) return;
+    const next = compactErrors<"name" | "taxId" | "email" | "phone">({
+      name: requiredText(draft.name, "Ingresa la razón social o el nombre."),
+      taxId: draft.taxId.trim() ? taxIdError(draft.taxId, draft.kind === "Persona Natural" ? "dni" : "ruc") : null,
+      email: emailError(draft.email),
+      phone: phoneError(draft.phone),
+    });
+    setErrors(next);
+    if (hasErrors(next)) return;
     const client: Client = {
       id: `cli-${Date.now()}`,
       name: draft.name.trim(),
@@ -67,14 +76,23 @@ export function ClientsView() {
       />
 
       {creating && (
-        <div className="mt-4 grid gap-3 rounded-[12px] border border-border bg-card p-4 md:grid-cols-2">
+        <form
+          noValidate
+          className="mt-4 grid gap-3 rounded-[12px] border border-border bg-card p-4 md:grid-cols-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            createClient();
+          }}
+        >
           <label className="text-sm">
-            Razón social o nombre
-            <input value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} className="mt-1 w-full rounded-md border border-border px-3 py-2" />
+            Razón social o nombre *
+            <input value={draft.name} aria-invalid={Boolean(errors.name) || undefined} onChange={(event) => setDraft({ ...draft, name: event.target.value })} className="mt-1 w-full rounded-md border border-border px-3 py-2" />
+            {errors.name && <span className="mt-1 block text-xs text-alto">{errors.name}</span>}
           </label>
           <label className="text-sm">
             RUC / DNI
-            <input value={draft.taxId} onChange={(event) => setDraft({ ...draft, taxId: event.target.value })} className="mt-1 w-full rounded-md border border-border px-3 py-2" />
+            <input value={draft.taxId} onChange={(event) => setDraft({ ...draft, taxId: event.target.value })} aria-invalid={Boolean(errors.taxId) || undefined} className="mt-1 w-full rounded-md border border-border px-3 py-2" />
+            {errors.taxId && <span className="mt-1 block text-xs text-alto">{errors.taxId}</span>}
           </label>
           <label className="text-sm">
             Tipo
@@ -89,25 +107,27 @@ export function ClientsView() {
           </label>
           <label className="text-sm">
             Correo
-            <input value={draft.email} onChange={(event) => setDraft({ ...draft, email: event.target.value })} className="mt-1 w-full rounded-md border border-border px-3 py-2" />
+            <input value={draft.email} onChange={(event) => setDraft({ ...draft, email: event.target.value })} aria-invalid={Boolean(errors.email) || undefined} className="mt-1 w-full rounded-md border border-border px-3 py-2" />
+            {errors.email && <span className="mt-1 block text-xs text-alto">{errors.email}</span>}
           </label>
           <label className="text-sm">
             Teléfono
-            <input value={draft.phone} onChange={(event) => setDraft({ ...draft, phone: event.target.value })} className="mt-1 w-full rounded-md border border-border px-3 py-2" />
+            <input value={draft.phone} onChange={(event) => setDraft({ ...draft, phone: event.target.value })} aria-invalid={Boolean(errors.phone) || undefined} className="mt-1 w-full rounded-md border border-border px-3 py-2" />
+            {errors.phone && <span className="mt-1 block text-xs text-alto">{errors.phone}</span>}
           </label>
           <label className="text-sm md:col-span-2">
             Notas
             <textarea value={draft.notes} onChange={(event) => setDraft({ ...draft, notes: event.target.value })} className="mt-1 min-h-20 w-full rounded-md border border-border px-3 py-2" />
           </label>
           <div className="flex gap-2 md:col-span-2">
-            <button type="button" className="rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground" onClick={createClient}>
+            <button type="submit" className="rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground">
               Guardar cliente
             </button>
             <button type="button" className="rounded-md border border-border px-3 py-2 text-sm" onClick={() => setCreating(false)}>
               Cancelar
             </button>
           </div>
-        </div>
+        </form>
       )}
 
       <ul className="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-3">

@@ -23,6 +23,7 @@ import { casePrimaryLabel } from "@/lib/cases/display";
 import { useOps } from "@/lib/store/ops";
 import { useWorkspace } from "@/lib/store/workspace";
 import { addDays, limaToday } from "@/lib/time";
+import { compactErrors, dateError, hasErrors, isTime, requiredText, type FieldErrors } from "@/lib/forms/validate";
 
 const SEED_HEARINGS: AgendaEvent[] = [
   {
@@ -131,6 +132,8 @@ export function AgendaView() {
   const [kind, setKind] = useState<AgendaEventKind>("audiencia");
   const [matterId, setMatterId] = useState(matters[0]?.id ?? "");
   const [detail, setDetail] = useState("");
+  const [time, setTime] = useState("");
+  const [eventErrors, setEventErrors] = useState<FieldErrors<"title" | "date" | "time">>({});
 
   const allEvents = useMemo(
     () => buildAgendaEvents(deadlines, milestones, customEvents),
@@ -184,18 +187,27 @@ export function AgendaView() {
 
   function addEvent(event: React.FormEvent) {
     event.preventDefault();
-    if (!title.trim() || !date) return;
+    const next = compactErrors<"title" | "date" | "time">({
+      title: requiredText(title, "Ingresa el título del evento."),
+      date: dateError(date),
+      time: time && !isTime(time) ? "Ingresa una hora válida." : null,
+    });
+    setEventErrors(next);
+    if (hasErrors(next)) return;
     const item: AgendaEvent = {
       id: `ev-${Date.now()}`,
       kind,
       title: title.trim(),
       date,
+      time: time || undefined,
       matterId,
       detail: detail.trim() || "Registrado desde Agenda.",
     };
     setCustomEvents((prev) => [...prev, item]);
     setTitle("");
     setDetail("");
+    setTime("");
+    setEventErrors({});
     selectDay(date);
     if (view === "calendario") setFormOpen(false);
   }
@@ -217,7 +229,7 @@ export function AgendaView() {
   }
 
   const form = (
-    <form onSubmit={addEvent} className="space-y-3 rounded-[12px] border border-border bg-card p-4" aria-label="Nuevo evento">
+    <form noValidate onSubmit={addEvent} className="space-y-3 rounded-[12px] border border-border bg-card p-4" aria-label="Nuevo evento">
       <div className="flex items-center justify-between gap-2">
         <h2 className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink">
           <Plus className="h-4 w-4 text-primary-text" aria-hidden="true" />
@@ -238,18 +250,20 @@ export function AgendaView() {
       <label className="block text-xs text-ink-2">
         Título *
         <input
-          required
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder="Ej.: Audiencia de conciliación"
+          aria-invalid={Boolean(eventErrors.title) || undefined}
           className={fieldClass}
         />
+        {eventErrors.title && <span className="mt-1 block text-xs text-alto">{eventErrors.title}</span>}
       </label>
 
       <div className="grid grid-cols-2 gap-2.5">
         <label className="block text-xs text-ink-2">
           Fecha *
-          <input type="date" required value={date} onChange={(e) => setDate(e.target.value)} className={fieldClass} />
+          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-invalid={Boolean(eventErrors.date) || undefined} className={fieldClass} />
+          {eventErrors.date && <span className="mt-1 block text-xs text-alto">{eventErrors.date}</span>}
         </label>
         <label className="block text-xs text-ink-2">
           Tipo
@@ -260,6 +274,12 @@ export function AgendaView() {
           </select>
         </label>
       </div>
+
+      <label className="block text-xs text-ink-2">
+        Hora
+        <input type="time" value={time} onChange={(e) => setTime(e.target.value)} aria-invalid={Boolean(eventErrors.time) || undefined} className={fieldClass} />
+        {eventErrors.time && <span className="mt-1 block text-xs text-alto">{eventErrors.time}</span>}
+      </label>
 
       <label className="block text-xs text-ink-2">
         Expediente
