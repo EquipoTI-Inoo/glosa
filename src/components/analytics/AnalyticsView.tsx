@@ -6,6 +6,7 @@ import { entities, materias } from "@/lib/data/jurisprudence";
 import { computeJurisprudenceAnalytics } from "@/lib/modules/analytics";
 import { searchJurisprudence, yearsAvailable } from "@/lib/search/jurisprudence";
 import { useWorkspace } from "@/lib/store/workspace";
+import { DemoBadge, Page, PageHeader } from "@/components/ui/PageHeader";
 import type { EntityKind } from "@/lib/types";
 
 export function AnalyticsView() {
@@ -38,29 +39,24 @@ export function AnalyticsView() {
   }
 
   return (
-    <div className="h-full overflow-y-auto px-4 py-5 lg:px-8">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-2">
-        Inteligencia jurisprudencial
-      </p>
-      <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="font-serif text-3xl">Analytics jurídico</h1>
-          <span className="rounded-[12px] bg-risk-medium-soft px-2 py-0.5 text-xs text-risk-medium">Demo</span>
-        </div>
-        <button
-          type="button"
-          onClick={askChatStrategy}
-          className="rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-fg hover:opacity-95"
-        >
-          Llevar tendencia al chat
-        </button>
-      </div>
-      <p className="mt-2 max-w-3xl text-sm text-ink-2">
-        Explora tendencias de criterios, distribución porcentual de fallos y resultados por sala u órgano jurisdiccional sobre el corpus de demostración.
-      </p>
+    <Page>
+      <PageHeader
+        title="Analytics"
+        badge={<DemoBadge />}
+        description="Tendencias y sentido de los fallos por órgano y materia."
+        actions={
+          <button
+            type="button"
+            onClick={askChatStrategy}
+            className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-fg hover:opacity-95"
+          >
+            Analizar con Alexia
+          </button>
+        }
+      />
 
       {/* Filtros */}
-      <div className="mt-5 grid gap-3 rounded-[12px] border border-border bg-card p-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-4 grid gap-3 rounded-[12px] border border-border bg-card p-4 sm:grid-cols-2 lg:grid-cols-4">
         <label className="text-xs text-ink-2">
           Órgano jurisdiccional
           <select
@@ -276,7 +272,7 @@ export function AnalyticsView() {
             })}
           </div>
 
-          <h3 className="mt-5 text-xs font-semibold uppercase tracking-wider text-ink-2">
+          <h3 className="mt-5 text-xs font-semibold text-ink-2">
             Participación por materia
           </h3>
           <ul className="mt-2 space-y-1.5 text-xs">
@@ -291,6 +287,6 @@ export function AnalyticsView() {
           </ul>
         </section>
       </div>
-    </div>
+    </Page>
   );
 }

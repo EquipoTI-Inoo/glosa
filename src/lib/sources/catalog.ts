@@ -143,7 +143,7 @@ export const MOST_SEARCHED: { label: string; name: string }[] = [
   { label: "Tribunal Fiscal", name: "Tribunal Fiscal" },
   { label: "SUNAFIL", name: "Superintendencia Nacional de Fiscalización Laboral" },
   {
-    label: "Indecopi",
+    label: "INDECOPI",
     name: "Instituto Nacional de Defensa de la Competencia y de la Protección de la Propiedad Intelectual",
   },
   {
@@ -165,7 +165,7 @@ export const MOST_SEARCHED: { label: string; name: string }[] = [
 /** Siglas de uso corriente. No cambian el nombre del catálogo. */
 export const SOURCE_ALIASES: Record<string, string[]> = {
   "Superintendencia Nacional de Aduanas y de Administración Tributaria": ["SUNAT"],
-  "Instituto Nacional de Defensa de la Competencia y de la Protección de la Propiedad Intelectual": ["Indecopi"],
+  "Instituto Nacional de Defensa de la Competencia y de la Protección de la Propiedad Intelectual": ["INDECOPI"],
   "Autoridad Nacional del Servicio Civil": ["SERVIR"],
   "Superintendencia Nacional de Fiscalización Laboral": ["SUNAFIL"],
   "Superintendencia Nacional de los Registros Públicos": ["SUNARP"],

@@ -101,7 +101,9 @@ export function SourceSelector({ compact = false }: { compact?: boolean }) {
             ))}
           </ul>
           <p className="mt-2 text-xs text-ink-2">
-            {query ? `${matches.length} coincidencias mostradas` : "Escriba para buscar entre las 2,295 entidades."}
+            {query
+              ? `${matches.length} coincidencias`
+              : `Escribe para buscar entre ${legalSources.length.toLocaleString("es-PE")} entidades.`}
           </p>
         </div>
       )}

@@ -7,11 +7,14 @@ import type { Deadline, DeadlineKind, DeadlineStatus } from "@/lib/modules/types
 import { useOps } from "@/lib/store/ops";
 import { casePrimaryLabel } from "@/lib/cases/display";
 import { useWorkspace } from "@/lib/store/workspace";
-
-const TODAY = "2026-12-21";
+import { Page, PageHeader } from "@/components/ui/PageHeader";
+import { formatLongDate } from "@/lib/dates";
+import { limaToday } from "@/lib/time";
 
 export function DeadlinesView() {
   const { activeMatter } = useWorkspace();
+  // Cuenta regresiva contra la fecha real de hoy en America/Lima.
+  const [TODAY] = useState(() => limaToday());
   const { deadlines, setDeadlines } = useOps();
   const [status, setStatus] = useState<"todos" | DeadlineStatus>("todos");
   const [kind, setKind] = useState<"todos" | DeadlineKind>("todos");
@@ -19,7 +22,7 @@ export function DeadlinesView() {
   const [matterId, setMatterId] = useState("todos");
   const [paste, setPaste] = useState("");
   const [title, setTitle] = useState("");
-  const [dueDate, setDueDate] = useState("2026-12-29");
+  const [dueDate, setDueDate] = useState(TODAY);
 
   const materias = [...new Set(deadlines.map((item) => item.materia))];
 
@@ -32,7 +35,7 @@ export function DeadlinesView() {
       if (matterId !== "todos" && item.matterId !== matterId) return false;
       return true;
     });
-  }, [deadlines, status, kind, materia, matterId]);
+  }, [deadlines, status, kind, materia, matterId, TODAY]);
 
   function addDeadline(partial: Partial<Deadline> & Pick<Deadline, "title" | "dueDate">) {
     setDeadlines([
@@ -50,30 +53,32 @@ export function DeadlinesView() {
   }
 
   return (
-    <div className="h-full overflow-y-auto px-4 py-5 lg:px-6">
-      <h1 className="font-serif text-3xl">Radar de plazos</h1>
-      <p className="mt-1 text-sm text-ink-2">Vencimientos procesales y contractuales del estudio. La cuenta regresiva usa el 21 de diciembre de 2026.</p>
+    <Page>
+      <PageHeader
+        title="Radar de plazos"
+        description={`Vencimientos procesales y contractuales. Cuenta regresiva al ${formatLongDate(TODAY)}.`}
+      />
 
       <div className="mt-4 flex flex-wrap gap-2">
-        <select value={status} onChange={(event) => setStatus(event.target.value as typeof status)} className="rounded-md border border-border bg-card px-2 py-1.5 text-sm">
+        <select aria-label="Estado" value={status} onChange={(event) => setStatus(event.target.value as typeof status)} className="rounded-md border border-border bg-card px-2 py-1.5 text-sm">
           <option value="todos">Todos los estados</option>
           <option value="critico">Crítico</option>
           <option value="proximo">Próximo</option>
           <option value="vigente">Vigente</option>
           <option value="cumplido">Cumplido</option>
         </select>
-        <select value={kind} onChange={(event) => setKind(event.target.value as typeof kind)} className="rounded-md border border-border bg-card px-2 py-1.5 text-sm">
+        <select aria-label="Tipo de plazo" value={kind} onChange={(event) => setKind(event.target.value as typeof kind)} className="rounded-md border border-border bg-card px-2 py-1.5 text-sm">
           <option value="todos">Procesal y contractual</option>
           <option value="procesal">Procesal</option>
           <option value="contractual">Contractual</option>
         </select>
-        <select value={materia} onChange={(event) => setMateria(event.target.value)} className="rounded-md border border-border bg-card px-2 py-1.5 text-sm">
+        <select aria-label="Materia" value={materia} onChange={(event) => setMateria(event.target.value)} className="rounded-md border border-border bg-card px-2 py-1.5 text-sm">
           <option value="todas">Todas las materias</option>
           {materias.map((item) => (
             <option key={item}>{item}</option>
           ))}
         </select>
-        <select value={matterId} onChange={(event) => setMatterId(event.target.value)} className="rounded-md border border-border bg-card px-2 py-1.5 text-sm">
+        <select aria-label="Expediente" value={matterId} onChange={(event) => setMatterId(event.target.value)} className="rounded-md border border-border bg-card px-2 py-1.5 text-sm">
           <option value="todos">Todos los expedientes</option>
           {matters.map((matter) => (
             <option key={matter.id} value={matter.id}>
@@ -167,7 +172,7 @@ export function DeadlinesView() {
         </form>
         <div className="rounded-[12px] border border-border bg-card p-4">
           <h2 className="text-sm font-medium">Extraer plazos de un texto</h2>
-          <textarea value={paste} onChange={(event) => setPaste(event.target.value)} className="mt-3 min-h-24 w-full rounded-md border border-border px-3 py-2 text-sm" placeholder="Pegue una resolución o un correo con fechas." />
+          <textarea value={paste} onChange={(event) => setPaste(event.target.value)} className="mt-3 min-h-24 w-full rounded-md border border-border px-3 py-2 text-sm" placeholder="Pega una resolución o un correo con fechas." />
           <button
             type="button"
             className="mt-3 rounded-md border border-border px-3 py-2 text-sm"
@@ -181,6 +186,6 @@ export function DeadlinesView() {
           </button>
         </div>
       </div>
-    </div>
+    </Page>
   );
 }

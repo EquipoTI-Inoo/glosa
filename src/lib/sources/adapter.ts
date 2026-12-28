@@ -30,7 +30,7 @@ export interface LegalSourceAdapter {
 const DEMO_SOURCE_BY_ENTITY: Record<JurisprudenceRecord["entity"], string | null> = {
   "Corte Suprema / PJ": "Corte Suprema de Justicia de la República",
   "Tribunal Constitucional": "Tribunal Constitucional",
-  Indecopi: "Instituto Nacional de Defensa de la Competencia y de la Protección de la Propiedad Intelectual",
+  INDECOPI: "Instituto Nacional de Defensa de la Competencia y de la Protección de la Propiedad Intelectual",
   "Tribunal Fiscal": "Tribunal Fiscal",
   Doctrina: null,
 };

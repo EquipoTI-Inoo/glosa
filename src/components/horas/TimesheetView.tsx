@@ -7,10 +7,14 @@ import { lawyerRates } from "@/lib/data/timesheet";
 import { downloadText, entryAmount, formatMoney, timesheetCsv } from "@/lib/modules/timesheet";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { useOps } from "@/lib/store/ops";
-
-const TODAY = "2026-12-21";
+import { mondayIndex } from "@/lib/modules/calendar";
+import { addDays, limaToday } from "@/lib/time";
+import { Page, PageHeader } from "@/components/ui/PageHeader";
 
 export function TimesheetView() {
+  // Fecha real en America/Lima; la semana empieza el lunes.
+  const [TODAY] = useState(() => limaToday());
+  const weekStart = addDays(TODAY, -mondayIndex(TODAY));
   const params = useSearchParams();
   const { session } = useAuth();
   const { entries, setEntries } = useOps();
@@ -23,7 +27,7 @@ export function TimesheetView() {
   const [currency, setCurrency] = useState<"PEN" | "USD">("PEN");
 
   const dayTotal = entries.filter((entry) => entry.date === TODAY).reduce((sum, entry) => sum + entry.minutes, 0);
-  const week = entries.filter((entry) => entry.date >= "2026-12-15");
+  const week = entries.filter((entry) => entry.date >= weekStart && entry.date <= TODAY);
   const weekTotal = week.reduce((sum, entry) => sum + entry.minutes, 0);
   const amount = useMemo(
     () => week.reduce((sum, entry) => sum + (entry.currency === "PEN" ? entryAmount(entry) : entryAmount(entry) * 3.75), 0),
@@ -31,16 +35,15 @@ export function TimesheetView() {
   );
 
   return (
-    <div className="h-full overflow-y-auto px-4 py-5 lg:px-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="font-serif text-3xl">Horas facturables</h1>
-          <p className="mt-1 text-sm text-ink-2">Registro del día y de la semana, con monto estimado.</p>
-        </div>
-        <button type="button" className="rounded-md border border-border px-3 py-2 text-sm" onClick={() => downloadText("horas-lexia.csv", timesheetCsv(entries))}>
-          Exportar CSV
-        </button>
-      </div>
+    <Page>
+      <PageHeader
+        title="Horas facturables"
+        actions={
+          <button type="button" className="rounded-md border border-border bg-card px-3 py-1.5 text-sm hover:bg-surface-2" onClick={() => downloadText("horas-lexia.csv", timesheetCsv(entries))}>
+            Exportar CSV
+          </button>
+        }
+      />
 
       <div className="mt-4 grid gap-3 sm:grid-cols-3">
         <article className="rounded-[12px] border border-border bg-card px-4 py-3">
@@ -52,7 +55,7 @@ export function TimesheetView() {
           <p className="mt-1 font-serif text-3xl tabular-nums">{(weekTotal / 60).toFixed(1)} h</p>
         </article>
         <article className="rounded-[12px] border border-border bg-card px-4 py-3">
-          <p className="text-xs text-ink-2">Estimado en soles</p>
+          <p className="text-xs text-ink-2">Estimado semanal (S/)</p>
           <p className="mt-1 font-serif text-3xl tabular-nums">{formatMoney(amount, "PEN")}</p>
         </article>
       </div>
@@ -137,6 +140,6 @@ export function TimesheetView() {
           </tbody>
         </table>
       </div>
-    </div>
+    </Page>
   );
 }

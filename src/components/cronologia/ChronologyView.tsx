@@ -3,15 +3,16 @@
 import { useState } from "react";
 import { downloadText } from "@/lib/modules/timesheet";
 import { useOps } from "@/lib/store/ops";
-import { CaseIdentity } from "@/components/cases/CaseIdentity";
-import { caseTag } from "@/lib/cases/display";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { casePrimaryLabel, caseTag } from "@/lib/cases/display";
 import { useWorkspace } from "@/lib/store/workspace";
+import { limaToday } from "@/lib/time";
 
 export function ChronologyView() {
-  const { activeMatter } = useWorkspace();
+  const { activeMatter, matters, setActiveMatterId } = useWorkspace();
   const { milestones, contradictions, setMilestones } = useOps();
   const [title, setTitle] = useState("");
-  const [date, setDate] = useState("2026-12-21");
+  const [date, setDate] = useState(() => limaToday());
   const items = milestones
     .filter((item) => item.matterId === activeMatter.id)
     .slice()
@@ -26,23 +27,35 @@ export function ChronologyView() {
   }
 
   return (
-    <div className="grid h-full min-w-0 overflow-y-auto lg:grid-cols-[1.3fr_0.7fr] lg:overflow-hidden">
-      <section className="min-h-0 overflow-y-auto px-4 py-5 lg:px-6">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h1 className="font-serif text-3xl">Cronología del expediente</h1>
-            <div className="mt-1">
-              <CaseIdentity matter={activeMatter} />
-            </div>
-          </div>
-          <button type="button" className="rounded-md border border-border px-3 py-2 text-sm" onClick={exportChronology}>
-            Exportar cronología
-          </button>
-        </div>
+    <div className="grid min-w-0 lg:h-full lg:grid-cols-[1.3fr_0.7fr] lg:overflow-hidden">
+      <section className="min-h-0 px-4 py-5 lg:overflow-y-auto lg:px-8 lg:py-6">
+        <PageHeader
+          title="Cronología"
+          actions={
+            <button type="button" className="rounded-md border border-border bg-card px-3 py-1.5 text-sm hover:bg-surface-2" onClick={exportChronology}>
+              Exportar
+            </button>
+          }
+        />
+        <label className="mt-3 flex min-w-0 flex-wrap items-center gap-2 text-sm text-ink-2">
+          Caso
+          <select
+            value={activeMatter.id}
+            onChange={(event) => setActiveMatterId(event.target.value)}
+            className="min-w-0 max-w-full rounded-md border border-border bg-card px-2.5 py-1.5 text-sm text-ink"
+          >
+            {matters.map((matter) => (
+              <option key={matter.id} value={matter.id}>
+                {casePrimaryLabel(matter)} · {matter.representedParty}
+              </option>
+            ))}
+          </select>
+          <span className="font-mono text-[11px] text-ink-3">{activeMatter.code}</span>
+        </label>
 
-        <ol className="mt-6 space-y-0">
+        <ol className="mt-5 space-y-0">
           {items.map((item) => (
-            <li key={item.id} className="grid grid-cols-[88px_1fr] gap-4 border-l border-border pb-6 pl-4">
+            <li key={item.id} className="grid grid-cols-[76px_minmax(0,1fr)] gap-3 border-l border-border pb-5 pl-3 sm:grid-cols-[88px_minmax(0,1fr)] sm:gap-4 sm:pl-4">
               <p className="cite text-tinta">{item.date}</p>
               <article className="rounded-[12px] border border-border bg-card p-3">
                 <p className="text-sm font-medium">{item.title}</p>

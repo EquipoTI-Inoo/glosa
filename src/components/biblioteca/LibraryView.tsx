@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Bookmark, BookOpen, Copy, Search, StickyNote } from "lucide-react";
+import { DemoBadge, Page, PageHeader } from "@/components/ui/PageHeader";
 import {
   formatBibliographicCite,
   libraryWorks,
@@ -125,17 +126,12 @@ export function LibraryView() {
   }
 
   return (
-    <div className="h-full overflow-y-auto px-4 py-5 lg:px-8">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-2">
-        Fondo editorial y actualidad
-      </p>
-      <div className="mt-1 flex flex-wrap items-center gap-2">
-        <h1 className="font-serif text-3xl">Biblioteca virtual</h1>
-        <span className="rounded-[12px] bg-risk-medium-soft px-2 py-0.5 text-xs text-risk-medium">Demo</span>
-      </div>
-      <p className="mt-2 max-w-3xl text-sm text-ink-2">
-        Consulta tratados, revistas jurídicas, compendios legislativos y boletines de actualidad normativa en el lector interactivo con búsqueda interna, marcadores, notas al margen y citas bibliográficas.
-      </p>
+    <Page>
+      <PageHeader
+        title="Biblioteca virtual"
+        badge={<DemoBadge />}
+        description="Tratados, revistas y compendios con marcadores, notas y citas."
+      />
 
       {/* Filtros de categoría */}
       <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -315,13 +311,14 @@ export function LibraryView() {
                       key={style}
                       type="button"
                       onClick={() => setCiteStyle(style)}
-                      className={`rounded px-2 py-0.5 text-[11px] uppercase ${
+                      aria-pressed={citeStyle === style}
+                      className={`rounded px-2 py-0.5 text-[11px] ${
                         citeStyle === style
                           ? "bg-primary text-primary-fg"
                           : "border border-border bg-card text-ink-2"
                       }`}
                     >
-                      {style === "juridico" ? "Jurídico PE" : style}
+                      {style === "juridico" ? "Jurídico PE" : style.toUpperCase()}
                     </button>
                   ))}
                   <button
@@ -374,6 +371,6 @@ export function LibraryView() {
           </article>
         </section>
       </div>
-    </div>
+    </Page>
   );
 }

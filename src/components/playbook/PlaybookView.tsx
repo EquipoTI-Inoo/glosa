@@ -19,11 +19,11 @@ export function PlaybookView() {
   }
 
   return (
-    <div className="h-full overflow-y-auto px-4 py-5 lg:px-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="min-w-0 px-4 py-5 lg:px-8 lg:py-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="font-serif text-3xl">Playbook del estudio</h1>
-          <p className="mt-1 text-sm text-ink-2">Posición estándar, repliegue y línea roja. El revisor contrasta los hallazgos con estas reglas.</p>
+          <h1 className="font-serif text-[26px] leading-tight sm:text-[28px]">Playbook</h1>
+          <p className="mt-1 text-sm text-ink-2">Posición estándar, repliegue y línea roja por tipo de contrato.</p>
         </div>
         <button
           type="button"

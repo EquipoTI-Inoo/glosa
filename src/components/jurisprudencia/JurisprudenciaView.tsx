@@ -10,6 +10,7 @@ import { getLegalSourceAdapter } from "@/lib/sources/adapter";
 import { selectedSourceNames, useSourceSelection } from "@/lib/sources/selection";
 import { SaveToCase } from "@/components/cases/SaveToCase";
 import { SourceSelector } from "@/components/sources/SourceSelector";
+import { DemoBadge, Page, PageHeader } from "@/components/ui/PageHeader";
 import { useWorkspace } from "@/lib/store/workspace";
 import type { JurisprudenceRecord, LegalDocType, ResolutionOutcome } from "@/lib/types";
 
@@ -104,19 +105,16 @@ export function JurisprudenciaView() {
     outcome !== "Todos";
 
   return (
-    <div className="h-full overflow-y-auto px-4 py-5 lg:px-8">
-      <span className="v6-eyebrow">Buscador especializado · Corpus ilustrativo</span>
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <h1 className="text-[28px] font-medium tracking-[-0.025em] sm:text-[32px]">
-            Jurisprudencia, normativa <span className="v6-grad">y doctrina</span>
-          </h1>
-          <span className="rounded-[12px] border border-border-strong px-2 py-0.5 text-[10.5px] font-medium uppercase tracking-[0.08em] text-ink-3">
-            Demo
-          </span>
-        </div>
-      </div>
-      <p className="mt-2 max-w-3xl text-sm text-ink-2">{brand.demoNotice}</p>
+    <Page>
+      <PageHeader
+        title={
+          <>
+            Jurisprudencia <span className="v6-grad">y normas</span>
+          </>
+        }
+        badge={<DemoBadge />}
+        description={brand.demoNotice}
+      />
 
       <div className="mt-4">
         <SourceSelector compact />
@@ -130,7 +128,7 @@ export function JurisprudenciaView() {
         <div className="grid gap-3 md:grid-cols-4">
           <label className="md:col-span-4 text-sm">
             <span className="block text-xs font-medium text-ink-2">
-              Búsqueda con operadores lógicos (frase exacta &quot;...&quot;, AND, OR, NOT)
+              Búsqueda (admite &quot;frase exacta&quot;, AND, OR, NOT)
             </span>
             <input
               value={query}
@@ -207,7 +205,7 @@ export function JurisprudenciaView() {
 
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs text-ink-2">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span>Ejemplos rápidos:</span>
+            <span>Ejemplos:</span>
             {[
               '"cláusula penal"',
               "desalojo OR arrendamiento",
@@ -238,11 +236,9 @@ export function JurisprudenciaView() {
 
       {/* Facetas + resultados */}
       <div className="mt-5 grid gap-5 lg:grid-cols-[240px_1fr]">
-        <aside aria-label="Facetas de resultados" className="space-y-4">
+        <aside aria-label="Facetas de resultados" className="space-y-4 lg:sticky lg:top-4 lg:self-start">
           <section className="rounded-[12px] border border-border bg-card p-3.5">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-ink-2">
-              Por tipo ({results.length})
-            </h2>
+            <h2 className="text-xs font-semibold text-ink-2">Por tipo ({results.length})</h2>
             <ul className="mt-2 space-y-1">
               {facets.docTypes.map((bucket) => (
                 <li key={bucket.value}>
@@ -268,9 +264,7 @@ export function JurisprudenciaView() {
           </section>
 
           <section className="rounded-[12px] border border-border bg-card p-3.5">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-ink-2">
-              Sentido del fallo
-            </h2>
+            <h2 className="text-xs font-semibold text-ink-2">Sentido del fallo</h2>
             <ul className="mt-2 space-y-1">
               {facets.outcomes.map((bucket) => (
                 <li key={bucket.value}>
@@ -296,9 +290,7 @@ export function JurisprudenciaView() {
           </section>
 
           <section className="rounded-[12px] border border-border bg-card p-3.5">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-ink-2">
-              Materias activas
-            </h2>
+            <h2 className="text-xs font-semibold text-ink-2">Materias</h2>
             <ul className="mt-2 space-y-1">
               {facets.materias.slice(0, 7).map((bucket) => (
                 <li key={bucket.value}>
@@ -322,7 +314,7 @@ export function JurisprudenciaView() {
 
         <div className="min-w-0 space-y-3">
           <p className="text-xs text-ink-2">
-            {results.length} {results.length === 1 ? "resultado encontrado" : "resultados encontrados"}
+            {results.length} {results.length === 1 ? "resultado" : "resultados"}
           </p>
 
           {results.length === 0 ? (
@@ -417,6 +409,6 @@ export function JurisprudenciaView() {
           )}
         </div>
       </div>
-    </div>
+    </Page>
   );
 }

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { CaseIdentity } from "@/components/cases/CaseIdentity";
+import { Page, PageHeader } from "@/components/ui/PageHeader";
 import { clientSearchHaystack } from "@/lib/cases/display";
 import { useWorkspace } from "@/lib/store/workspace";
 import type { Client, ClientKind } from "@/lib/types";
@@ -46,22 +47,22 @@ export function ClientsView() {
   }
 
   return (
-    <div className="h-full overflow-y-auto px-4 py-5 lg:px-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-3">Estudio</p>
-          <h1 className="mt-1 font-serif text-3xl">Clientes</h1>
-          <p className="mt-1 text-sm text-ink-2">Personas naturales y jurídicas, con sus casos vinculados.</p>
-        </div>
-        <button type="button" className="rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground" onClick={() => setCreating(true)}>
-          Nuevo cliente
-        </button>
-      </div>
+    <Page>
+      <PageHeader
+        title="Clientes"
+        actions={
+          <button type="button" className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground" onClick={() => setCreating(true)}>
+            Nuevo cliente
+          </button>
+        }
+      />
 
       <input
+        type="search"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
         placeholder="Buscar por nombre, RUC, DNI, contacto o correo"
+        aria-label="Buscar cliente"
         className="mt-4 w-full rounded-md border border-border bg-card px-3 py-2 text-sm"
       />
 
@@ -132,6 +133,6 @@ export function ClientsView() {
           );
         })}
       </ul>
-    </div>
+    </Page>
   );
 }

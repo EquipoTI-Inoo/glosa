@@ -14,7 +14,7 @@ export const seedDeadlines: Deadline[] = [
   {
     id: "plz-2",
     matterId: "mat-0097",
-    title: "Apelación ante la Sala de Indecopi",
+    title: "Apelación ante la Sala del INDECOPI",
     dueDate: "2026-12-30",
     kind: "procesal",
     materia: "Consumidor",

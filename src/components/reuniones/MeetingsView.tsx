@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { CaseIdentity } from "@/components/cases/CaseIdentity";
+import { Page, PageHeader } from "@/components/ui/PageHeader";
 import { casePrimaryLabel } from "@/lib/cases/display";
 import { meetingExamples } from "@/lib/data/meetings";
 import type { MeetingAnalysisResult, MeetingRecord } from "@/lib/meetings/types";
@@ -290,32 +291,33 @@ export function MeetingsView() {
   }
 
   return (
-    <div className="h-full min-w-0 overflow-x-hidden overflow-y-auto px-4 py-5 pb-24 lg:px-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="font-serif text-3xl">Notas y reuniones</h1>
-          <p className="mt-1 text-sm text-ink-2">Historial real de minutas. Alexia propone; el abogado revisa y decide.</p>
-        </div>
-        <button
-          type="button"
-          className="rounded-md border border-border px-3 py-2 text-sm"
-          onClick={() => {
-            const next = !tokenOpen;
-            setTokenOpen(next);
-            if (next) void loadTokens();
-          }}
-        >
-          Conectar extensión de Chrome
-        </button>
-      </div>
+    <Page>
+      <PageHeader
+        title="Notas y reuniones"
+        description="Minutas y acuerdos. Alexia propone; el abogado decide."
+        actions={
+          <button
+            type="button"
+            aria-expanded={tokenOpen}
+            className="rounded-md border border-border bg-card px-3 py-1.5 text-sm hover:bg-surface-2"
+            onClick={() => {
+              const next = !tokenOpen;
+              setTokenOpen(next);
+              if (next) void loadTokens();
+            }}
+          >
+            Conectar extensión de Chrome
+          </button>
+        }
+      />
 
       {tokenOpen && (
         <div className="mt-4 rounded-[12px] border border-border bg-card p-4 text-sm">
-          <p>Genere un token personal, cópielo y péguelo en el panel lateral de la extensión.</p>
+          <p>Genera un token y pégalo en el panel lateral de la extensión.</p>
           <ol className="mt-2 list-decimal space-y-1 pl-5 text-ink-2">
-            <li>Abra chrome://extensions y active el modo desarrollador.</li>
-            <li>Pulse «Cargar descomprimida» y elija la carpeta chrome-extension del repositorio.</li>
-            <li>Abra el panel lateral, indique la URL de LexIA y pegue el token.</li>
+            <li>Abre chrome://extensions y activa el modo desarrollador.</li>
+            <li>Pulsa «Cargar descomprimida» y elige la carpeta chrome-extension.</li>
+            <li>Abre el panel lateral, indica la URL de LexIA y pega el token.</li>
           </ol>
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" className="rounded-md bg-primary px-3 py-1.5 text-xs text-primary-fg" onClick={() => void createToken()}>
@@ -489,6 +491,6 @@ export function MeetingsView() {
           )}
         </section>
       </div>
-    </div>
+    </Page>
   );
 }

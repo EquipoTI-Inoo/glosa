@@ -49,13 +49,10 @@ export function RedactorView() {
   }
 
   return (
-    <div className="flex h-full min-w-0 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
-      <section className="w-full border-b border-line p-4 lg:min-h-0 lg:w-[42%] lg:overflow-y-auto lg:border-b-0 lg:border-r lg:p-6">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-2">
-          Redactor
-        </p>
-        <h1 className="mt-1 font-serif text-3xl">Contratos repetitivos</h1>
-        <p className="mt-2 text-sm text-ink-2">{template.legalBasis}</p>
+    <div className="flex min-w-0 flex-col lg:h-full lg:flex-row lg:overflow-hidden">
+      <section className="w-full border-b border-line px-4 py-5 lg:min-h-0 lg:w-[42%] lg:overflow-y-auto lg:border-b-0 lg:border-r lg:px-8 lg:py-6">
+        <h1 className="font-serif text-[26px] leading-tight sm:text-[28px]">Redactor</h1>
+        <p className="mt-1 text-sm text-ink-2">Contratos repetitivos · {template.legalBasis}</p>
 
         <div className="mt-4 grid gap-2">
           {templates.map((item) => (

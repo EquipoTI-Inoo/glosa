@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { FileSearch, GitCompare, FileUp, Send, CheckCircle2 } from "lucide-react";
+import { DemoBadge, Page, PageHeader } from "@/components/ui/PageHeader";
 import {
   analyzeDocument,
   compareDocuments,
@@ -97,17 +98,12 @@ export function DocAssistantView() {
   }
 
   return (
-    <div className="h-full overflow-y-auto px-4 py-5 lg:px-8">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-2">
-        Análisis y documentación
-      </p>
-      <div className="mt-1 flex flex-wrap items-center gap-2">
-        <h1 className="font-serif text-3xl">Asistente documental</h1>
-        <span className="rounded-[12px] bg-risk-medium-soft px-2 py-0.5 text-xs text-risk-medium">Demo</span>
-      </div>
-      <p className="mt-2 max-w-3xl text-sm text-ink-2">
-        Sube o pega documentos para resumirlos, extraer datos jurídicos estructurados, comparar dos versiones cláusula por cláusula o solicitar una resolución que no figure en la base de datos.
-      </p>
+    <Page>
+      <PageHeader
+        title="Asistente documental"
+        badge={<DemoBadge />}
+        description="Resume, extrae datos o compara versiones de un documento."
+      />
 
       <div role="tablist" aria-label="Modos del asistente documental" className="mt-5 flex flex-wrap gap-2 border-b border-border pb-3">
         {[
@@ -414,7 +410,7 @@ export function DocAssistantView() {
               <input
                 value={reqOrgan}
                 onChange={(e) => setReqOrgan(e.target.value)}
-                placeholder="Ej.: Sala Civil Permanente / Indecopi / Tribunal Fiscal"
+                placeholder="Ej.: Sala Civil Permanente / INDECOPI / Tribunal Fiscal"
                 className="mt-1 w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-ink"
               />
             </label>
@@ -471,6 +467,6 @@ export function DocAssistantView() {
           </section>
         </div>
       )}
-    </div>
+    </Page>
   );
 }

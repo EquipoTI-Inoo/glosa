@@ -111,8 +111,8 @@ export function RevisorView() {
 
   return (
     <div className="flex h-full min-w-0 flex-col">
-      <div className="no-print flex flex-wrap items-center gap-2 border-b border-line px-4 py-3">
-        <h1 className="mr-auto font-serif text-2xl">Revisor y redline</h1>
+      <div className="no-print flex flex-wrap items-center gap-2 border-b border-line px-4 py-3 lg:px-8">
+        <h1 className="mr-auto font-serif text-[22px] leading-tight sm:text-2xl">Revisor y redline</h1>
         {sampleContracts.map((contract) => (
           <button
             key={contract.id}

@@ -73,7 +73,7 @@ export function WordEditor({ docId, title, initialText = "", initialHtml, onChan
       Highlight.configure({ multicolor: true }),
       TextAlign.configure({ types: ["heading", "paragraph"] }),
       TableKit.configure({ table: { resizable: false } }),
-      Placeholder.configure({ placeholder: "Escriba el documento…" }),
+      Placeholder.configure({ placeholder: "Escribe el documento…" }),
       CitationMark,
     ],
     content: startHtml,

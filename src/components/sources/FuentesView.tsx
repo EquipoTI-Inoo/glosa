@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { VirtualSourceList } from "@/components/sources/VirtualSourceList";
+import { DemoBadge, PageHeader } from "@/components/ui/PageHeader";
+import { cn } from "@/lib/cn";
 import {
   ALPHABET,
   MOST_SEARCHED,
@@ -18,6 +20,8 @@ import {
   useSourceSelection,
 } from "@/lib/sources/selection";
 
+const chip = "rounded-[8px] border border-border px-2 py-0.5 text-xs hover:bg-surface-2";
+
 export function FuentesView() {
   const selection = useSourceSelection();
   const [query, setQuery] = useState("");
@@ -28,19 +32,21 @@ export function FuentesView() {
   const selectedCount = selection.all ? legalSources.length : selection.names.length;
 
   return (
-    <div className="flex h-full min-w-0 flex-col overflow-hidden px-4 py-4 lg:px-6">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-3">Directorio</p>
-      <div className="mt-1 flex flex-wrap items-end justify-between gap-2">
-        <h1 className="font-serif text-3xl">Fuentes</h1>
-        <span className="rounded-[12px] bg-risk-medium-soft px-2 py-0.5 text-xs text-risk-medium">Demo</span>
-      </div>
-      <p className="mt-2 max-w-3xl text-sm leading-6 text-ink-2">
-        Catálogo de {legalSources.length.toLocaleString("es-PE")} entidades. El contenido que LexIA muestra hoy es de
-        demostración y no proviene en vivo de estas entidades. El índice oficial se conectará después, sin scraping.
-      </p>
+    /*
+      Alto acotado al de <main> (h-full) para que la lista virtual tenga su propio scroll.
+      min-h evita que en pantallas bajas/móvil la lista quede aplastada: en ese caso
+      desplaza <main>, nunca el documento ni la barra lateral.
+    */
+    <div className="flex h-full min-h-[600px] min-w-0 flex-col px-4 py-5 lg:px-8 lg:py-6">
+      <PageHeader
+        title="Fuentes"
+        badge={<DemoBadge title="Catálogo de demostración: el contenido no proviene en vivo de estas entidades." />}
+        description={`${legalSources.length.toLocaleString("es-PE")} entidades. Elige cuáles consulta Alexia.`}
+      />
 
       <div className="mt-4 flex flex-col gap-2 sm:flex-row">
         <input
+          type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Buscar entidad o sigla"
@@ -50,70 +56,69 @@ export function FuentesView() {
         <select
           value={category}
           onChange={(event) => setCategory(event.target.value as SourceCategory | "Todas")}
-          className="rounded-md border border-border bg-card px-2 py-2 text-sm"
+          className="min-w-0 rounded-md border border-border bg-card px-2 py-2 text-sm sm:max-w-[260px]"
           aria-label="Categoría"
         >
-          <option>Todas</option>
+          <option value="Todas">Todas las categorías</option>
           {SOURCE_CATEGORIES.map((item) => (
             <option key={item}>{item}</option>
           ))}
         </select>
       </div>
 
-      <div className="mt-3 flex flex-wrap gap-1">
-        <button
-          type="button"
-          className={`rounded px-1.5 py-0.5 text-xs ${letter === "Todas" ? "bg-primary text-primary-foreground" : "hover:bg-surface-2"}`}
-          onClick={() => setLetter("Todas")}
-        >
-          Todas
-        </button>
-        {ALPHABET.map((item) => (
+      <div className="mt-3 flex flex-wrap gap-1" role="group" aria-label="Filtrar por inicial">
+        {(["Todas", ...ALPHABET] as const).map((item) => (
           <button
             key={item}
             type="button"
-            className={`rounded px-1.5 py-0.5 text-xs ${letter === item ? "bg-primary text-primary-foreground" : "hover:bg-surface-2"}`}
+            aria-pressed={letter === item}
+            className={cn(
+              "min-w-6 rounded px-1.5 py-0.5 text-xs",
+              letter === item ? "bg-primary text-primary-foreground" : "text-ink-2 hover:bg-surface-2",
+            )}
             onClick={() => setLetter(item)}
           >
-            {item}
+            {item === "Todas" ? "A–Z" : item}
           </button>
         ))}
       </div>
 
-      <div className="mt-3">
-        <p className="text-xs font-medium text-ink-2">Más buscadas</p>
-        <div className="mt-1 flex flex-wrap gap-1.5">
-          {MOST_SEARCHED.map((item) => (
-            <button
-              key={item.name}
-              type="button"
-              title={item.name}
-              className="rounded-[12px] border border-border px-2 py-0.5 text-xs hover:bg-surface-2"
-              onClick={() => {
-                setQuery(item.name);
-                setLetter("Todas");
-                setCategory("Todas");
-              }}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
+      <div className="mt-3 flex flex-wrap items-center gap-1.5">
+        <span className="mr-1 text-xs font-medium text-ink-2">Más buscadas</span>
+        {MOST_SEARCHED.map((item) => (
+          <button
+            key={item.name}
+            type="button"
+            title={item.name}
+            className={chip}
+            onClick={() => {
+              setQuery(item.name);
+              setLetter("Todas");
+              setCategory("Todas");
+            }}
+          >
+            {item.label}
+          </button>
+        ))}
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
-        <p className="text-ink-2">
-          {results.length.toLocaleString("es-PE")} {results.length === 1 ? "resultado" : "resultados"} · {selectedCount.toLocaleString("es-PE")} {selectedCount === 1 ? "seleccionada" : "seleccionadas"}
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm">
+        <p className="text-ink-2" aria-live="polite">
+          {results.length.toLocaleString("es-PE")} {results.length === 1 ? "resultado" : "resultados"} ·{" "}
+          {selectedCount.toLocaleString("es-PE")} {selectedCount === 1 ? "seleccionada" : "seleccionadas"}
         </p>
-        <button type="button" className="rounded-md border border-border px-2 py-1 text-xs" onClick={() => setSourceSelection({ all: true, names: [] })}>
-          Todas
-        </button>
-        <button type="button" className="rounded-md border border-border px-2 py-1 text-xs" onClick={selectMostSearched}>
-          Más buscadas
-        </button>
-        <button type="button" className="rounded-md border border-border px-2 py-1 text-xs" onClick={() => setSourceSelection({ all: false, names: [] })}>
-          Ninguna
-        </button>
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Selección rápida">
+          <span className="text-xs text-ink-3">Seleccionar:</span>
+          <button type="button" className={chip} onClick={() => setSourceSelection({ all: true, names: [] })}>
+            Todas
+          </button>
+          <button type="button" className={chip} onClick={selectMostSearched}>
+            Más buscadas
+          </button>
+          <button type="button" className={chip} onClick={() => setSourceSelection({ all: false, names: [] })}>
+            Ninguna
+          </button>
+        </div>
       </div>
 
       {!selection.all && selection.names.length > 0 && (
@@ -122,9 +127,9 @@ export function FuentesView() {
             <button
               key={name}
               type="button"
-              className="max-w-full truncate rounded-[12px] bg-tinta-subtle px-2 py-0.5 text-xs text-tinta"
+              className="max-w-full truncate rounded-[8px] bg-tinta-subtle px-2 py-0.5 text-xs text-tinta"
               onClick={() => toggleSourceName(name)}
-              title={name}
+              title={`Quitar ${name}`}
             >
               {name}
             </button>
@@ -133,7 +138,7 @@ export function FuentesView() {
         </div>
       )}
 
-      <div className="mt-3 flex min-h-0 flex-1 flex-col overflow-hidden rounded-[12px] border border-border bg-card">
+      <div className="mt-3 flex min-h-[260px] flex-1 flex-col overflow-hidden rounded-[12px] border border-border bg-card">
         <VirtualSourceList
           sources={results}
           selected={(name) => isSourceSelected(name, selection)}

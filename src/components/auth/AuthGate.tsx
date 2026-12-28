@@ -38,10 +38,10 @@ export function AuthGate({ children }: { children: ReactNode }) {
     return (
       <AppShell>
         <div className="mx-auto max-w-lg px-6 py-16">
-          <h1 className="text-2xl font-medium">Módulo fuera de esta vista</h1>
+          <h1 className="text-2xl font-medium">Sin acceso a este módulo</h1>
           <p className="mt-3 text-sm leading-6 text-ink-2">
-            El perfil {session.roleLabel} no incluye esta pantalla. Si necesita acceso, pídalo al
-            administrador de su estudio.
+            El perfil {session.roleLabel} no incluye esta pantalla. Si necesitas acceso, pídelo al
+            administrador de tu estudio.
           </p>
           <Link href="/inicio" className="mt-6 inline-block text-sm text-primary-text underline">
             Volver al inicio

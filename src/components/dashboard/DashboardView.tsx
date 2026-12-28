@@ -18,6 +18,9 @@ import { useOps } from "@/lib/store/ops";
 import { CaseIdentity } from "@/components/cases/CaseIdentity";
 import { casePrimaryLabel } from "@/lib/cases/display";
 import { useWorkspace } from "@/lib/store/workspace";
+import { shortDate } from "@/lib/modules/calendar";
+import { sentence } from "@/lib/text";
+import { limaToday } from "@/lib/time";
 
 export function DashboardView() {
   const router = useRouter();
@@ -25,9 +28,11 @@ export function DashboardView() {
   const { deadlines } = useOps();
   const [prompt, setPrompt] = useState("");
 
-  const upcomingDeadlines = [...deadlines]
-    .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
-    .slice(0, 3);
+  const [today] = useState(() => limaToday());
+  // Solo plazos pendientes desde hoy (America/Lima); si no hay, se muestran los más recientes.
+  const sorted = [...deadlines].sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+  const pending = sorted.filter((item) => !item.done && item.dueDate >= today);
+  const upcomingDeadlines = (pending.length ? pending : sorted).slice(0, 3);
 
   function askAlexia(event: FormEvent) {
     event.preventDefault();
@@ -40,7 +45,7 @@ export function DashboardView() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1240px] space-y-6 px-4 py-6 lg:px-8 lg:py-7">
+    <div className="mx-auto w-full max-w-[1240px] space-y-5 px-4 py-5 lg:px-8 lg:py-6">
       {/* Hero banner — v6 AGG warm sunset city rounded 22px */}
       <section className="relative overflow-hidden rounded-[22px] bg-[#120E1B] p-6 text-white sm:p-8">
         <div
@@ -58,10 +63,7 @@ export function DashboardView() {
         />
 
         <div className="relative z-10 max-w-[780px]">
-          <p className="text-[12px] font-medium text-white/75">
-            Buenos días · Espacio del estudio
-          </p>
-          <h1 className="mt-2 font-display text-[28px] font-extrabold leading-[1.08] tracking-[-0.035em] text-white sm:text-[38px]">
+          <h1 className="font-display text-[28px] font-extrabold leading-[1.08] tracking-[-0.035em] text-white sm:text-[38px]">
             ¿Qué expediente quieres <span className="v6-grad">revisar hoy?</span>
           </h1>
 
@@ -98,19 +100,19 @@ export function DashboardView() {
               href="/revisor"
               className="rounded-[12px] border border-white/18 bg-white/[0.08] px-3.5 py-2 text-[13px] font-medium text-white/95 backdrop-blur-sm transition hover:bg-white/[0.15]"
             >
-              Revisar contrato con redline
+              Revisar contrato
             </Link>
             <Link
               href="/jurisprudencia"
               className="rounded-[12px] border border-white/18 bg-white/[0.08] px-3.5 py-2 text-[13px] font-medium text-white/95 backdrop-blur-sm transition hover:bg-white/[0.15]"
             >
-              Buscar normativa y jurisprudencia
+              Buscar jurisprudencia
             </Link>
             <Link
               href={`/casos/${activeMatter.id}`}
               className="rounded-[12px] border border-white/18 bg-white/[0.08] px-3.5 py-2 text-[13px] font-medium text-white/95 backdrop-blur-sm transition hover:bg-white/[0.15]"
             >
-              Continuar revisión de {casePrimaryLabel(activeMatter)}
+              Continuar con {casePrimaryLabel(activeMatter)}
             </Link>
           </div>
         </div>
@@ -123,19 +125,18 @@ export function DashboardView() {
           <div className="flex items-center justify-between border-b border-border px-6 py-4">
             <h2 className="font-display text-[17px] font-bold text-ink">Expedientes recientes</h2>
             <Link
-              href="/revisor"
+              href="/casos"
               className="inline-flex items-center gap-1 font-display text-[13px] font-bold text-primary-text transition hover:underline"
             >
-              Abrir revisor <ArrowRight size={13} />
+              Ver casos <ArrowRight size={13} />
             </Link>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-[13.5px]">
               <thead>
-                <tr className="border-b border-border text-[11px] font-bold uppercase tracking-[0.1em] text-ink-3">
+                <tr className="border-b border-border text-[12px] font-semibold text-ink-3">
                   <th className="px-4 py-3">Caso</th>
-                  <th className="px-3 py-3">Cliente y parte</th>
-                  <th className="hidden px-3 py-3 xl:table-cell">Materia</th>
+                  <th className="hidden px-3 py-3 md:table-cell">Materia</th>
                   <th className="px-4 py-3 text-right">Estado</th>
                 </tr>
               </thead>
@@ -169,19 +170,13 @@ export function DashboardView() {
                           <CaseIdentity matter={matter} compact />
                         </Link>
                       </td>
-                      <td className="px-3 py-3.5 align-top">
-                        <Link href={`/casos/${matter.id}`} className="font-semibold text-ink hover:underline">
-                          {matter.client}
-                        </Link>
-                        <p className="mt-0.5 text-[12.5px] text-ink-3">{matter.representedParty}</p>
-                      </td>
-                      <td className="hidden whitespace-nowrap px-3 py-3.5 align-top text-ink-2 xl:table-cell">
+                      <td className="hidden px-3 py-3.5 align-top text-ink-2 md:table-cell">
                         {matter.area}
                       </td>
                       <td className="whitespace-nowrap px-4 py-3.5 text-right align-top">
                         <span className={`inline-flex items-center gap-1.5 rounded-[8px] px-2.5 py-1 text-[12px] font-semibold ${badgeStyle}`}>
                           <span className={`h-1.5 w-1.5 rounded-full ${dotStyle}`} />
-                          {matter.status}
+                          {sentence(matter.status)}
                         </span>
                       </td>
                     </tr>
@@ -208,8 +203,8 @@ export function DashboardView() {
                   key={item.id}
                   className={`rounded-[12px] border-l-[3px] bg-background/60 px-4 py-3 ${high ? "border-l-[#F49AB6]" : "border-l-[#B98AF0]"}`}
                 >
-                  <p className="font-display text-[11px] font-bold uppercase tracking-[0.06em] text-primary-text">
-                    {high ? "Prioridad alta" : "Seguimiento"} · {item.dueDate}
+                  <p className="font-display text-[12px] font-semibold text-primary-text">
+                    {high ? "Prioridad alta" : "Seguimiento"} · {shortDate(item.dueDate)}
                   </p>
                   <p className="mt-1 font-display text-[14px] font-bold text-ink">{item.title}</p>
                   <p className="mt-0.5 text-[12.5px] text-ink-2">
@@ -220,9 +215,7 @@ export function DashboardView() {
             })}
             {conversations[0] && (
               <div className="rounded-[12px] border border-border px-4 py-3">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-3">
-                  Conversación reciente con Alexia
-                </p>
+                <p className="text-[12px] font-medium text-ink-3">Última conversación con Alexia</p>
                 <Link
                   href="/chat"
                   className="mt-1 block font-display text-[13.5px] font-bold text-ink hover:text-primary-text"
@@ -238,16 +231,15 @@ export function DashboardView() {
       {/* Módulos especializados (Tirant features) */}
       <section className="v6-card overflow-hidden">
         <div className="flex items-center justify-between border-b border-border px-6 py-4">
-          <span className="v6-eyebrow">Módulos especializados</span>
-          <span className="text-[12px] text-ink-3">Todo el entorno jurídico integrado</span>
+          <h2 className="font-display text-[17px] font-bold text-ink">Módulos</h2>
         </div>
         <div className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-5">
           {[
             { href: "/asistente-documental", label: "Asistente documental", desc: "Resumen, extracción y comparador", icon: FileSearch },
             { href: "/biblioteca", label: "Biblioteca virtual", desc: "Obras, compendios y citas", icon: BookMarked },
-            { href: "/analytics", label: "Analytics jurídico", desc: "Tendencias y órganos", icon: BarChart3 },
+            { href: "/analytics", label: "Analytics", desc: "Tendencias y órganos", icon: BarChart3 },
             { href: "/herramientas", label: "Herramientas", desc: "Diccionario, UIT y traductor", icon: Wrench },
-            { href: "/agenda", label: "Agenda y calendario", desc: "Plazos y exportación ICS", icon: CalendarDays },
+            { href: "/agenda", label: "Agenda", desc: "Calendario y exportación .ics", icon: CalendarDays },
           ].map((mod) => {
             const Icon = mod.icon;
             return (
