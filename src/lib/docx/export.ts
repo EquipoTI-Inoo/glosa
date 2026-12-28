@@ -16,7 +16,7 @@ import {
 type Mark = { type: string; attrs?: Record<string, unknown> };
 type DocNode = {
   type: string;
-  attrs?: Record<string, unknown>;
+  attrs?: Record<string, unknown> | null;
   content?: DocNode[];
   text?: string;
   marks?: Mark[];
@@ -29,11 +29,27 @@ const ALIGN: Record<string, (typeof AlignmentType)[keyof typeof AlignmentType]> 
   justify: AlignmentType.JUSTIFIED,
 };
 
+const MAX_LIST_LEVEL = 5;
+
+function sanitizeHexColor(raw: unknown): string | undefined {
+  if (typeof raw !== "string") return undefined;
+  const clean = raw.trim().replace(/^#/, "");
+  if (/^[0-9a-fA-F]{6}$/.test(clean)) return clean.toUpperCase();
+  if (/^[0-9a-fA-F]{3}$/.test(clean)) {
+    return clean
+      .split("")
+      .map((ch) => ch + ch)
+      .join("")
+      .toUpperCase();
+  }
+  return undefined;
+}
+
 function runFromText(text: string, marks: Mark[] = []) {
   const style = marks.find((mark) => mark.type === "textStyle")?.attrs ?? {};
   const highlight = marks.find((mark) => mark.type === "highlight")?.attrs?.color;
   const citation = marks.some((mark) => mark.type === "citation");
-  const color = citation ? "254A7C" : typeof style.color === "string" ? style.color.replace("#", "") : undefined;
+  const color = citation ? "254A7C" : sanitizeHexColor(style.color);
   const size = typeof style.fontSize === "string" ? Number.parseInt(style.fontSize, 10) * 2 : 22;
   return new TextRun({
     text,
@@ -41,8 +57,8 @@ function runFromText(text: string, marks: Mark[] = []) {
     italics: marks.some((mark) => mark.type === "italic"),
     underline: marks.some((mark) => mark.type === "underline") ? {} : undefined,
     strike: marks.some((mark) => mark.type === "strike"),
-    font: typeof style.fontFamily === "string" ? style.fontFamily : "Times New Roman",
-    size: Number.isFinite(size) ? size : 22,
+    font: typeof style.fontFamily === "string" && style.fontFamily.trim() ? style.fontFamily : "Times New Roman",
+    size: Number.isFinite(size) && size >= 8 && size <= 200 ? size : 22,
     color,
     highlight: typeof highlight === "string" ? "yellow" : undefined,
   });
@@ -69,55 +85,62 @@ function paragraphFrom(node: DocNode, extra?: { bullet?: boolean; numbering?: bo
           ? HeadingLevel.HEADING_2
           : HeadingLevel.HEADING_3
       : undefined;
+  const clampedLevel = Math.min(Math.max(extra?.level ?? 0, 0), MAX_LIST_LEVEL);
   return new Paragraph({
     heading,
     alignment: align,
     spacing: { after: 160, line: 360 },
-    bullet: extra?.bullet ? { level: extra.level ?? 0 } : undefined,
-    numbering: extra?.numbering ? { reference: "glosa-numbering", level: extra.level ?? 0 } : undefined,
+    bullet: extra?.bullet ? { level: clampedLevel } : undefined,
+    numbering: extra?.numbering ? { reference: "glosa-numbering", level: clampedLevel } : undefined,
     children: inlineRuns(node.content),
   });
 }
 
 function blocksFrom(nodes: DocNode[] | undefined, level = 0): (Paragraph | Table)[] {
   const out: (Paragraph | Table)[] = [];
+  const safeLevel = Math.min(Math.max(level, 0), MAX_LIST_LEVEL);
   for (const node of nodes ?? []) {
+    if (!node || typeof node !== "object") continue;
     if (node.type === "paragraph" || node.type === "heading") out.push(paragraphFrom(node));
     else if (node.type === "bulletList" || node.type === "orderedList") {
       for (const item of node.content ?? []) {
-        for (const child of item.content ?? []) {
+        for (const child of item?.content ?? []) {
           if (child.type === "paragraph") {
             out.push(
               paragraphFrom(child, {
                 bullet: node.type === "bulletList",
                 numbering: node.type === "orderedList",
-                level,
+                level: safeLevel,
               }),
             );
           } else if (child.type === "bulletList" || child.type === "orderedList") {
-            out.push(...blocksFrom([child], level + 1));
+            out.push(...blocksFrom([child], safeLevel + 1));
           }
         }
       }
     } else if (node.type === "table") {
-      out.push(
-        new Table({
-          width: { size: 100, type: WidthType.PERCENTAGE },
-          rows: (node.content ?? []).map(
-            (row) =>
-              new TableRow({
-                children: (row.content ?? []).map(
-                  (cell) =>
-                    new TableCell({
-                      children: blocksFrom(cell.content).filter((item): item is Paragraph => item instanceof Paragraph),
-                    }),
-                ),
-              }),
-          ),
-        }),
-      );
+      const tableRows = (node.content ?? [])
+        .map((row) => {
+          const cells = (row?.content ?? []).map((cell) => {
+            const cellParagraphs = blocksFrom(cell?.content).filter((item): item is Paragraph => item instanceof Paragraph);
+            return new TableCell({
+              // OOXML exige al menos un <w:p> en cada celda de tabla.
+              children: cellParagraphs.length ? cellParagraphs : [new Paragraph({ children: [] })],
+            });
+          });
+          return cells.length ? new TableRow({ children: cells }) : null;
+        })
+        .filter((row): row is TableRow => row !== null);
+      if (tableRows.length) {
+        out.push(
+          new Table({
+            width: { size: 100, type: WidthType.PERCENTAGE },
+            rows: tableRows,
+          }),
+        );
+      }
     } else if (node.content) {
-      out.push(...blocksFrom(node.content, level));
+      out.push(...blocksFrom(node.content, safeLevel));
     }
   }
   return out;
@@ -142,7 +165,7 @@ function textParagraphs(body: string) {
   });
 }
 
-const numberingLevels: ILevelsOptions[] = [0, 1, 2].map((level) => ({
+const numberingLevels: ILevelsOptions[] = [0, 1, 2, 3, 4, 5].map((level) => ({
   level,
   format: LevelFormat.DECIMAL,
   text: `%${level + 1}.`,

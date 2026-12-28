@@ -21,7 +21,7 @@ export async function GET(_request: Request, ctx: RouteContext<"/api/clients/[id
 }
 
 export async function PATCH(request: Request, ctx: RouteContext<"/api/clients/[id]">) {
-  const auth = await requireSession();
+  const auth = await requireSession(request);
   if (auth.error) return auth.error;
   try {
     const { id } = await ctx.params;
@@ -29,6 +29,9 @@ export async function PATCH(request: Request, ctx: RouteContext<"/api/clients/[i
     const current = await store.getClient(auth.session.firmId, id);
     if (!current) return jsonError("Cliente no encontrado.", 404);
     const input = parseClientInput(await readJson(request));
+    if ("name" in input && !input.name) {
+      return jsonError("Indique la razón social o el nombre del cliente.", 400);
+    }
     const client: Client = {
       ...current,
       ...Object.fromEntries(Object.entries(input).filter(([, value]) => value !== undefined)),

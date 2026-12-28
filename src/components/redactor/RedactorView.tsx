@@ -9,7 +9,7 @@ import {
 } from "@/lib/contracts/render";
 import { errorLabels, unsafeDraftReasons, validateTemplate } from "@/lib/contracts/validate";
 import { SaveToCase } from "@/components/cases/SaveToCase";
-import { WordEditor } from "@/components/editor/WordEditor";
+import { clearEditorDraft, WordEditor } from "@/components/editor/WordEditor";
 import { cn } from "@/lib/cn";
 
 const STEPS = ["Plantilla", "Variables", "Cláusulas"];
@@ -59,7 +59,7 @@ export function RedactorView() {
 
   function applyTemplate(id: string) {
     const next = templates.find((item) => item.id === id) ?? templates[0];
-    localStorage.removeItem("glosa.doc.redactor-" + next.id);
+    clearEditorDraft("redactor-" + next.id);
     setTemplateId(next.id);
     setValues(defaultValues(next));
     setClauses(defaultClauses(next));
@@ -94,7 +94,7 @@ export function RedactorView() {
       setStep(1);
       return;
     }
-    localStorage.removeItem("glosa.doc.redactor-" + template.id);
+    clearEditorDraft("redactor-" + template.id);
     setDraft(preview);
     setEdited(false);
     setEditorKey((value) => value + 1);

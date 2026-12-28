@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import Link from "next/link";
 import { CalendarDays, ChevronLeft, ChevronRight, Download, List, Plus, X } from "lucide-react";
-import { DemoBadge, Page, PageHeader } from "@/components/ui/PageHeader";
+import { Page, PageHeader } from "@/components/ui/PageHeader";
 import { buildAgendaEvents, generateIcsCalendar, type AgendaEvent, type AgendaEventKind } from "@/lib/modules/agenda";
 import {
   WEEKDAYS_SHORT,
@@ -24,27 +24,6 @@ import { useOps } from "@/lib/store/ops";
 import { useWorkspace } from "@/lib/store/workspace";
 import { addDays, limaToday } from "@/lib/time";
 import { compactErrors, dateError, hasErrors, isTime, requiredText, type FieldErrors } from "@/lib/forms/validate";
-
-const SEED_HEARINGS: AgendaEvent[] = [
-  {
-    id: "aud-1",
-    kind: "audiencia",
-    title: "Audiencia de pruebas — Desalojo comercial",
-    date: "2026-12-28",
-    time: "10:00",
-    matterId: "mat-0064",
-    detail: "14.° Juzgado Civil de Lima · Mesa virtual SINOE",
-  },
-  {
-    id: "aud-2",
-    kind: "audiencia",
-    title: "Vista de la causa — Apelación INDECOPI",
-    date: "2027-01-06",
-    time: "15:30",
-    matterId: "mat-0097",
-    detail: "Sala Especializada en Protección al Consumidor",
-  },
-];
 
 type ViewMode = "calendario" | "lista";
 
@@ -114,12 +93,11 @@ function EventItem({
 
 export function AgendaView() {
   const { matters } = useWorkspace();
-  const { deadlines, milestones } = useOps();
+  const { deadlines, milestones, customEvents, setCustomEvents, createDeadline } = useOps();
   const [today] = useState(() => limaToday());
   const [view, setView] = useState<ViewMode>("calendario");
   const [month, setMonth] = useState<MonthRef>(() => monthOf(today));
   const [selected, setSelected] = useState(today);
-  const [customEvents, setCustomEvents] = useState<AgendaEvent[]>(SEED_HEARINGS);
   const [matterFilter, setMatterFilter] = useState<string>("Todos");
   const [kindFilter, setKindFilter] = useState<AgendaEventKind | "Todos">("Todos");
   const [formOpen, setFormOpen] = useState(false);
@@ -185,7 +163,7 @@ export function AgendaView() {
     setFormOpen(true);
   }
 
-  function addEvent(event: React.FormEvent) {
+  async function addEvent(event: React.FormEvent) {
     event.preventDefault();
     const next = compactErrors<"title" | "date" | "time">({
       title: requiredText(title, "Ingresa el título del evento."),
@@ -194,16 +172,29 @@ export function AgendaView() {
     });
     setEventErrors(next);
     if (hasErrors(next)) return;
-    const item: AgendaEvent = {
-      id: `ev-${Date.now()}`,
-      kind,
-      title: title.trim(),
-      date,
-      time: time || undefined,
-      matterId,
-      detail: detail.trim() || "Registrado desde Agenda.",
-    };
-    setCustomEvents((prev) => [...prev, item]);
+    const selectedMatterId = matterId || matters[0]?.id || "";
+    if (kind === "plazo" && selectedMatterId) {
+      const targetMatter = matters.find((m) => m.id === selectedMatterId);
+      await createDeadline({
+        matterId: selectedMatterId,
+        title: title.trim(),
+        dueDate: date,
+        kind: "procesal",
+        materia: targetMatter?.area ?? "",
+        source: detail.trim() || "Registrado desde Agenda",
+      });
+    } else {
+      const item: AgendaEvent = {
+        id: `ev-${Date.now()}`,
+        kind,
+        title: title.trim(),
+        date,
+        time: time || undefined,
+        matterId: selectedMatterId,
+        detail: detail.trim() || "Registrado desde Agenda.",
+      };
+      setCustomEvents([...customEvents, item]);
+    }
     setTitle("");
     setDetail("");
     setTime("");
@@ -315,7 +306,6 @@ export function AgendaView() {
     <Page>
       <PageHeader
         title="Agenda"
-        badge={<DemoBadge />}
         description="Plazos, audiencias e hitos de tus expedientes."
         actions={
           <>

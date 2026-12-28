@@ -1,14 +1,10 @@
+import { clientIp } from "@/lib/auth/rate-limit";
 import { jsonError } from "@/lib/http";
 import { checkRateLimit, DEMO_RATE_LIMIT } from "@/lib/demo/rate-limit";
 import { saveDemoRequest } from "@/lib/demo/store";
 import { MAX_BODY_BYTES, normalizeDemoInput, validateDemoInput } from "@/lib/demo/validate";
 
 const NOINDEX = { "X-Robots-Tag": "noindex, nofollow", "Cache-Control": "no-store" } as const;
-
-function clientIp(request: Request) {
-  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  return forwarded || request.headers.get("x-real-ip")?.trim() || "anon";
-}
 
 /** Solicitud de demostración de la web pública. */
 export async function POST(request: Request) {

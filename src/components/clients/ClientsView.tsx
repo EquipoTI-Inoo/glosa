@@ -13,6 +13,8 @@ export function ClientsView() {
   const { clients, cases, saveClient } = useWorkspace();
   const [query, setQuery] = useState("");
   const [creating, setCreating] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [errors, setErrors] = useState<FieldErrors<"name" | "taxId" | "email" | "phone">>({});
   const [draft, setDraft] = useState({
     name: "",
@@ -30,7 +32,7 @@ export function ClientsView() {
     return clients.filter((client) => clientSearchHaystack(client).includes(q));
   }, [clients, query]);
 
-  function createClient() {
+  async function createClient() {
     const next = compactErrors<"name" | "taxId" | "email" | "phone">({
       name: requiredText(draft.name, "Ingresa la razón social o el nombre."),
       taxId: draft.taxId.trim() ? taxIdError(draft.taxId, draft.kind === "Persona Natural" ? "dni" : "ruc") : null,
@@ -39,6 +41,8 @@ export function ClientsView() {
     });
     setErrors(next);
     if (hasErrors(next)) return;
+    setSaving(true);
+    setSaveError(null);
     const client: Client = {
       id: `cli-${Date.now()}`,
       name: draft.name.trim(),
@@ -50,7 +54,12 @@ export function ClientsView() {
       notes: draft.notes.trim(),
       updatedAt: new Date().toISOString().slice(0, 10),
     };
-    saveClient(client);
+    const res = await saveClient(client);
+    setSaving(false);
+    if (!res.ok) {
+      setSaveError(res.error || "No se pudo guardar el cliente en el servidor.");
+      return;
+    }
     setCreating(false);
     setDraft({ name: "", taxId: "", kind: "Persona Jurídica", contact: "", email: "", phone: "", notes: "" });
   }
@@ -81,9 +90,10 @@ export function ClientsView() {
           className="mt-4 grid gap-3 rounded-[12px] border border-border bg-card p-4 md:grid-cols-2"
           onSubmit={(event) => {
             event.preventDefault();
-            createClient();
+            void createClient();
           }}
         >
+          {saveError && <p className="text-xs text-alto md:col-span-2">{saveError}</p>}
           <label className="text-sm">
             Razón social o nombre *
             <input value={draft.name} aria-invalid={Boolean(errors.name) || undefined} onChange={(event) => setDraft({ ...draft, name: event.target.value })} className="mt-1 w-full rounded-md border border-border px-3 py-2" />
@@ -120,8 +130,8 @@ export function ClientsView() {
             <textarea value={draft.notes} onChange={(event) => setDraft({ ...draft, notes: event.target.value })} className="mt-1 min-h-20 w-full rounded-md border border-border px-3 py-2" />
           </label>
           <div className="flex gap-2 md:col-span-2">
-            <button type="submit" className="rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground">
-              Guardar cliente
+            <button type="submit" disabled={saving} className="rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground disabled:opacity-60">
+              {saving ? "Guardando…" : "Guardar cliente"}
             </button>
             <button type="button" className="rounded-md border border-border px-3 py-2 text-sm" onClick={() => setCreating(false)}>
               Cancelar

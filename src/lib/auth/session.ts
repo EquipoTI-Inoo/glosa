@@ -43,7 +43,7 @@ const ALL_PATHS = [
 ];
 
 export const roleAccess: Record<RoleId, string[]> = {
-  admin: ALL_PATHS,
+  admin: [...ALL_PATHS, "/usuarios"],
   socio: ALL_PATHS,
   abogado: ALL_PATHS,
   practicante: [

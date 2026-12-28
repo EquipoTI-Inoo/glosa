@@ -18,7 +18,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const auth = await requireSession();
+  const auth = await requireSession(request);
   if (auth.error) return auth.error;
   try {
     const input = parseClientInput(await readJson(request));

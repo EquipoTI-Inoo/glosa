@@ -6,10 +6,9 @@ import { MAX_UPLOAD_BYTES } from "@/lib/storage";
 const TOO_LARGE = "El archivo supera el tamaño máximo de 15 MB.";
 
 export async function POST(request: Request) {
-  const auth = await requireSession();
+  const auth = await requireSession(request);
   if (auth.error) return auth.error;
 
-  // Rechaza antes de leer el cuerpo si el tamaño declarado ya excede el límite.
   const declared = Number(request.headers.get("content-length") ?? 0);
   if (declared > MAX_UPLOAD_BYTES + 1024 * 1024) return jsonError(TOO_LARGE, 413);
 
@@ -32,14 +31,22 @@ export async function POST(request: Request) {
       type: file.type,
       buffer,
     });
+    const emptyWarning =
+      text.length === 0
+        ? "El documento no contiene texto seleccionable (puede ser un escaneo o imagen sin OCR)."
+        : undefined;
     return Response.json({
       name: file.name,
       mime: file.type,
       size: file.size,
       text,
+      ...(emptyWarning ? { emptyWarning } : {}),
     });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "No se pudo leer el archivo.";
-    return jsonError(message, 400);
+    if (error instanceof Error && error.message.startsWith("Formato no soportado")) {
+      return jsonError(error.message, 400);
+    }
+    console.error("[LexIA] Error al extraer texto de documento:", error);
+    return jsonError("No se pudo leer el contenido del archivo. Verifique que no esté dañado ni protegido con contraseña.", 400);
   }
 }

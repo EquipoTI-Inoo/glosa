@@ -143,7 +143,7 @@ describe("C3 · sesiones", () => {
     const session = await readSessionFromToken(token);
     expect(session?.role).toBe("abogado");
     expect(session?.firmId).toBe(DEMO_FIRM_ID);
-    await logoutRoute();
+    await logoutRoute(jsonRequest("/api/auth/logout", "POST", {}));
     expect(await readSessionFromToken(token)).toBeNull();
   });
 });
@@ -170,7 +170,8 @@ describe("login: límite de intentos", () => {
       }),
     );
     expect(otherIp.status).toBe(200);
-  });
+    // Cada intento ejecuta scrypt (también para usuarios inexistentes, contra ataques de timing): es lento a propósito.
+  }, 30_000);
 });
 
 describe("cambio de contraseña", () => {

@@ -14,7 +14,11 @@ async function main() {
     process.exit(1);
   }
 
-  const client = new pg.Client({ connectionString: databaseUrl });
+  const ssl =
+    process.env.DATABASE_SSL?.trim().toLowerCase() === "true"
+      ? { rejectUnauthorized: process.env.DATABASE_SSL_REJECT_UNAUTHORIZED !== "false" }
+      : undefined;
+  const client = new pg.Client({ connectionString: databaseUrl, ssl });
   await client.connect();
   try {
     await client.query(`

@@ -22,7 +22,7 @@ export async function GET(_request: Request, ctx: RouteContext<"/api/agents/[id]
 }
 
 export async function PATCH(request: Request, ctx: RouteContext<"/api/agents/[id]">) {
-  const auth = await requireSession();
+  const auth = await requireSession(request);
   if (auth.error) return auth.error;
   if (!canManageUsers(auth.session.role)) {
     return forbidden("Solo un administrador o socio puede configurar agentes.");
@@ -56,8 +56,8 @@ export async function PATCH(request: Request, ctx: RouteContext<"/api/agents/[id
 }
 
 /** Archiva el agente: deja de listarse y de ejecutarse, pero conserva runs, propuestas y fuentes. */
-export async function DELETE(_request: Request, ctx: RouteContext<"/api/agents/[id]">) {
-  const auth = await requireSession();
+export async function DELETE(request: Request, ctx: RouteContext<"/api/agents/[id]">) {
+  const auth = await requireSession(request);
   if (auth.error) return auth.error;
   if (!canManageUsers(auth.session.role)) {
     return forbidden("Solo un administrador o socio puede archivar agentes.");

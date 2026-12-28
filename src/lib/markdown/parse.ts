@@ -49,6 +49,7 @@ export const INTERNAL_ROUTES = [
   "horas",
   "playbook",
   "due-diligence",
+  "usuarios",
 ] as const;
 
 const ROUTE_ALT = [...INTERNAL_ROUTES].sort((a, b) => b.length - a.length).join("|");

@@ -99,6 +99,10 @@ export function pick<T extends Record<string, unknown>, K extends string>(
 }
 
 export async function readJson(request: Request): Promise<Record<string, unknown>> {
+  const contentType = request.headers.get("content-type");
+  if (contentType && !contentType.toLowerCase().includes("application/json")) {
+    throw new ValidationError("El cuerpo de la petición debe enviarse como application/json.");
+  }
   try {
     const parsed = (await request.json()) as unknown;
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {

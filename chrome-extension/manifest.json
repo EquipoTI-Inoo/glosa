@@ -32,6 +32,7 @@
     "https://*.pj.gob.pe/*",
     "https://*.indecopi.gob.pe/*",
     "https://spij.minjus.gob.pe/*",
+    "https://*.gob.pe/*",
     "https://*.elperuano.pe/*"
   ],
   "content_scripts": [

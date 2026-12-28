@@ -7,6 +7,7 @@ import { WordEditor } from "@/components/editor/WordEditor";
 import { REPRESENTED_PARTIES, casePrimaryLabel } from "@/lib/cases/display";
 import { useOps } from "@/lib/store/ops";
 import { useWorkspace } from "@/lib/store/workspace";
+import type { CaseNoteRecord } from "@/lib/db/types";
 import type { CaseDocument, CaseItemKind, Matter, MatterStatus, RepresentedParty } from "@/lib/types";
 
 const groups: { kind: CaseItemKind; label: string }[] = [
@@ -26,15 +27,25 @@ export function CaseDetailView({ caseId }: { caseId: string }) {
   const [draft, setDraft] = useState<Matter | null>(matter ?? null);
   const [openItem, setOpenItem] = useState<string | null>(null);
   const [documents, setDocuments] = useState<CaseDocument[]>([]);
+  const [caseNotes, setCaseNotes] = useState<CaseNoteRecord[]>([]);
   const [fileError, setFileError] = useState<string | null>(null);
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [saveNotice, setSaveNotice] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
   if (matter && draft?.id !== matter.id) setDraft(matter);
 
   useEffect(() => {
-    void fetch(`/api/files?caseId=${encodeURIComponent(caseId)}`, { credentials: "include" })
+    void fetch(`/api/cases/${encodeURIComponent(caseId)}`, { credentials: "include" })
       .then(async (response) => {
         if (!response.ok) return;
-        const data = (await response.json()) as { documents?: CaseDocument[] };
+        const data = (await response.json()) as {
+          case?: Matter;
+          documents?: CaseDocument[];
+          notes?: CaseNoteRecord[];
+        };
+        if (data.case) setDraft(data.case);
         setDocuments(data.documents ?? []);
+        setCaseNotes(data.notes ?? []);
       })
       .catch(() => undefined);
   }, [caseId]);
@@ -95,15 +106,32 @@ export function CaseDetailView({ caseId }: { caseId: string }) {
         </div>
         <button
           type="button"
-          className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground"
-          onClick={() => {
-            saveCase({ ...draft, updatedAt: new Date().toISOString().slice(0, 10) });
+          disabled={savingProfile}
+          className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground disabled:opacity-60"
+          onClick={async () => {
+            if (!draft.title.trim()) {
+              setSaveError("El nombre del caso no puede quedar vacío.");
+              return;
+            }
+            setSavingProfile(true);
+            setSaveError(null);
+            setSaveNotice(null);
+            const res = await saveCase({ ...draft, updatedAt: new Date().toISOString().slice(0, 10) });
+            setSavingProfile(false);
+            if (!res.ok) {
+              setSaveError(res.error || "No se pudo guardar el caso.");
+              return;
+            }
+            if (res.saved) setDraft(res.saved);
             setActiveMatterId(draft.id);
+            setSaveNotice("Perfil del caso guardado.");
           }}
         >
-          Guardar perfil
+          {savingProfile ? "Guardando…" : "Guardar perfil"}
         </button>
       </div>
+      {saveError && <p className="mt-2 text-sm text-alto">{saveError}</p>}
+      {saveNotice && <p className="mt-2 text-sm text-bajo">{saveNotice}</p>}
 
       <div className="mt-4 grid gap-3 rounded-[12px] border border-border bg-card p-4 md:grid-cols-2">
         {(
@@ -202,14 +230,54 @@ export function CaseDetailView({ caseId }: { caseId: string }) {
         {fileError && <p className="mt-2 text-sm text-alto">{fileError}</p>}
         <ul className="mt-3 space-y-2">
           {documents.map((doc) => (
-            <li key={doc.id} className="flex items-center justify-between text-sm">
-              <span>{doc.originalName}</span>
-              <a href={`/api/files/${doc.id}`} className="text-xs text-primary-text">
-                Descargar
-              </a>
+            <li key={doc.id} className="flex items-center justify-between gap-2 text-sm">
+              <span className="truncate">{doc.originalName}</span>
+              <div className="flex shrink-0 items-center gap-3">
+                <a href={`/api/files/${doc.id}`} className="text-xs text-primary-text hover:underline">
+                  Descargar
+                </a>
+                <button
+                  type="button"
+                  className="text-xs text-alto hover:underline"
+                  onClick={async () => {
+                    const response = await fetch(`/api/files/${encodeURIComponent(doc.id)}`, {
+                      method: "DELETE",
+                      credentials: "include",
+                    });
+                    if (!response.ok) {
+                      const data = (await response.json().catch(() => ({}))) as { error?: string };
+                      setFileError(data.error || "No se pudo eliminar el archivo.");
+                      return;
+                    }
+                    setDocuments((current) => current.filter((item) => item.id !== doc.id));
+                  }}
+                >
+                  Eliminar
+                </button>
+              </div>
             </li>
           ))}
         </ul>
+      </section>
+
+      <section className="mt-6 rounded-[12px] border border-border bg-card p-4">
+        <h2 className="text-sm font-medium">Notas y alertas del expediente ({caseNotes.length})</h2>
+        {caseNotes.length === 0 ? (
+          <p className="mt-2 text-sm text-ink-2">
+            Aún no hay notas registradas por agentes del Equipo IA ni recortes de la extensión Chrome.
+          </p>
+        ) : (
+          <ul className="mt-3 space-y-2">
+            {caseNotes.map((note) => (
+              <li key={note.id} className="rounded-md border border-border bg-surface p-3 text-sm">
+                <p className="whitespace-pre-wrap text-ink">{note.body}</p>
+                <p className="mt-1 text-xs text-ink-3">
+                  {new Date(note.createdAt).toLocaleString("es-PE", { timeZone: "America/Lima" })}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <div className="mt-6 space-y-4">

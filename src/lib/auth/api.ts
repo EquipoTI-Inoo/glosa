@@ -1,6 +1,7 @@
 import { configErrorResponse, getRequestSession, hashToken, toPublicSession } from "@/lib/auth/server";
 import type { Session } from "@/lib/auth/session";
 import { getStore } from "@/lib/db";
+import { verifySameOrigin } from "@/lib/http";
 
 /** Mismo HMAC que las sesiones: en la base solo queda el hash del token. */
 export function hashExtensionToken(token: string) {
@@ -39,17 +40,23 @@ async function resolveApiSession(request: Request): Promise<Session | Response> 
   const header = request.headers.get("authorization") ?? "";
   const bearer = header.toLowerCase().startsWith("bearer ") ? header.slice(7).trim() : "";
   if (bearer) {
-    const found = await getStore().findExtensionTokenByHash(hashExtensionToken(bearer));
-    if (!found || found.revokedAt) {
+    if (bearer.length > 256) {
       return Response.json({ error: "Token de extensión inválido o revocado." }, { status: 401 });
     }
+    const found = await getStore().findExtensionTokenByHash(hashExtensionToken(bearer));
+    const expired = Boolean(found?.expiresAt && new Date(found.expiresAt).getTime() <= Date.now());
+    if (!found || found.revokedAt || expired) {
+      return Response.json({ error: "Token de extensión inválido, expirado o revocado." }, { status: 401 });
+    }
     const user = await getStore().findUserById(found.userId);
-    if (!user || user.firmId !== found.firmId) {
+    if (!user || user.active === false || user.firmId !== found.firmId) {
       return Response.json({ error: "Usuario de la extensión no encontrado." }, { status: 401 });
     }
     await getStore().touchExtensionToken(found.id);
     return toPublicSession(user);
   }
+  const csrf = verifySameOrigin(request);
+  if (csrf) return csrf;
   const session = await getRequestSession();
   if (!session) return Response.json({ error: "Debe iniciar sesión." }, { status: 401 });
   return session;

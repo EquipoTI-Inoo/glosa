@@ -5,7 +5,7 @@ import { forbidden, requireSession } from "@/lib/auth/server";
 import { canManageUsers } from "@/lib/auth/session";
 import { getStore } from "@/lib/db";
 import { errorResponse, jsonError } from "@/lib/http";
-import { canUseProvider } from "@/lib/llm/config";
+import { resolveLlmProvider } from "@/lib/llm/config";
 import { readJson } from "@/lib/validation";
 
 export async function GET() {
@@ -14,7 +14,7 @@ export async function GET() {
   try {
     const agents = (await getStore().listAgents(auth.session.firmId)).filter((agent) => canSeeAgent(agent, auth.session));
     // Para la interfaz: si el ensayo con IA está disponible y con qué modelos trabaja cada capacidad.
-    const available = canUseProvider("anthropic");
+    const available = resolveLlmProvider() !== "mock";
     return Response.json({
       agents,
       ai: {
@@ -30,7 +30,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const auth = await requireSession();
+  const auth = await requireSession(request);
   if (auth.error) return auth.error;
   if (!canManageUsers(auth.session.role)) {
     return forbidden("Solo un administrador o socio puede crear agentes.");

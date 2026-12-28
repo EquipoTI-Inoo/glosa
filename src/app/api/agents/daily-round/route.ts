@@ -15,7 +15,7 @@ export async function POST(request: Request) {
     if (cronOk) {
       return Response.json({ results: await runDailyRound() });
     }
-    const auth = await requireSession();
+    const auth = await requireSession(request);
     if (auth.error) return auth.error;
     if (!canManageUsers(auth.session.role)) {
       return forbidden("Solo un administrador o socio puede correr la ronda diaria.");

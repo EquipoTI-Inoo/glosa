@@ -1,7 +1,8 @@
-import { requireSession } from "@/lib/auth/server";
+import { forbidden, requireSession } from "@/lib/auth/server";
+import { canOperateAgents } from "@/lib/auth/session";
 import { getStore } from "@/lib/db";
 import { errorResponse, jsonError } from "@/lib/http";
-import { readStoredFile } from "@/lib/storage";
+import { readStoredFile, removeStoredFile } from "@/lib/storage";
 
 export async function GET(_request: Request, ctx: RouteContext<"/api/files/[id]">) {
   const auth = await requireSession();
@@ -26,5 +27,22 @@ export async function GET(_request: Request, ctx: RouteContext<"/api/files/[id]"
     });
   } catch (error) {
     return errorResponse(error, "No se pudo descargar el archivo.");
+  }
+}
+
+export async function DELETE(request: Request, ctx: RouteContext<"/api/files/[id]">) {
+  const auth = await requireSession(request);
+  if (auth.error) return auth.error;
+  if (!canOperateAgents(auth.session.role)) {
+    return forbidden("Su perfil no puede eliminar archivos del caso.");
+  }
+  try {
+    const { id } = await ctx.params;
+    const removed = await getStore().deleteDocument(auth.session.firmId, id);
+    if (!removed) return jsonError("Archivo no encontrado.", 404);
+    await removeStoredFile(removed.storedName);
+    return Response.json({ ok: true, id: removed.id });
+  } catch (error) {
+    return errorResponse(error, "No se pudo eliminar el archivo.");
   }
 }

@@ -4,12 +4,30 @@ const caseSelect = document.getElementById("caseSelect");
 const caseMeta = document.getElementById("caseMeta");
 const messagesEl = document.getElementById("messages");
 
+const conversationsByCase = new Map();
+
 function setStatus(text) {
   statusEl.textContent = text;
 }
 
 function normalizeBaseUrl(value) {
   return (value || DEFAULT_BASE_URL).replace(/\/$/, "");
+}
+
+function conversationIdFor(caseId) {
+  const key = caseId || "__sin_caso__";
+  if (!conversationsByCase.has(key)) {
+    const uuid = typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    conversationsByCase.set(key, `conv-ext-${uuid}`);
+  }
+  return conversationsByCase.get(key);
+}
+
+function resetConversationFor(caseId) {
+  const key = caseId || "__sin_caso__";
+  conversationsByCase.delete(key);
+  messagesEl.replaceChildren();
+  setStatus("Nueva conversación iniciada.");
 }
 
 async function loadConfig() {
@@ -90,7 +108,7 @@ function appendMessage(author, text) {
   const paragraph = document.createElement("p");
   paragraph.className = "msg";
   const strong = document.createElement("strong");
-  strong.textContent = author;
+  strong.textContent = `${author}: `;
   paragraph.appendChild(strong);
   paragraph.appendChild(document.createTextNode(text));
   messagesEl.appendChild(paragraph);
@@ -98,11 +116,22 @@ function appendMessage(author, text) {
 }
 
 document.getElementById("saveConfig").addEventListener("click", async () => {
-  const baseUrl = document.getElementById("baseUrl").value.trim() || DEFAULT_BASE_URL;
-  if (!/^https:\/\//i.test(baseUrl) && !/^http:\/\/localhost(:\d+)?$/i.test(baseUrl.replace(/\/$/, ""))) {
+  const rawUrl = document.getElementById("baseUrl").value.trim() || DEFAULT_BASE_URL;
+  let parsedUrl;
+  try {
+    parsedUrl = new URL(rawUrl);
+  } catch {
+    setStatus("Ingrese una URL válida.");
+    return;
+  }
+  const isHttps = parsedUrl.protocol === "https:";
+  const isLocalhost = parsedUrl.protocol === "http:" && parsedUrl.hostname === "localhost";
+  if (!isHttps && !isLocalhost) {
     setStatus("Use una URL https:// (o http://localhost en desarrollo) para no enviar el token sin cifrar.");
     return;
   }
+  const baseUrl = parsedUrl.origin;
+  document.getElementById("baseUrl").value = baseUrl;
   await chrome.storage.local.set({
     baseUrl,
     token: document.getElementById("token").value.trim(),
@@ -119,6 +148,10 @@ caseSelect.addEventListener("change", async () => {
   await chrome.storage.local.set({ caseId: caseSelect.value });
   const option = caseSelect.selectedOptions[0];
   caseMeta.textContent = option?.dataset.meta || "";
+});
+
+document.getElementById("newChatBtn")?.addEventListener("click", () => {
+  resetConversationFor(caseSelect.value);
 });
 
 document.getElementById("clipBtn").addEventListener("click", async () => {
@@ -154,11 +187,13 @@ document.getElementById("chatForm").addEventListener("submit", async (event) => 
       message += `\n\nPestaña: ${ctx.title}\n${ctx.url}\n${ctx.text}`;
     }
     const selected = caseSelect.selectedOptions[0];
+    const conversationId = conversationIdFor(caseSelect.value);
     const data = await api("/api/chat", {
       method: "POST",
       body: JSON.stringify({
         message,
         matterId: caseSelect.value,
+        conversationId,
         screen: "chrome-extension",
         mode: "execute",
         approved: true,

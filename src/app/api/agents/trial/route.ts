@@ -5,18 +5,18 @@ import { forbidden, requireSession } from "@/lib/auth/server";
 import { canManageUsers } from "@/lib/auth/session";
 import { getStore } from "@/lib/db";
 import { errorResponse, jsonError } from "@/lib/http";
-import { canUseProvider } from "@/lib/llm/config";
+import { resolveLlmProvider } from "@/lib/llm/config";
 import { limaToday } from "@/lib/time";
 import { readJson } from "@/lib/validation";
 
 /**
  * Ensayo de un borrador de agente, sin guardarlo.
  * - mode "preview": «Ver qué encontraría». Consulta datos reales del estudio, sin IA.
- * - mode "trial":   «Ensayar su trabajo». Ronda de solo lectura con Claude (o reglas locales en modo demo).
+ * - mode "trial":   «Ensayar su trabajo». Ronda de solo lectura con IA (o reglas locales en modo demo).
  * Nunca crea propuestas, no registra runs ni consume el límite diario del agente.
  */
 export async function POST(request: Request) {
-  const auth = await requireSession();
+  const auth = await requireSession(request);
   if (auth.error) return auth.error;
   if (!canManageUsers(auth.session.role)) {
     return forbidden("Solo un administrador o socio puede probar agentes en el estudio.");
@@ -32,7 +32,6 @@ export async function POST(request: Request) {
     const store = getStore();
     const today = limaToday();
 
-    // Si el borrador edita un agente guardado, se parte de él (y de sus fuentes) y se aplican los cambios.
     const agentId = typeof body.agentId === "string" && body.agentId ? body.agentId : null;
     const saved = agentId ? await findVisibleAgent(store, auth.session, agentId) : null;
     if (agentId && !saved) return jsonError("Agente no encontrado.", 404);
@@ -42,7 +41,7 @@ export async function POST(request: Request) {
       return Response.json(await previewAgent({ store, firmId: auth.session.firmId, agent: { allowedTools }, today }));
     }
 
-    if (canUseProvider("anthropic")) {
+    if (resolveLlmProvider() !== "mock") {
       const limit = trialLimiter.hit(`${auth.session.firmId}|${auth.session.id}`);
       if (!limit.allowed) {
         return jsonError(

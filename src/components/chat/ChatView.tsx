@@ -9,7 +9,7 @@ import { CaseIdentity } from "@/components/cases/CaseIdentity";
 import { SaveToCase } from "@/components/cases/SaveToCase";
 import { SourceSelector } from "@/components/sources/SourceSelector";
 import { selectedSourceNames, useSourceSelection } from "@/lib/sources/selection";
-import { WordEditor } from "@/components/editor/WordEditor";
+import { clearEditorDraft, WordEditor } from "@/components/editor/WordEditor";
 import { brand } from "@/lib/brand";
 import { cn } from "@/lib/cn";
 import { newId, useWorkspace } from "@/lib/store/workspace";
@@ -62,18 +62,18 @@ export function ChatView({ variant = "page" }: { variant?: "page" | "drawer" }) 
   // dentro de /casos/[id] o /clientes/[id]; en el resto de pantallas solo viaja la pantalla.
   const routeCaseId = pathname.match(/^\/casos\/([^/?#]+)/)?.[1];
   const routeClientId = pathname.match(/^\/clientes\/([^/?#]+)/)?.[1];
+  const safeDecodeParam = (raw: string | undefined) => {
+    if (!raw) return undefined;
+    try {
+      return decodeURIComponent(raw);
+    } catch {
+      return raw;
+    }
+  };
   const contextMatterId =
-    variant === "drawer"
-      ? routeCaseId
-        ? decodeURIComponent(routeCaseId)
-        : undefined
-      : (contextMatter?.id ?? undefined);
+    variant === "drawer" ? safeDecodeParam(routeCaseId) : (contextMatter?.id ?? undefined);
   const contextClientId =
-    variant === "drawer"
-      ? routeClientId
-        ? decodeURIComponent(routeClientId)
-        : undefined
-      : (contextMatter?.clientId ?? undefined);
+    variant === "drawer" ? safeDecodeParam(routeClientId) : (contextMatter?.clientId ?? undefined);
   const initialQ = searchParams.get("q") ?? "";
   const [draft, setDraft] = useState(initialQ);
   const [selectedCiteId, setSelectedCiteId] = useState<string | null>(null);
@@ -284,20 +284,26 @@ export function ChatView({ variant = "page" }: { variant?: "page" | "drawer" }) 
     }
   }
 
-  const conversationCitations = useMemo(() => {
-    const map = new Map<string, Citation>();
-    for (const msg of activeConversation.messages) {
-      for (const c of msg.citations ?? []) {
-        if (!map.has(c.id)) map.set(c.id, c);
-      }
-    }
-    return Array.from(map.values());
-  }, [activeConversation.messages]);
-
-  const lastUserMessage = useMemo(
-    () => [...activeConversation.messages].reverse().find((message) => message.role === "user"),
+  // Los marcadores [n] se numeran por respuesta: el panel agrupa igual para que cada número coincida con el texto.
+  const citationGroups = useMemo(
+    () =>
+      activeConversation.messages
+        .filter((message) => message.role === "assistant")
+        .map((message, index) => ({
+          messageId: message.id,
+          label: `Respuesta ${index + 1}`,
+          citations: (message.citations ?? []) as Citation[],
+        }))
+        .filter((group) => group.citations.length > 0),
     [activeConversation.messages],
   );
+  const citationCount = new Set(citationGroups.flatMap((group) => group.citations.map((citation) => citation.id))).size;
+
+  /** Encargo que originó un plan: el mensaje del usuario inmediatamente anterior, no el último del hilo. */
+  function requestForPlan(planMessageId: string) {
+    const planIndex = activeConversation.messages.findIndex((message) => message.id === planMessageId);
+    return activeConversation.messages.slice(0, Math.max(0, planIndex)).findLast((message) => message.role === "user");
+  }
 
   return (
     <div className={variant === "drawer" ? "flex h-full min-w-0 flex-col" : "grid h-full min-w-0 lg:grid-cols-[1fr_320px]"}>
@@ -391,7 +397,7 @@ export function ChatView({ variant = "page" }: { variant?: "page" | "drawer" }) 
                       className="rounded-md border border-line px-3 py-1.5 text-xs"
                       onClick={() => {
                         // El editor parte siempre del contenido actual del mensaje, no de una copia local antigua.
-                        localStorage.removeItem(`glosa.doc.chat-${message.id}`);
+                        clearEditorDraft(`chat-${message.id}`);
                         setEditingDraft({ id: message.id, text: message.content });
                         setEditedDraftText(message.content);
                       }}
@@ -413,23 +419,28 @@ export function ChatView({ variant = "page" }: { variant?: "page" | "drawer" }) 
                     <button
                       type="button"
                       className="rounded-md bg-primary px-3 py-1.5 text-sm text-primary-fg"
-                      onClick={() =>
-                        send(lastUserMessage?.content || composerValue, true, message.id, lastUserMessage?.id)
-                      }
+                      onClick={() => {
+                        const origin = requestForPlan(message.id);
+                        void send(origin?.content || composerValue, true, message.id, origin?.id);
+                      }}
                     >
                       Aprobar plan
                     </button>
                     <button
                       type="button"
                       className="rounded-md border border-line px-3 py-1.5 text-sm"
-                      onClick={() =>
+                      onClick={() => {
                         replaceMessage(activeConversation.id, message.id, {
                           ...message,
                           pendingApproval: false,
                           content: "Plan rechazado. Puede reformular el encargo.",
                           steps: message.plan?.map((step) => ({ ...step, status: "omitido" })),
-                        })
-                      }
+                        });
+                        updateConversation(activeConversation.id, (conversation) => ({
+                          ...conversation,
+                          status: "lista",
+                        }));
+                      }}
                     >
                       Rechazar
                     </button>
@@ -537,41 +548,47 @@ export function ChatView({ variant = "page" }: { variant?: "page" | "drawer" }) 
       <aside className={variant === "drawer" ? "hidden" : "hidden min-h-0 flex-col overflow-y-auto bg-background p-5 lg:flex"}>
         <div className="flex items-center justify-between border-b border-border pb-3">
           <h2 className="text-[14px] font-medium text-ink">Fuentes citadas</h2>
-          <span className="text-[12px] text-ink-3">{conversationCitations.length} enlazadas</span>
+          <span className="text-[12px] text-ink-3">{citationCount} enlazadas</span>
         </div>
 
         <div className="mt-4 space-y-3">
-          {conversationCitations.length === 0 ? (
+          {citationGroups.length === 0 ? (
             <p className="rounded-[12px] border border-border bg-card p-3.5 text-[12.5px] leading-5 text-ink-3">
               Las citas numeradas [1] [2] [3] de Alexia aparecerán aquí con su pasaje literal para verificarlas antes de decidir.
             </p>
           ) : (
-            conversationCitations.map((citation, idx) => {
-              const active = selectedCiteId === citation.id;
-              return (
-                <button
-                  key={citation.id}
-                  type="button"
-                  onClick={() => {
-                    setSelectedCiteId(citation.id);
-                    setSource(citation);
-                  }}
-                  className={cn(
-                    "block w-full rounded-[12px] border bg-card p-3.5 text-left transition",
-                    active ? "border-[#6D3BE6] ring-1 ring-[#6D3BE6]/20" : "border-border hover:border-border-strong",
-                  )}
-                >
-                  <div className="flex items-start gap-2">
-                    <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-[12px] bg-[#7C4DF0] font-mono text-[11px] text-white">
-                      {idx + 1}
-                    </span>
-                    <span className="text-[13px] font-medium leading-snug text-ink">{citation.title}</span>
-                  </div>
-                  <p className="mt-1.5 text-[11.5px] text-ink-3">{citation.locator}</p>
-                  <p className="mt-1.5 line-clamp-3 text-[12px] leading-[1.5] text-ink-2">{citation.excerpt}</p>
-                </button>
-              );
-            })
+            citationGroups.map((group) => (
+              <section key={group.messageId} className="space-y-3">
+                {citationGroups.length > 1 && <h3 className="text-[12px] font-medium text-ink-2">{group.label}</h3>}
+                {group.citations.map((citation, idx) => {
+                  const citeKey = `${group.messageId}:${citation.id}`;
+                  const active = selectedCiteId === citeKey;
+                  return (
+                    <button
+                      key={citeKey}
+                      type="button"
+                      onClick={() => {
+                        setSelectedCiteId(citeKey);
+                        setSource(citation);
+                      }}
+                      className={cn(
+                        "block w-full rounded-[12px] border bg-card p-3.5 text-left transition",
+                        active ? "border-[#6D3BE6] ring-1 ring-[#6D3BE6]/20" : "border-border hover:border-border-strong",
+                      )}
+                    >
+                      <div className="flex items-start gap-2">
+                        <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-[12px] bg-[#7C4DF0] font-mono text-[11px] text-white">
+                          {idx + 1}
+                        </span>
+                        <span className="text-[13px] font-medium leading-snug text-ink">{citation.title}</span>
+                      </div>
+                      <p className="mt-1.5 text-[11.5px] text-ink-3">{citation.locator}</p>
+                      <p className="mt-1.5 line-clamp-3 text-[12px] leading-[1.5] text-ink-2">{citation.excerpt}</p>
+                    </button>
+                  );
+                })}
+              </section>
+            ))
           )}
         </div>
 

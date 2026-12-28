@@ -34,6 +34,7 @@ export type ExtensionTokenRecord = {
   tokenHash: string;
   lastUsedAt: string | null;
   revokedAt: string | null;
+  expiresAt?: string | null;
   createdAt: string;
 };
 
@@ -45,5 +46,5 @@ export type MeetingAnalysisResult = {
   questions: string[];
   participants: string[];
   email: string;
-  provider: "anthropic" | "heuristic";
+  provider: "anthropic" | "openai" | "heuristic";
 };
