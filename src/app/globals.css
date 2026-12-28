@@ -476,3 +476,23 @@ html, body { min-height: 100%; }
   .word-page { min-height: 70vh; padding: 16px 14px; border-radius: 14px; }
   .word-editor .ProseMirror { min-height: 50vh; }
 }
+
+/* ---------- Caras de agentes (AgentAvatar.tsx): parpadeo al pasar el cursor y mientras trabajan ---------- */
+.agent-face .agent-eyes { transform-box: fill-box; transform-origin: center; }
+.agent-face:hover .agent-eyes,
+.agent-face .agent-eyes.agent-busy { animation: agent-blink 2.6s ease-in-out infinite; }
+@keyframes agent-blink {
+  0%, 44%, 52%, 100% { transform: scaleY(1); }
+  48% { transform: scaleY(0.12); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .agent-face:hover .agent-eyes,
+  .agent-face .agent-eyes.agent-busy { animation: none; }
+}
+
+/* Barra de Alexia: el foco se marca en la píldora redondeada, no con un rectángulo dentro del input. */
+.alexia-ask-input:focus,
+.alexia-ask-input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}

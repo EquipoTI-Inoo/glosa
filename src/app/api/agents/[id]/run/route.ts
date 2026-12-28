@@ -1,7 +1,9 @@
 import { runAgent } from "@/lib/agents";
+import { findVisibleAgent } from "@/lib/agents/access";
 import { forbidden, requireSession } from "@/lib/auth/server";
 import { canOperateAgents } from "@/lib/auth/session";
-import { errorResponse } from "@/lib/http";
+import { getStore } from "@/lib/db";
+import { errorResponse, jsonError } from "@/lib/http";
 
 export async function POST(_request: Request, ctx: RouteContext<"/api/agents/[id]/run">) {
   const auth = await requireSession();
@@ -11,6 +13,8 @@ export async function POST(_request: Request, ctx: RouteContext<"/api/agents/[id
   }
   const { id } = await ctx.params;
   try {
+    // Archivados y agentes personales de otra persona: 404, como si no existieran.
+    if (!(await findVisibleAgent(getStore(), auth.session, id))) return jsonError("Agente no encontrado.", 404);
     const result = await runAgent(auth.session.firmId, id, {
       triggerType: "manual",
       triggerPayload: { by: auth.session.email },

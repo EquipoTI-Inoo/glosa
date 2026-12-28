@@ -1,5 +1,6 @@
 import type { AgentModelTier, AgentRecord } from "@/lib/agents/types";
 import definitions from "@/lib/agents/default-agents.json";
+import { lookFor } from "@/lib/agents/studio";
 
 export const DEMO_AGENT_FIRM_ID = "firm-vargas";
 const NOW = "2026-12-27T00:00:00.000Z";
@@ -31,6 +32,13 @@ function toRecord(firmId: string, def: Definition, now: string): AgentRecord {
     dailyLimit: def.dailyLimit,
     modelTier: def.modelTier as AgentModelTier,
     enabled: true,
+    look: lookFor(def.slug),
+    tone: "formal",
+    rules: [],
+    prompt: "",
+    ownerId: null,
+    teamId: null,
+    archivedAt: null,
     createdAt: now,
     updatedAt: now,
   };

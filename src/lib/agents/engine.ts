@@ -1,8 +1,9 @@
 import { randomBytes } from "node:crypto";
 import { getStore } from "@/lib/db";
-import type { DataStore } from "@/lib/db/types";
+import type { CaseDeadlineRecord, DataStore } from "@/lib/db/types";
 import { ConflictError, NotFoundError } from "@/lib/http";
 import {
+  LONG_MAX_TOKENS,
   MIN_MAX_TOKENS,
   anthropicModel,
   callAnthropicMessages,
@@ -10,18 +11,31 @@ import {
   haikuModel,
   type LlmUsage,
 } from "@/lib/llm/anthropic";
-import { buildAlexiaSystemPrompt } from "@/lib/llm/prompt";
 import { canUseProvider, describeError } from "@/lib/llm/config";
 import { addDays, daysBetween, limaToday } from "@/lib/time";
 import { AGENT_ACTION_VALUES, isIsoDate, isOneOf } from "@/lib/validation";
-import type { Matter } from "@/lib/types";
+import type { CaseDocument, Client, Matter } from "@/lib/types";
+import type { MeetingRecord } from "@/lib/meetings/types";
+import { buildAgentSystemPrompt } from "@/lib/agents/persona";
+import {
+  ACTION_TOOLS,
+  READ_TOOLS,
+  TIERS,
+  actionsOf,
+  appliesAlone,
+  readsOf,
+  type ReadTool,
+} from "@/lib/agents/studio";
 import {
   MAX_AGENT_DEPTH,
   type AgentActionType,
   type AgentEvent,
+  type AgentModelTier,
   type AgentProposalRecord,
   type AgentRecord,
   type AgentRunRecord,
+  type AgentSourceRecord,
+  type AgentTraceStep,
   type AgentTriggerType,
 } from "@/lib/agents/types";
 
@@ -32,7 +46,7 @@ function resolveToday(clock?: AgentClock) {
   return clock?.today && isIsoDate(clock.today) ? clock.today : limaToday();
 }
 
-type DraftProposal = {
+export type DraftProposal = {
   caseId: string | null;
   clientId: string | null;
   title: string;
@@ -45,25 +59,126 @@ function uid(prefix: string) {
   return `${prefix}-${randomBytes(6).toString("hex")}`;
 }
 
-async function deterministicDrafts(
+// ---------- Contexto: solo lo que el agente «mira» ----------
+
+/** Días sin movimiento a partir de los cuales un caso se considera estancado. */
+export const IDLE_CASE_DAYS = 7;
+/** Ventana del Vigilante de Plazos y del disparador deadline.upcoming. */
+export const UPCOMING_DEADLINE_DAYS = 14;
+/** Tope de filas por consulta que se envían al modelo. */
+const CONTEXT_ROWS = 150;
+
+export type AgentContext = {
+  reads: ReadTool[];
+  /** Casos y clientes se cargan siempre para validar ids de las propuestas. */
+  cases: Matter[];
+  clients: Client[];
+  deadlines: CaseDeadlineRecord[];
+  documents: CaseDocument[];
+  meetings: MeetingRecord[];
+};
+
+export async function gatherAgentContext(
   store: DataStore,
   firmId: string,
-  agent: AgentRecord,
-  today: string,
-  event?: AgentEvent,
-): Promise<DraftProposal[]> {
-  const [cases, clients, deadlines, documents] = await Promise.all([
+  tools: string[],
+  extraReads: ReadTool[] = [],
+): Promise<AgentContext> {
+  const reads = [...new Set([...readsOf(tools), ...extraReads])];
+  const has = (tool: ReadTool) => reads.includes(tool);
+  const [cases, clients, deadlines, documents, meetings] = await Promise.all([
     store.listCases(firmId),
     store.listClients(firmId),
-    store.listDeadlines(firmId),
-    store.listDocuments(firmId),
+    has("list_deadlines") ? store.listDeadlines(firmId) : Promise.resolve([]),
+    has("list_documents") ? store.listDocuments(firmId) : Promise.resolve([]),
+    // Reuniones de todo el estudio: el agente trabaja para el estudio, no para una persona.
+    has("list_meetings") ? store.listMeetings({ firmId, userId: "", privileged: true }) : Promise.resolve([]),
   ]);
-  const drafts: DraftProposal[] = [];
+  return { reads, cases, clients, deadlines, documents, meetings };
+}
 
-  if (agent.slug === "vigilante-plazos") {
-    for (const deadline of deadlines.filter((item) => !item.done)) {
+/** Lo que encontraría cada consulta hoy: total y lo relevante para su misión. */
+export function contextFindings(context: AgentContext, today: string) {
+  return {
+    list_deadlines: context.deadlines.filter((item) => {
+      if (item.done) return false;
+      const remaining = daysBetween(today, item.dueDate);
+      return remaining >= 0 && remaining <= UPCOMING_DEADLINE_DAYS;
+    }),
+    list_cases: context.cases.filter(
+      (item) => item.status !== "cerrado" && daysBetween(item.updatedAt, today) >= IDLE_CASE_DAYS,
+    ),
+    list_documents: context.documents,
+    list_clients: context.clients.filter((client) => context.cases.some((matter) => matter.clientId === client.id)),
+    list_meetings: context.meetings.filter((item) => item.status === "draft"),
+  } satisfies Record<ReadTool, unknown[]>;
+}
+
+/** Pasos «Consultó» de la traza, uno por consulta permitida. */
+function readSteps(context: AgentContext, today: string): AgentTraceStep[] {
+  const found = contextFindings(context, today);
+  const totals: Record<ReadTool, number> = {
+    list_deadlines: context.deadlines.filter((item) => !item.done).length,
+    list_cases: context.cases.filter((item) => item.status !== "cerrado").length,
+    list_documents: context.documents.length,
+    list_clients: context.clients.length,
+    list_meetings: context.meetings.length,
+  };
+  const relevant: Record<ReadTool, (n: number) => string> = {
+    list_deadlines: (n) => `${n} vence${n === 1 ? "" : "n"} en ${UPCOMING_DEADLINE_DAYS} días`,
+    list_cases: (n) => `${n} sin movimiento hace ${IDLE_CASE_DAYS}+ días`,
+    list_documents: (n) => `${n} archivo${n === 1 ? "" : "s"}`,
+    list_clients: (n) => `${n} con casos vinculados`,
+    list_meetings: (n) => `${n} pendiente${n === 1 ? "" : "s"} de minuta`,
+  };
+  return context.reads.map((tool) => ({
+    state: "leido" as const,
+    do: READ_TOOLS[tool].title,
+    area: READ_TOOLS[tool].module,
+    with: `${totals[tool]} en total · ${relevant[tool](found[tool].length)}`,
+  }));
+}
+
+// ---------- Motor determinista (sin IA) ----------
+
+/** Qué sabe hacer el motor local. Los 5 agentes de LexIA tienen la suya; los nuevos la deducen de sus funciones. */
+type Skill = "plazos" | "estancados" | "documental" | "minutas" | "clientes";
+
+const LEGACY_SKILLS: Record<string, Skill[]> = {
+  "vigilante-plazos": ["plazos"],
+  "monitor-casos": ["estancados"],
+  "analista-documental": ["documental"],
+  "secretario-minutas": ["minutas"],
+  "coordinador-clientes": ["clientes"],
+};
+
+function skillsFor(agent: Pick<AgentRecord, "slug" | "allowedTools">): Skill[] {
+  const legacy = LEGACY_SKILLS[agent.slug];
+  if (legacy) return legacy;
+  const tools = new Set(agent.allowedTools);
+  const skills: Skill[] = [];
+  if (tools.has("list_deadlines") && tools.has("create_deadline")) skills.push("plazos");
+  if (tools.has("list_documents") && (tools.has("flag_risk") || tools.has("case_note"))) skills.push("documental");
+  if (tools.has("list_meetings") && tools.has("generate_minutes")) skills.push("minutas");
+  if (tools.has("list_clients") && tools.has("follow_up_client")) skills.push("clientes");
+  if (tools.has("list_cases") && tools.has("case_note")) skills.push("estancados");
+  return skills;
+}
+
+function deterministicDrafts(
+  agent: Pick<AgentRecord, "slug" | "name" | "allowedTools">,
+  context: AgentContext,
+  today: string,
+  event?: AgentEvent,
+): DraftProposal[] {
+  const { cases, clients } = context;
+  const found = contextFindings(context, today);
+  const drafts: DraftProposal[] = [];
+  const skills = skillsFor(agent);
+
+  if (skills.includes("plazos")) {
+    for (const deadline of found.list_deadlines) {
       const remaining = daysBetween(today, deadline.dueDate);
-      if (remaining < 0 || remaining > 14) continue;
       const matter = cases.find((item) => item.id === deadline.caseId);
       drafts.push({
         caseId: deadline.caseId,
@@ -76,16 +191,15 @@ async function deterministicDrafts(
           dueDate: remaining <= 1 ? today : addDays(today, 1),
           kind: deadline.kind,
           materia: deadline.materia,
-          source: `Vigilante de Plazos · ${deadline.source}`,
+          source: `${agent.name} · ${deadline.source}`,
         },
       });
     }
   }
 
-  if (agent.slug === "monitor-casos") {
-    for (const matter of cases.filter((item) => item.status !== "cerrado")) {
+  if (skills.includes("estancados")) {
+    for (const matter of found.list_cases) {
       const idle = daysBetween(matter.updatedAt, today);
-      if (idle < 7) continue;
       drafts.push({
         caseId: matter.id,
         clientId: matter.clientId,
@@ -99,18 +213,19 @@ async function deterministicDrafts(
     }
   }
 
-  if (agent.slug === "analista-documental") {
+  if (skills.includes("documental")) {
     const uploadedId = typeof event?.payload?.documentId === "string" ? event.payload.documentId : null;
-    const uploaded = uploadedId ? documents.find((item) => item.id === uploadedId) : documents[0];
+    const uploaded = uploadedId ? found.list_documents.find((item) => item.id === uploadedId) : found.list_documents[0];
     const caseId = (typeof event?.payload?.caseId === "string" ? event.payload.caseId : uploaded?.caseId) ?? null;
     const matter = cases.find((item) => item.id === caseId);
     if (uploaded || event?.type === "document.uploaded") {
+      const action: AgentActionType = agent.allowedTools.includes("flag_risk") ? "flag_risk" : "case_note";
       drafts.push({
         caseId,
         clientId: matter?.clientId ?? null,
         title: `Revisar archivo ${uploaded?.originalName ?? event?.payload?.originalName ?? "subido"}`,
         description: "El archivo quedó en el caso. Propongo una alerta de revisión humana antes de usarlo en un escrito.",
-        actionType: "flag_risk",
+        actionType: action,
         payload: {
           body: `Alerta documental: revisar ${uploaded?.originalName ?? "el archivo subido"} y contrastarlo con el expediente antes de circularlo.`,
         },
@@ -118,10 +233,9 @@ async function deterministicDrafts(
     }
   }
 
-  if (agent.slug === "secretario-minutas") {
+  if (skills.includes("minutas")) {
     // Solo reuniones reales pendientes del estudio. Sin reuniones pendientes no hay propuestas.
-    const stored = await store.listMeetings({ firmId, userId: "", privileged: true });
-    for (const meeting of stored.filter((item) => item.status === "draft" && item.caseId)) {
+    for (const meeting of found.list_meetings.filter((item) => item.caseId)) {
       const matter = cases.find((item) => item.id === meeting.caseId);
       const text = meeting.summary || meeting.transcript;
       drafts.push({
@@ -140,7 +254,7 @@ async function deterministicDrafts(
     }
   }
 
-  if (agent.slug === "coordinador-clientes") {
+  if (skills.includes("clientes")) {
     const createdCaseId = typeof event?.payload?.caseId === "string" ? event.payload.caseId : null;
     const scopedClients = createdCaseId
       ? clients.filter((client) => cases.some((matter) => matter.id === createdCaseId && matter.clientId === client.id))
@@ -170,45 +284,112 @@ async function deterministicDrafts(
   return drafts;
 }
 
-type RemoteDrafts = { drafts: unknown[]; usage: LlmUsage | null; model: string };
+// ---------- Motor con Claude ----------
 
-async function anthropicDrafts(
-  store: DataStore,
-  firmId: string,
-  agent: AgentRecord,
-  today: string,
-  event?: AgentEvent,
-): Promise<RemoteDrafts | null> {
+/**
+ * Capacidad → modelo. El motor sí elige modelo por agente: Rápida = Haiku; Equilibrada
+ * y Máxima = Opus 5.6 (ANTHROPIC_MODEL). Máxima duplica max_tokens porque el thinking
+ * adaptativo de Opus 5.6 consume ese presupuesto antes del texto visible.
+ */
+export function modelFor(tier: AgentModelTier) {
+  if (tier === "haiku") return { model: haikuModel(), maxTokens: MIN_MAX_TOKENS };
+  return { model: anthropicModel(), maxTokens: tier === "opus" ? LONG_MAX_TOKENS : MIN_MAX_TOKENS };
+}
+
+type RemoteDrafts = { drafts: unknown[]; summary: string; usage: LlmUsage | null; model: string };
+
+/** Datos que se envían al modelo: solo las consultas que el agente tiene permitidas. */
+function contextPayload(context: AgentContext) {
+  const has = (tool: ReadTool) => context.reads.includes(tool);
+  const slim = <T,>(rows: T[]) => rows.slice(0, CONTEXT_ROWS);
+  return {
+    // Los casos van siempre, resumidos: las propuestas deben citar un caseId válido.
+    cases: slim(
+      context.cases.map((item) =>
+        has("list_cases")
+          ? item
+          : { id: item.id, code: item.code, tag: item.tag, title: item.title, clientId: item.clientId, status: item.status },
+      ),
+    ),
+    ...(has("list_clients") ? { clients: slim(context.clients) } : {}),
+    ...(has("list_deadlines") ? { deadlines: slim(context.deadlines) } : {}),
+    ...(has("list_documents")
+      ? {
+          documents: slim(
+            context.documents.map((item) => ({ id: item.id, caseId: item.caseId, name: item.originalName, createdAt: item.createdAt })),
+          ),
+        }
+      : {}),
+    ...(has("list_meetings")
+      ? {
+          meetings: slim(
+            context.meetings.map((item) => ({
+              id: item.id,
+              caseId: item.caseId,
+              title: item.title,
+              status: item.status,
+              summary: item.summary.slice(0, 1500),
+              agreements: item.agreements,
+            })),
+          ),
+        }
+      : {}),
+  };
+}
+
+export type AgentDraftSpec = Pick<
+  AgentRecord,
+  | "name"
+  | "role"
+  | "mission"
+  | "instructions"
+  | "allowedTools"
+  | "autonomy"
+  | "modelTier"
+  | "tone"
+  | "rules"
+  | "prompt"
+>;
+
+async function anthropicDrafts(input: {
+  agent: AgentDraftSpec;
+  firmName: string;
+  sources: Pick<AgentSourceRecord, "kind" | "title" | "content">[];
+  context: AgentContext;
+  today: string;
+  event?: AgentEvent;
+  trial?: boolean;
+  logId: string;
+}): Promise<RemoteDrafts | null> {
   if (!canUseProvider("anthropic")) return null;
-  const [cases, clients, deadlines] = await Promise.all([
-    store.listCases(firmId),
-    store.listClients(firmId),
-    store.listDeadlines(firmId),
-  ]);
-  const model = agent.modelTier === "haiku" ? haikuModel() : anthropicModel();
+  const { model, maxTokens } = modelFor(input.agent.modelTier);
+  const actions = actionsOf(input.agent.allowedTools);
   try {
     const result = await callAnthropicMessages({
       model,
-      maxTokens: MIN_MAX_TOKENS,
-      system: buildAlexiaSystemPrompt({
-        role: `un agente interno proactivo ("${agent.name}") del Equipo IA`,
-        today,
+      maxTokens,
+      system: buildAgentSystemPrompt({
+        agent: input.agent,
+        firmName: input.firmName,
+        today: input.today,
+        sources: input.sources,
         instructions: [
-          "Formato: responde solo JSON: {proposals:[{caseId,clientId,title,description,actionType,payload}]}.",
-          `actionType: ${AGENT_ACTION_VALUES.join("|")}. caseId debe ser uno de los casos recibidos.`,
+          "Formato: responde solo JSON: {summary, proposals:[{caseId,clientId,title,description,actionType,payload}]}.",
+          "summary: qué encontraste y qué propones, en menos de 150 palabras, con expedientes, nombres y fechas reales.",
+          `actionType: ${actions.length ? actions.join("|") : "ninguno (devuelve proposals vacío)"}. caseId debe ser uno de los casos recibidos.`,
           "Fechas dueDate en formato AAAA-MM-DD; al calcular plazos procesales cuenta días hábiles en Perú.",
-          "Tus propuestas quedan pendientes de aprobación del abogado; no envíes nada externo.",
+          input.trial
+            ? "Esto es un ensayo de solo lectura: nada de lo que propongas se guardará ni se aplicará."
+            : "Tus propuestas quedan pendientes de aprobación del abogado; no envíes nada externo.",
         ],
       }),
       messages: [
         {
           role: "user",
           content: JSON.stringify({
-            agent: { name: agent.name, mission: agent.mission, instructions: agent.instructions },
-            event: event ?? null,
-            cases,
-            clients,
-            deadlines,
+            tarea: input.trial ? "Haz tu ronda de hoy como ensayo." : "Haz tu ronda de trabajo.",
+            event: input.event ?? null,
+            ...contextPayload(input.context),
           }),
         },
       ],
@@ -216,23 +397,34 @@ async function anthropicDrafts(
     const start = result.text.indexOf("{");
     const end = result.text.lastIndexOf("}");
     if (start < 0 || end <= start) return null;
-    const parsed = JSON.parse(result.text.slice(start, end + 1)) as { proposals?: unknown };
+    const parsed = JSON.parse(result.text.slice(start, end + 1)) as { proposals?: unknown; summary?: unknown };
     if (!Array.isArray(parsed.proposals)) return null;
-    return { drafts: parsed.proposals, usage: result.usage, model: result.model };
+    return {
+      drafts: parsed.proposals,
+      summary: typeof parsed.summary === "string" ? parsed.summary.trim().slice(0, 2000) : "",
+      usage: result.usage,
+      model: result.model,
+    };
   } catch (error) {
-    console.error(`[LexIA LLM] Agente ${agent.id}: se usan reglas locales por error de Anthropic: ${describeError(error)}`);
+    console.error(`[LexIA LLM] Agente ${input.logId}: se usan reglas locales por error de Anthropic: ${describeError(error)}`);
     return null;
   }
 }
 
 /**
- * Valida un borrador (sobre todo los del LLM): tipo de acción conocido, caso
- * existente en el estudio y fechas ISO. Devuelve null si se descarta.
+ * Valida un borrador (sobre todo los del LLM): tipo de acción conocido y permitido
+ * al agente, caso existente en el estudio y fechas ISO. Devuelve null si se descarta.
  */
-function sanitizeDraft(raw: unknown, caseIds: Set<string>, clientIds: Set<string>): DraftProposal | null {
+function sanitizeDraft(
+  raw: unknown,
+  caseIds: Set<string>,
+  clientIds: Set<string>,
+  allowedActions: AgentActionType[],
+): DraftProposal | null {
   if (!raw || typeof raw !== "object") return null;
   const draft = raw as Record<string, unknown>;
   if (!isOneOf(draft.actionType, AGENT_ACTION_VALUES)) return null;
+  if (!allowedActions.includes(draft.actionType)) return null;
   const caseId = typeof draft.caseId === "string" && caseIds.has(draft.caseId) ? draft.caseId : null;
   if (!caseId) return null;
   const title = typeof draft.title === "string" ? draft.title.trim().slice(0, 300) : "";
@@ -249,6 +441,110 @@ function sanitizeDraft(raw: unknown, caseIds: Set<string>, clientIds: Set<string
     description: typeof draft.description === "string" ? draft.description.slice(0, 4000) : "",
     actionType: draft.actionType,
     payload,
+  };
+}
+
+// ---------- Planificación compartida (runs reales y ensayos) ----------
+
+export type AgentPlan = {
+  drafts: DraftProposal[];
+  discarded: number;
+  context: AgentContext;
+  steps: AgentTraceStep[];
+  provider: "anthropic" | "determinista";
+  model: string | null;
+  usage: LlmUsage | null;
+  summary: string;
+};
+
+/** Mira los datos, piensa (con Claude o con reglas locales) y devuelve propuestas validadas. No escribe nada. */
+export async function planAgentWork(input: {
+  store: DataStore;
+  firmId: string;
+  agent: AgentDraftSpec & Pick<AgentRecord, "slug">;
+  sources: Pick<AgentSourceRecord, "kind" | "title" | "content">[];
+  today: string;
+  event?: AgentEvent;
+  trial?: boolean;
+  logId: string;
+}): Promise<AgentPlan> {
+  const { store, firmId, agent, today } = input;
+  // Los 5 agentes de LexIA conservan sus lecturas implícitas aunque se editen sus funciones.
+  const implied: ReadTool[] = skillsFor(agent).includes("minutas") ? ["list_meetings"] : [];
+  const [context, firm] = await Promise.all([
+    gatherAgentContext(store, firmId, agent.allowedTools, implied),
+    store.getFirm(firmId),
+  ]);
+  const caseIds = new Set(context.cases.map((item) => item.id));
+  const clientIds = new Set(context.clients.map((item) => item.id));
+  const allowedActions = actionsOf(agent.allowedTools);
+  const steps = readSteps(context, today);
+  if (input.sources.length) {
+    steps.push({
+      state: "leido",
+      do: "Conocimiento propio del agente",
+      area: "conocimiento",
+      with: input.sources.map((source) => source.title).slice(0, 4).join(", ") + (input.sources.length > 4 ? "…" : ""),
+    });
+  }
+
+  const remote = await anthropicDrafts({
+    agent,
+    firmName: firm?.name ?? "el estudio",
+    sources: input.sources,
+    context,
+    today,
+    event: input.event,
+    trial: input.trial,
+    logId: input.logId,
+  });
+  steps.push({
+    state: "nota",
+    do: remote ? `Analizó con ${remote.model}` : "Analizó con las reglas locales de LexIA",
+    area: "motor",
+    with: remote ? TIERS[agent.modelTier].label : "Sin IA: no gasta tokens",
+  });
+  const rawDrafts: unknown[] = remote?.drafts ?? deterministicDrafts(agent, context, today, input.event);
+  const drafts = rawDrafts
+    .map((draft) => sanitizeDraft(draft, caseIds, clientIds, allowedActions))
+    .filter((draft): draft is DraftProposal => draft !== null);
+  const discarded = rawDrafts.length - drafts.length;
+  if (discarded > 0) {
+    steps.push({
+      state: "error",
+      do: `Descartó ${discarded} propuesta${discarded === 1 ? "" : "s"} no válida${discarded === 1 ? "" : "s"}`,
+      area: "validacion",
+      with: "Caso inexistente, acción no permitida o fecha inválida",
+    });
+  }
+  return {
+    drafts,
+    discarded,
+    context,
+    steps,
+    provider: remote ? "anthropic" : "determinista",
+    model: remote?.model ?? null,
+    usage: remote?.usage ?? null,
+    summary: remote?.summary ?? "",
+  };
+}
+
+/** Paso de traza de una propuesta según la autonomía y la sensibilidad de la acción. */
+export function proposalStep(
+  draft: Pick<DraftProposal, "title" | "actionType">,
+  autonomy: AgentRecord["autonomy"],
+  outcome?: "executed" | "failed" | "pending",
+): AgentTraceStep {
+  const meta = ACTION_TOOLS[draft.actionType];
+  if (outcome === "failed") return { state: "error", do: draft.title, area: meta.module, with: meta.title };
+  if (outcome === "executed" || (outcome === undefined && appliesAlone(autonomy, draft.actionType))) {
+    return { state: "hecho", do: draft.title, area: meta.module, with: meta.title };
+  }
+  return {
+    state: "propuesto",
+    do: draft.title,
+    area: meta.module,
+    with: `${meta.title}${meta.sensitive ? " · siempre pide aprobación" : ""}`,
   };
 }
 
@@ -338,7 +634,8 @@ export async function runAgent(
   const store = getStore();
   const today = resolveToday(options.clock);
   const agent = await store.getAgent(firmId, agentId);
-  if (!agent) throw new NotFoundError("Agente no encontrado.");
+  // Un agente archivado conserva su historial, pero ya no se ejecuta.
+  if (!agent || agent.archivedAt) throw new NotFoundError("Agente no encontrado.");
   if (!agent.enabled) {
     return { skipped: true as const, reason: "El agente está inactivo." };
   }
@@ -368,16 +665,10 @@ export async function runAgent(
   };
   await store.upsertAgentRun(run);
 
-  const [cases, clients] = await Promise.all([store.listCases(firmId), store.listClients(firmId)]);
-  const caseIds = new Set(cases.map((item) => item.id));
-  const clientIds = new Set(clients.map((item) => item.id));
-
-  const remote = await anthropicDrafts(store, firmId, agent, today, options.event);
-  const rawDrafts: unknown[] = remote?.drafts ?? (await deterministicDrafts(store, firmId, agent, today, options.event));
-  const drafts = rawDrafts
-    .map((draft) => sanitizeDraft(draft, caseIds, clientIds))
-    .filter((draft): draft is DraftProposal => draft !== null);
-  const discarded = rawDrafts.length - drafts.length;
+  const sources = await store.listAgentSources(firmId, agent.id);
+  const plan = await planAgentWork({ store, firmId, agent, sources, today, event: options.event, logId: agent.id });
+  const { drafts } = plan;
+  const steps = [...plan.steps];
   const proposals: AgentProposalRecord[] = [];
 
   if (agent.autonomy !== "observe") {
@@ -408,7 +699,8 @@ export async function runAgent(
         reviewedAt: null,
         createdAt: now,
       };
-      if (agent.autonomy === "execute") {
+      // «Hace lo que no es delicado»: lo delicado (plazos, minutas, seguimiento al cliente) igual espera aprobación.
+      if (appliesAlone(agent.autonomy, draft.actionType)) {
         const outcome = await applyProposalAction(proposal, options.clock);
         proposal = {
           ...proposal,
@@ -419,42 +711,73 @@ export async function runAgent(
       }
       await store.upsertAgentProposal(proposal);
       proposals.push(proposal);
+      steps.push(
+        proposalStep(
+          draft,
+          agent.autonomy,
+          proposal.status === "executed" ? "executed" : proposal.status === "failed" ? "failed" : "pending",
+        ),
+      );
       if (proposal.status === "pending") pending.push(proposal);
+    }
+  } else {
+    for (const draft of drafts) {
+      steps.push({ state: "nota", do: draft.title, area: ACTION_TOOLS[draft.actionType].module, with: "Solo avisa" });
     }
   }
 
-  const usage = remote?.usage ?? null;
+  const usage = plan.usage;
   run.status = "completado";
-  run.summary =
+  const base =
     agent.autonomy === "observe"
       ? `${agent.name} observó ${drafts.length} hallazgo${drafts.length === 1 ? "" : "s"} sin crear propuestas.`
       : `${agent.name} generó ${proposals.length} propuesta${proposals.length === 1 ? "" : "s"}.`;
-  run.trace = [
-    { step: "contexto", cases: cases.length, today },
-    { step: "motor", provider: remote ? "anthropic" : "determinista", model: remote?.model ?? null },
-    { step: "validacion", discarded },
-    { step: "autonomia", value: agent.autonomy },
-  ];
+  run.summary = plan.summary ? `${base}\n\n${plan.summary}` : base;
+  run.trace = steps;
   run.tokensIn = usage?.inputTokens ?? 0;
   run.tokensOut = usage?.outputTokens ?? 0;
-  run.estimatedCostUsd = remote ? estimateCostUsd(remote.model, usage) : 0;
+  run.estimatedCostUsd = plan.model ? estimateCostUsd(plan.model, usage) : 0;
   run.finishedAt = new Date().toISOString();
   await store.upsertAgentRun(run);
   return { skipped: false as const, run, proposals, observed: drafts.length };
 }
 
-/** Ronda diaria de un estudio, o de todos los estudios si no se indica (cron). */
+/**
+ * Ronda diaria de un estudio, o de todos los estudios si no se indica (cron).
+ * Corren los agentes con ronda diaria y, si hay plazos dentro de la ventana, los
+ * que esperan el disparador deadline.upcoming.
+ */
 export async function runDailyRound(firmId?: string, clock?: AgentClock) {
   const store = getStore();
   const today = resolveToday(clock);
   const firmIds = firmId ? [firmId] : await store.listFirmIds();
   const results = [];
   for (const id of firmIds) {
-    const agents = (await store.listAgents(id)).filter((agent) => agent.enabled && agent.runDaily);
-    for (const agent of agents) {
+    const active = (await store.listAgents(id)).filter((agent) => agent.enabled);
+    const waitsDeadlines = active.some((agent) => !agent.runDaily && agent.triggers.includes("deadline.upcoming"));
+    const upcoming = waitsDeadlines
+      ? (await store.listDeadlines(id)).filter((item) => {
+          const remaining = daysBetween(today, item.dueDate);
+          return !item.done && remaining >= 0 && remaining <= UPCOMING_DEADLINE_DAYS;
+        }).length
+      : 0;
+    for (const agent of active) {
+      const byDeadline = !agent.runDaily && upcoming > 0 && agent.triggers.includes("deadline.upcoming");
+      if (!agent.runDaily && !byDeadline) continue;
       try {
         results.push(
-          await runAgent(id, agent.id, { triggerType: "daily_round", triggerPayload: { day: today }, clock }),
+          await runAgent(
+            id,
+            agent.id,
+            byDeadline
+              ? {
+                  triggerType: "event",
+                  triggerPayload: { type: "deadline.upcoming", count: upcoming },
+                  event: { type: "deadline.upcoming", payload: { count: upcoming } },
+                  clock,
+                }
+              : { triggerType: "daily_round", triggerPayload: { day: today }, clock },
+          ),
         );
       } catch (error) {
         results.push({

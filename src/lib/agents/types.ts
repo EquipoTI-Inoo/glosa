@@ -10,6 +10,34 @@ export type AgentActionType =
 /** `approved` = reclamada y en ejecución; `failed` = aprobada pero la acción no pudo aplicarse. */
 export type AgentProposalStatus = "pending" | "approved" | "rejected" | "executed" | "failed";
 
+/** Cara del agente: índices de COLORS, SHAPES y EYES de AgentAvatar.tsx. */
+export type AgentLook = { color: number; shape: number; eyes: number };
+/** Trato con el que escribe. "" = sin preferencia. */
+export type AgentTone = "cercano" | "formal" | "directo" | "didactico" | "";
+export type AgentRuleKind = "must" | "never";
+export type AgentRule = { kind: AgentRuleKind; text: string };
+export type AgentSourceKind = "document" | "policy";
+
+/** Conocimiento propio de un agente (tabla agent_sources). Se guarda el texto, no el archivo. */
+export type AgentSourceRecord = {
+  id: string;
+  firmId: string;
+  agentId: string;
+  kind: AgentSourceKind;
+  title: string;
+  content: string;
+  meta: Record<string, unknown>;
+  createdAt: string;
+};
+
+/** Un paso de la traza de un trabajo: qué hizo, dónde lo miró y en qué quedó (Trace.tsx de Nortia). */
+export type AgentTraceStep = {
+  state: "leido" | "hecho" | "propuesto" | "error" | "nota";
+  do: string;
+  area?: string;
+  with?: string;
+};
+
 export type AgentRecord = {
   id: string;
   firmId: string;
@@ -25,6 +53,16 @@ export type AgentRecord = {
   dailyLimit: number;
   modelTier: AgentModelTier;
   enabled: boolean;
+  /** Campos del estudio de agentes (migración 005). Ver defaults en normalizeAgent(). */
+  look: AgentLook;
+  tone: AgentTone;
+  rules: AgentRule[];
+  /** Instrucciones manuales (modo Avanzado). "" = modo Guiado. */
+  prompt: string;
+  /** Agente personal: solo lo ve y usa esta persona. null = de todo el estudio. */
+  ownerId: string | null;
+  teamId: string | null;
+  archivedAt: string | null;
   createdAt: string;
   updatedAt: string;
 };

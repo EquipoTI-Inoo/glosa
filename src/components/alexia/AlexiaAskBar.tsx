@@ -4,13 +4,11 @@ import { FormEvent, useState } from "react";
 import { usePathname } from "next/navigation";
 import { AlexiaMark } from "@/components/brand/Logo";
 import { alexiaSuggestions, shouldHideAskBar } from "@/lib/alexia/suggestions";
-import { casePrimaryLabel } from "@/lib/cases/display";
 import { useWorkspace } from "@/lib/store/workspace";
 
 export function AlexiaAskBar() {
   const pathname = usePathname();
   const {
-    activeMatter,
     alexiaOpen,
     askBarHidden,
     setAlexiaOpen,
@@ -35,7 +33,7 @@ export function AlexiaAskBar() {
     <div className="pointer-events-none fixed inset-x-0 bottom-3 z-40 flex justify-center px-3 lg:bottom-5">
       <form
         onSubmit={onSubmit}
-        className="pointer-events-auto flex w-full max-w-[720px] items-center gap-2 rounded-full border border-[#6D3BE6]/25 bg-white/95 px-2 py-1.5 shadow-lg backdrop-blur-md"
+        className="alexia-ask-pill pointer-events-auto flex w-full max-w-[720px] items-center gap-2 rounded-full border border-[#6D3BE6]/25 bg-white/95 px-2 py-1.5 shadow-lg backdrop-blur-md transition-[border-color,box-shadow] focus-within:border-[#6D3BE6] focus-within:ring-2 focus-within:ring-[#6D3BE6]/20"
       >
         <button
           type="button"
@@ -50,14 +48,8 @@ export function AlexiaAskBar() {
           onChange={(event) => setDraft(event.target.value)}
           placeholder="Pregunta lo que quieras a Alexia…"
           aria-label="Pregunta para Alexia"
-          className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none"
+          className="alexia-ask-input min-w-0 flex-1 border-0 bg-transparent text-sm text-ink shadow-none outline-none ring-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0"
         />
-        <span
-          className="hidden max-w-[240px] truncate rounded-full bg-[#F1ECF4] px-2.5 py-1 text-[11px] font-medium text-[#5B2BC4] sm:inline"
-          title={`${casePrimaryLabel(activeMatter)} · ${activeMatter.representedParty}`}
-        >
-          {casePrimaryLabel(activeMatter)} · {activeMatter.representedParty}
-        </span>
         <button type="submit" className="rounded-full bg-[#6D3BE6] px-3 py-1.5 text-xs font-medium text-white">
           Enviar
         </button>

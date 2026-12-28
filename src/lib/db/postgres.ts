@@ -6,7 +6,9 @@ import type {
   AgentProposalRecord,
   AgentRecord,
   AgentRunRecord,
+  AgentSourceRecord,
 } from "@/lib/agents/types";
+import { normalizeAgent } from "@/lib/agents/studio";
 import type { ExtensionTokenRecord, MeetingRecord } from "@/lib/meetings/types";
 import type { Agreement } from "@/lib/modules/types";
 import type {
@@ -183,6 +185,9 @@ const postgresCore: Omit<
   | "listAgents"
   | "getAgent"
   | "upsertAgent"
+  | "archiveAgent"
+  | "listAgentSources"
+  | "replaceAgentSources"
   | "listAgentRuns"
   | "getAgentRun"
   | "upsertAgentRun"
@@ -554,7 +559,8 @@ const postgresCore: Omit<
 };
 
 function mapAgent(row: QueryResultRow): AgentRecord {
-  return {
+  // Columnas de 005 en NULL (agentes anteriores al estudio): normalizeAgent pone los valores por defecto.
+  return normalizeAgent({
     id: row.id,
     firmId: row.firm_id,
     slug: row.slug,
@@ -569,8 +575,28 @@ function mapAgent(row: QueryResultRow): AgentRecord {
     dailyLimit: Number(row.daily_limit),
     modelTier: row.model_tier,
     enabled: Boolean(row.enabled),
+    look: row.look ?? undefined,
+    tone: row.tone ?? undefined,
+    rules: row.rules ?? undefined,
+    prompt: row.prompt ?? undefined,
+    ownerId: row.owner_id ?? null,
+    teamId: row.team_id ?? null,
+    archivedAt: row.archived_at ? new Date(row.archived_at).toISOString() : null,
     createdAt: new Date(row.created_at).toISOString(),
     updatedAt: new Date(row.updated_at).toISOString(),
+  });
+}
+
+function mapSource(row: QueryResultRow): AgentSourceRecord {
+  return {
+    id: row.id,
+    firmId: row.firm_id,
+    agentId: row.agent_id,
+    kind: row.kind === "policy" ? "policy" : "document",
+    title: row.title,
+    content: row.content,
+    meta: row.meta && typeof row.meta === "object" ? row.meta : {},
+    createdAt: new Date(row.created_at).toISOString(),
   };
 }
 
@@ -613,7 +639,10 @@ function mapProposal(row: QueryResultRow): AgentProposalRecord {
 
 export const postgresStore: DataStore = Object.assign(postgresCore, {
   async listAgents(firmId: string) {
-    const result = await getPool().query("SELECT * FROM agents WHERE firm_id = $1 ORDER BY name ASC", [firmId]);
+    const result = await getPool().query(
+      "SELECT * FROM agents WHERE firm_id = $1 AND archived_at IS NULL ORDER BY name ASC",
+      [firmId],
+    );
     return result.rows.map(mapAgent);
   },
   async getAgent(firmId: string, id: string) {
@@ -621,17 +650,21 @@ export const postgresStore: DataStore = Object.assign(postgresCore, {
     return result.rows[0] ? mapAgent(result.rows[0]) : null;
   },
   async upsertAgent(agent: AgentRecord) {
+    // archived_at no se toca aquí: archivar es una operación aparte (archiveAgent).
     const result = await getPool().query(
       `INSERT INTO agents (
          id, firm_id, slug, name, role, mission, instructions, allowed_tools, triggers,
-         autonomy, run_daily, daily_limit, model_tier, enabled, updated_at
-       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14, NOW())
+         autonomy, run_daily, daily_limit, model_tier, enabled,
+         look, tone, rules, prompt, owner_id, team_id, updated_at
+       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20, NOW())
        ON CONFLICT (id) DO UPDATE SET
          name = EXCLUDED.name, role = EXCLUDED.role, mission = EXCLUDED.mission,
          instructions = EXCLUDED.instructions, allowed_tools = EXCLUDED.allowed_tools,
          triggers = EXCLUDED.triggers, autonomy = EXCLUDED.autonomy, run_daily = EXCLUDED.run_daily,
          daily_limit = EXCLUDED.daily_limit, model_tier = EXCLUDED.model_tier,
-         enabled = EXCLUDED.enabled, updated_at = NOW()
+         enabled = EXCLUDED.enabled, look = EXCLUDED.look, tone = EXCLUDED.tone,
+         rules = EXCLUDED.rules, prompt = EXCLUDED.prompt, owner_id = EXCLUDED.owner_id,
+         team_id = EXCLUDED.team_id, updated_at = NOW()
        WHERE agents.firm_id = EXCLUDED.firm_id
        RETURNING *`,
       [
@@ -649,10 +682,54 @@ export const postgresStore: DataStore = Object.assign(postgresCore, {
         agent.dailyLimit,
         agent.modelTier,
         agent.enabled,
+        JSON.stringify(agent.look),
+        agent.tone,
+        JSON.stringify(agent.rules),
+        agent.prompt,
+        agent.ownerId,
+        agent.teamId,
       ],
     );
     assertWritten(result.rowCount, "El agente pertenece a otro estudio.");
     return mapAgent(result.rows[0]);
+  },
+  async archiveAgent(firmId: string, id: string, archivedAt: string) {
+    const result = await getPool().query(
+      `UPDATE agents SET archived_at = $3, enabled = FALSE, updated_at = NOW()
+       WHERE id = $1 AND firm_id = $2 AND archived_at IS NULL`,
+      [id, firmId, archivedAt],
+    );
+    return (result.rowCount ?? 0) > 0;
+  },
+  async listAgentSources(firmId: string, agentId: string) {
+    const result = await getPool().query(
+      "SELECT * FROM agent_sources WHERE firm_id = $1 AND agent_id = $2 ORDER BY created_at ASC, id ASC",
+      [firmId, agentId],
+    );
+    return result.rows.map(mapSource);
+  },
+  async replaceAgentSources(firmId: string, agentId: string, sources: AgentSourceRecord[]) {
+    const client = await getPool().connect();
+    try {
+      await client.query("BEGIN");
+      const owner = await client.query("SELECT 1 FROM agents WHERE id = $1 AND firm_id = $2 FOR UPDATE", [agentId, firmId]);
+      if (!owner.rowCount) throw new Error("El agente pertenece a otro estudio.");
+      await client.query("DELETE FROM agent_sources WHERE firm_id = $1 AND agent_id = $2", [firmId, agentId]);
+      for (const source of sources) {
+        await client.query(
+          `INSERT INTO agent_sources (id, firm_id, agent_id, kind, title, content, meta, created_at)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+          [source.id, firmId, agentId, source.kind, source.title, source.content, JSON.stringify(source.meta), source.createdAt],
+        );
+      }
+      await client.query("COMMIT");
+      return sources.map((source) => ({ ...source, firmId, agentId }));
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
   },
   async listAgentRuns(firmId: string, agentId?: string) {
     const result = await getPool().query(

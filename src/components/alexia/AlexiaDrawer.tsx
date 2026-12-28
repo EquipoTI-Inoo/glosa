@@ -16,12 +16,22 @@ export function AlexiaDrawer() {
     activeConversation,
     setActiveConversationId,
     createConversation,
-    activeMatter,
+    cases,
+    clients,
     setPendingPrompt,
     setAskBarHidden,
   } = useWorkspace();
 
   if (!alexiaOpen || pathname.startsWith("/chat")) return null;
+
+  // El encabezado solo nombra el caso o el cliente cuando se está dentro de su ficha.
+  const routeCaseId = pathname.match(/^\/casos\/([^/?#]+)/)?.[1];
+  const routeClientId = pathname.match(/^\/clientes\/([^/?#]+)/)?.[1];
+  const routeMatter = routeCaseId ? cases.find((matter) => matter.id === decodeURIComponent(routeCaseId)) : undefined;
+  const routeClient = routeClientId ? clients.find((client) => client.id === decodeURIComponent(routeClientId)) : undefined;
+  const contextLabel = routeMatter
+    ? `${casePrimaryLabel(routeMatter)} · ${routeMatter.representedParty}`
+    : routeClient?.name;
 
   return (
     <div className="fixed inset-0 z-[60] flex justify-end">
@@ -33,9 +43,9 @@ export function AlexiaDrawer() {
       />
       <aside className="flex h-full w-full max-w-[440px] min-w-0 flex-col overflow-x-hidden border-l border-border bg-background shadow-xl">
         <div className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-2">
-          <p className="mr-auto min-w-0 truncate text-sm font-medium" title={`${casePrimaryLabel(activeMatter)} · ${activeMatter.representedParty}`}>
-            Alexia · {casePrimaryLabel(activeMatter)}{" "}
-            <span className="text-ink-3">· {activeMatter.representedParty}</span>
+          <p className="mr-auto min-w-0 truncate text-sm font-medium" title={contextLabel ? `Alexia · ${contextLabel}` : "Alexia"}>
+            Alexia
+            {contextLabel ? <span className="text-ink-3"> · {contextLabel}</span> : null}
           </p>
           <button
             type="button"

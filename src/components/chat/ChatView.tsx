@@ -99,6 +99,14 @@ export function ChatView({ variant = "page" }: { variant?: "page" | "drawer" }) 
   } = useWorkspace();
   const searchParams = useSearchParams();
   const pathname = usePathname();
+  // En el panel de Alexia el contexto sigue la ruta: el caso o el cliente solo se adjuntan
+  // dentro de /casos/[id] o /clientes/[id]; en el resto de pantallas solo viaja la pantalla.
+  const routeCaseId = pathname.match(/^\/casos\/([^/?#]+)/)?.[1];
+  const routeClientId = pathname.match(/^\/clientes\/([^/?#]+)/)?.[1];
+  const contextMatterId =
+    variant === "drawer" ? (routeCaseId ? decodeURIComponent(routeCaseId) : undefined) : activeMatter.id;
+  const contextClientId =
+    variant === "drawer" ? (routeClientId ? decodeURIComponent(routeClientId) : undefined) : activeMatter.clientId;
   const initialQ = searchParams.get("q") ?? "";
   const [draft, setDraft] = useState(initialQ);
   const [selectedCiteId, setSelectedCiteId] = useState<string | null>(null);
@@ -184,8 +192,8 @@ export function ChatView({ variant = "page" }: { variant?: "page" | "drawer" }) 
           body: JSON.stringify({
             message,
             attachments,
-            matterId: activeMatter.id,
-            clientId: activeMatter.clientId,
+            matterId: contextMatterId,
+            clientId: contextClientId,
             screen: pathname,
             conversationId: conversationId,
             sourceNames: selectedSourceNames(sourceSelection),
@@ -221,8 +229,8 @@ export function ChatView({ variant = "page" }: { variant?: "page" | "drawer" }) 
         body: JSON.stringify({
           message,
           attachments,
-          matterId: activeMatter.id,
-          clientId: activeMatter.clientId,
+          matterId: contextMatterId,
+          clientId: contextClientId,
           screen: pathname,
           conversationId,
           sourceNames: selectedSourceNames(sourceSelection),

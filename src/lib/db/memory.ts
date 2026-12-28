@@ -8,7 +8,14 @@ import { isProduction } from "@/lib/runtime";
 import { limaDate } from "@/lib/time";
 import type { CaseDocument, ChatMessage, Client, Finding, Matter } from "@/lib/types";
 import { defaultAgents } from "@/lib/agents/defaults";
-import type { AgentJobRecord, AgentProposalRecord, AgentRecord, AgentRunRecord } from "@/lib/agents/types";
+import type {
+  AgentJobRecord,
+  AgentProposalRecord,
+  AgentRecord,
+  AgentRunRecord,
+  AgentSourceRecord,
+} from "@/lib/agents/types";
+import { normalizeAgent } from "@/lib/agents/studio";
 import type { ExtensionTokenRecord, MeetingRecord } from "@/lib/meetings/types";
 import type {
   AccessScope,
@@ -51,6 +58,7 @@ type MemoryState = {
   threads: ThreadRecord[];
   findings: StoredFinding[];
   agents: AgentRecord[];
+  agentSources: AgentSourceRecord[];
   runs: AgentRunRecord[];
   proposals: AgentProposalRecord[];
   jobs: AgentJobRecord[];
@@ -76,6 +84,7 @@ function emptyState(): MemoryState {
     threads: [],
     findings: [],
     agents: [],
+    agentSources: [],
     runs: [],
     proposals: [],
     jobs: [],
@@ -378,7 +387,11 @@ export const memoryStore: DataStore = {
   },
 
   async listAgents(firmId) {
-    return clone(state.agents.filter((agent) => agent.firmId === firmId));
+    return clone(
+      state.agents
+        .filter((agent) => agent.firmId === firmId && !agent.archivedAt)
+        .sort((a, b) => a.name.localeCompare(b.name, "es")),
+    );
   },
   async getAgent(firmId, id) {
     return clone(state.agents.find((agent) => agent.id === id && agent.firmId === firmId) ?? null);
@@ -388,9 +401,33 @@ export const memoryStore: DataStore = {
     if (index >= 0 && state.agents[index].firmId !== agent.firmId) {
       throw new Error("El agente pertenece a otro estudio.");
     }
-    if (index >= 0) state.agents[index] = { ...agent };
-    else state.agents.unshift({ ...agent });
-    return clone(agent);
+    // Archivar va por archiveAgent: un upsert nunca cambia archived_at de un agente existente.
+    const next = normalizeAgent({ ...agent, archivedAt: index >= 0 ? state.agents[index].archivedAt : null });
+    if (index >= 0) state.agents[index] = next;
+    else state.agents.unshift(next);
+    return clone(next);
+  },
+  async archiveAgent(firmId, id, archivedAt) {
+    const agent = state.agents.find((item) => item.id === id && item.firmId === firmId);
+    if (!agent || agent.archivedAt) return false;
+    agent.archivedAt = archivedAt;
+    agent.enabled = false;
+    agent.updatedAt = archivedAt;
+    return true;
+  },
+  async listAgentSources(firmId, agentId) {
+    return clone(
+      state.agentSources
+        .filter((item) => item.firmId === firmId && item.agentId === agentId)
+        .sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
+    );
+  },
+  async replaceAgentSources(firmId, agentId, sources) {
+    const agent = state.agents.find((item) => item.id === agentId && item.firmId === firmId);
+    if (!agent) throw new Error("El agente pertenece a otro estudio.");
+    state.agentSources = state.agentSources.filter((item) => !(item.firmId === firmId && item.agentId === agentId));
+    state.agentSources.push(...sources.map((source) => ({ ...source, firmId, agentId })));
+    return clone(sources.map((source) => ({ ...source, firmId, agentId })));
   },
   async listAgentRuns(firmId, agentId) {
     return clone(state.runs.filter((run) => run.firmId === firmId && (!agentId || run.agentId === agentId)));
