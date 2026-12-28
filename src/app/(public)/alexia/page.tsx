@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Mic, PanelRight, Scissors } from "lucide-react";
+import { AlexiaAvatar } from "@/components/alexia/AlexiaAvatar";
 import { AgentStepper } from "@/components/public/AgentStepper";
 import { AlexiaHeroDemo } from "@/components/public/AlexiaHeroDemo";
 import { BlogCard } from "@/components/public/BlogCard";
@@ -53,7 +54,12 @@ export default function AlexiaPage() {
             Alexia, la asistente jurídica <span className="v6-grad">con IA de LexIA</span>
           </>
         }
-        lead={<p>Alexia lee el expediente, cruza fuentes, señala hallazgos con su pasaje exacto y prepara propuestas que tú apruebas.</p>}
+        lead={
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+            <AlexiaAvatar size="xl" mood="idle" className="shrink-0" />
+            <p>Alexia lee el expediente, cruza fuentes, señala hallazgos con su pasaje exacto y prepara propuestas que tú apruebas.</p>
+          </div>
+        }
         aside={<AlexiaHeroDemo />}
       >
         <HeroCtas secondary={{ href: "#equipo-ia", label: "Ver Equipo IA" }} />

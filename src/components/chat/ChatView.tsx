@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { ArrowRight, Paperclip, Send } from "lucide-react";
-import { AlexiaMark } from "@/components/brand/Logo";
+import { AlexiaAvatar } from "@/components/alexia/AlexiaAvatar";
 import { CaseIdentity } from "@/components/cases/CaseIdentity";
 import { SaveToCase } from "@/components/cases/SaveToCase";
 import { SourceSelector } from "@/components/sources/SourceSelector";
@@ -305,7 +305,7 @@ export function ChatView({ variant = "page" }: { variant?: "page" | "drawer" }) 
         {/* Alexia v7 header */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-card px-4 py-3.5 lg:px-8">
           <div className="flex items-center gap-3">
-            <AlexiaMark size="md" />
+            <AlexiaAvatar size="md" mood={busy ? "thinking" : "idle"} label="" />
             <div>
               <h1 className="text-[15px] font-medium text-ink">Alexia</h1>
               <p className="text-[12px] text-ink-3">
@@ -357,7 +357,7 @@ export function ChatView({ variant = "page" }: { variant?: "page" | "drawer" }) 
                 )}
               >
                 <div className="flex items-center gap-2">
-                  {message.role === "assistant" && <AlexiaMark size="xs" />}
+                  {message.role === "assistant" && <AlexiaAvatar size="xs" mood="idle" label="" />}
                   <p className="text-[12px] font-medium text-ink-3">
                     {message.role === "user"
                       ? "Tu consulta"

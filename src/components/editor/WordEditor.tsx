@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import TextAlign from "@tiptap/extension-text-align";
@@ -19,11 +20,14 @@ import {
   Italic,
   List,
   ListOrdered,
+  Maximize2,
+  Minimize2,
   Redo2,
   Search,
   Strikethrough,
   Underline as UnderlineIcon,
   Undo2,
+  X,
 } from "lucide-react";
 import { CitationMark } from "@/lib/editor/extensions";
 import { countWords, htmlToPlainText, textToHtml } from "@/lib/editor/html";
@@ -36,13 +40,23 @@ type WordEditorProps = {
   initialHtml?: string;
   onChange?: (payload: { html: string; text: string; json: unknown }) => void;
   compactPage?: boolean;
+  /** Solo en /redactor: abre el mismo editor en una vista amplia. */
+  allowExpand?: boolean;
 };
 
 const FONTS = ["Times New Roman", "Georgia", "Newsreader", "Inter", "Calibri"];
 const SIZES = ["10", "11", "12", "14", "16", "18", "22"];
 const LINES = ["1", "1.15", "1.5", "2"];
 
-export function WordEditor({ docId, title, initialText = "", initialHtml, onChange, compactPage = false }: WordEditorProps) {
+export function WordEditor({
+  docId,
+  title,
+  initialText = "",
+  initialHtml,
+  onChange,
+  compactPage = false,
+  allowExpand = false,
+}: WordEditorProps) {
   const storageKey = `glosa.doc.${docId}`;
   const [saved, setSaved] = useState("Guardado");
   const [zoom, setZoom] = useState(100);
@@ -52,6 +66,7 @@ export function WordEditor({ docId, title, initialText = "", initialHtml, onChan
   const [replace, setReplace] = useState("");
   const [words, setWords] = useState(0);
   const [docText, setDocText] = useState("");
+  const [expanded, setExpanded] = useState(false);
   const saveTimer = useRef<number | null>(null);
 
   const startHtml = useMemo(() => {
@@ -116,6 +131,27 @@ export function WordEditor({ docId, title, initialText = "", initialHtml, onChan
   }, [editor, storageKey]);
 
   useEffect(() => {
+    if (!expanded) return;
+    const main = document.getElementById("contenido-principal");
+    const previousBody = document.body.style.overflow;
+    const previousMain = main?.style.overflow ?? "";
+    document.body.style.overflow = "hidden";
+    if (main) main.style.overflow = "hidden";
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setExpanded(false);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = previousBody;
+      if (main) main.style.overflow = previousMain;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [expanded]);
+
+  useEffect(() => {
     if (!editor) return;
     const stored = localStorage.getItem(storageKey);
     const next = stored ?? initialHtml ?? textToHtml(initialText);
@@ -166,8 +202,43 @@ export function WordEditor({ docId, title, initialText = "", initialHtml, onChan
 
   const tool = "rounded px-1.5 py-1 text-xs hover:bg-surface-3 disabled:opacity-40";
 
-  return (
-    <div className="flex h-full min-w-0 flex-col bg-background">
+  function persistNow() {
+    if (!editor) return;
+    localStorage.setItem(storageKey, editor.getHTML());
+    setSaved("Guardado");
+  }
+
+  function closeExpanded() {
+    persistNow();
+    setExpanded(false);
+  }
+
+  const frame = (
+    <div className={cn("flex h-full min-w-0 flex-col bg-background", expanded && "word-editor-expanded")}>
+      {expanded && (
+        <div className="flex items-center gap-2 border-b border-border bg-card px-3 py-2">
+          <p className="min-w-0 flex-1 truncate text-sm font-medium text-ink">{title}</p>
+          <button
+            type="button"
+            className="inline-flex h-8 items-center gap-1 rounded-lg border border-border px-2 text-xs text-ink-2 hover:bg-surface-2 hover:text-ink"
+            title="Contraer editor"
+            aria-label="Contraer editor"
+            onClick={closeExpanded}
+          >
+            <Minimize2 size={15} aria-hidden="true" />
+            <span className="hidden sm:inline">Contraer</span>
+          </button>
+          <button
+            type="button"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border text-ink-2 hover:bg-surface-2 hover:text-ink"
+            title="Cerrar vista amplia"
+            aria-label="Cerrar vista amplia"
+            onClick={closeExpanded}
+          >
+            <X size={15} aria-hidden="true" />
+          </button>
+        </div>
+      )}
       <div className="no-print border-b border-border bg-card">
         <div className="flex flex-wrap items-center gap-1 px-2 py-1.5">
           <button type="button" className={tool} onClick={() => editor.chain().focus().undo().run()} aria-label="Deshacer">
@@ -263,6 +334,21 @@ export function WordEditor({ docId, title, initialText = "", initialHtml, onChan
             <input type="range" min={70} max={130} value={zoom} onChange={(event) => setZoom(Number(event.target.value))} />
             <span className="tabular-nums">{zoom}%</span>
           </label>
+          {allowExpand && !expanded && (
+            <button
+              type="button"
+              className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-xs text-ink hover:bg-surface-2"
+              title="Ampliar editor"
+              aria-label="Ampliar editor"
+              onClick={() => {
+                persistNow();
+                setExpanded(true);
+              }}
+            >
+              <Maximize2 size={14} aria-hidden="true" />
+              <span className="hidden sm:inline">Ampliar</span>
+            </button>
+          )}
           <button type="button" className="rounded-md bg-primary px-2 py-1 text-xs text-primary-foreground" onClick={() => void exportDocx()}>
             Exportar .docx
           </button>
@@ -308,6 +394,35 @@ export function WordEditor({ docId, title, initialText = "", initialHtml, onChan
         </div>
       </div>
     </div>
+  );
+
+  if (!expanded) return frame;
+
+  return (
+    <>
+      <div className="flex h-full min-h-[40vh] items-center justify-center px-4 text-center text-sm text-ink-2">
+        El editor está abierto en vista amplia. El texto se mantiene sincronizado.
+      </div>
+      {createPortal(
+        <div className="fixed inset-0 z-50">
+          <button
+            type="button"
+            aria-label="Cerrar vista amplia"
+            className="absolute inset-0 bg-[#120E1B]/45 backdrop-blur-sm"
+            onClick={closeExpanded}
+          />
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Editor ampliado: ${title}`}
+            className="fixed inset-3 z-50 flex min-w-0 flex-col overflow-hidden rounded-[18px] border border-border bg-background text-foreground shadow-2xl sm:inset-6"
+          >
+            {frame}
+          </div>
+        </div>,
+        document.body,
+      )}
+    </>
   );
 }
 

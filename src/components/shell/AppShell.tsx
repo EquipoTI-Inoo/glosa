@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { AlexiaAskBar } from "@/components/alexia/AlexiaAskBar";
 import { AlexiaDrawer } from "@/components/alexia/AlexiaDrawer";
+import { AlexiaFab } from "@/components/alexia/AlexiaFab";
 import { CommandPalette } from "@/components/shell/CommandPalette";
 import { MatterRouteSync } from "@/components/shell/MatterRouteSync";
 import { Sidebar } from "@/components/shell/Sidebar";
@@ -16,8 +17,9 @@ import { WorkspaceProvider, useWorkspace } from "@/lib/store/workspace";
 
 function ShellMain({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const { askBarHidden } = useWorkspace();
+  const { askBarHidden, alexiaOpen } = useWorkspace();
   const askBarVisible = !askBarHidden && !shouldHideAskBar(pathname);
+  const fabVisible = askBarHidden && !alexiaOpen && !pathname.startsWith("/chat");
   return (
     <main
       id="contenido-principal"
@@ -27,6 +29,8 @@ function ShellMain({ children }: { children: ReactNode }) {
         "min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain focus:outline-none",
         // Reserva el alto de la barra fija de Alexia (y el área segura del móvil) para que no tape contenido ni botones.
         askBarVisible && "pb-36 lg:pb-32",
+        // El botón flotante de Alexia minimizada ocupa la esquina inferior derecha.
+        fabVisible && "pb-24",
       )}
     >
       {children}
@@ -56,6 +60,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <SourcePanel />
         </div>
         <AlexiaAskBar />
+        <AlexiaFab />
         <AlexiaDrawer />
         <MatterRouteSync />
         <CommandPalette />

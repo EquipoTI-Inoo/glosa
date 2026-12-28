@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { FileText, Sparkles } from "lucide-react";
+import { AlexiaAvatar } from "@/components/alexia/AlexiaAvatar";
 import { useInView, useReducedMotion } from "@/components/public/hooks";
 import { cn } from "@/lib/cn";
 
@@ -78,8 +79,7 @@ export function AlexiaHeroDemo() {
     >
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2.5">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/alexia-marca.svg" alt="" className="h-7 w-7 rounded-[8px]" />
+          <AlexiaAvatar size="sm" mood={phase === 1 ? "thinking" : "idle"} label="" />
           <div>
             <p className="font-display text-[13.5px] font-bold">Alexia</p>
             <p className="text-[11px] text-white/60">Expediente EXP-2026-0142</p>

@@ -5,25 +5,32 @@ import {
   ArrowUpRight,
   BadgeCheck,
   Bot,
+  Briefcase,
+  Building2,
+  Calendar,
   CalendarClock,
   Check,
   FileSearch,
   FileText,
   Gavel,
+  History,
+  Library,
   Lock,
   MessageSquareText,
   Mic,
   PanelRight,
+  PenLine,
   Scissors,
   Scale,
   ShieldCheck,
   UserCheck,
   Users,
-  Briefcase,
-  Building2,
   User,
+  type LucideIcon,
 } from "lucide-react";
+import { AlexiaAvatar } from "@/components/alexia/AlexiaAvatar";
 import { AlexiaHeroDemo } from "@/components/public/AlexiaHeroDemo";
+import { EntityLogoMark } from "@/components/public/EntityLogoMark";
 import { AgentStepper } from "@/components/public/AgentStepper";
 import { BlogCard } from "@/components/public/BlogCard";
 import { CountUp } from "@/components/public/CountUp";
@@ -83,7 +90,36 @@ const PRINCIPLES = [
   { icon: Lock, title: "Confidencialidad", text: "Acceso con cuenta del estudio, separación por estudio y permisos por perfil." },
 ];
 
-const COVERAGE_CHIPS = ["PJ", "TC", "SUNAT", "INDECOPI", "OSCE", "SMV", "SBS", "SUNARP", "Tribunal Fiscal", "SUNAFIL", "ANPD", "Congreso"];
+const COVERAGE_CHIPS: { short: string; mark: string }[] = [
+  { short: "PJ", mark: "Poder Judicial" },
+  { short: "TC", mark: "Tribunal Constitucional" },
+  { short: "SUNAT", mark: "SUNAT" },
+  { short: "INDECOPI", mark: "INDECOPI" },
+  { short: "OSCE", mark: "OSCE" },
+  { short: "SMV", mark: "SMV" },
+  { short: "SBS", mark: "SBS" },
+  { short: "SUNARP", mark: "SUNARP" },
+  { short: "Tribunal Fiscal", mark: "Tribunal Fiscal" },
+  { short: "SUNAFIL", mark: "SUNAFIL" },
+  { short: "ANPD", mark: "ANPD" },
+  { short: "Congreso", mark: "Congreso de la República" },
+];
+
+const MODULE_ICONS: Record<(typeof MODULES)[number], LucideIcon> = {
+  "Alexia · Conversación": MessageSquareText,
+  "Revisor y redline": FileSearch,
+  Redactor: PenLine,
+  "Equipo IA": Bot,
+  "Radar de plazos": CalendarClock,
+  "Jurisprudencia y normas": Scale,
+  "Asistente documental": FileText,
+  Agenda: Calendar,
+  "Notas y reuniones": Mic,
+  Cronología: History,
+  "Biblioteca virtual": Library,
+  "Clientes y casos": Briefcase,
+  "Extensión de Chrome": PanelRight,
+};
 
 export function HomeView() {
   const posts = latestPosts(3);
@@ -163,17 +199,32 @@ export function HomeView() {
         </Container>
         <div className="marquee mt-5">
           <ul className="marquee-track" aria-label="Módulos de LexIA">
-            {[...MODULES, ...MODULES].map((m, i) => (
-              <li key={`${m}-${i}`} aria-hidden={i >= MODULES.length || undefined} className="shrink-0 rounded-[12px] border pub-line bg-[var(--p-card)] px-4 py-2 font-display text-[14px] font-bold pub-ink">
-                {m}
-              </li>
-            ))}
+            {[...MODULES, ...MODULES].map((m, i) => {
+              const Icon = MODULE_ICONS[m];
+              return (
+                <li
+                  key={`${m}-${i}`}
+                  aria-hidden={i >= MODULES.length || undefined}
+                  className="inline-flex shrink-0 items-center gap-2 rounded-[12px] border pub-line bg-[var(--p-card)] px-3 py-2 font-display text-[14px] font-bold pub-ink"
+                >
+                  <span className="grid h-6 w-6 place-items-center rounded-[8px] pub-chip">
+                    <Icon size={13} aria-hidden="true" />
+                  </span>
+                  {m}
+                </li>
+              );
+            })}
           </ul>
         </div>
         <div className="marquee mt-3">
           <ul className="marquee-track is-reverse" aria-label="Entidades del directorio de referencia">
             {[...FEATURED_ENTITIES, ...FEATURED_ENTITIES].map((e, i) => (
-              <li key={`${e.short}-${i}`} aria-hidden={i >= FEATURED_ENTITIES.length || undefined} className="shrink-0 px-4 py-1.5 font-display text-[15px] font-bold pub-ink-3">
+              <li
+                key={`${e.short}-${i}`}
+                aria-hidden={i >= FEATURED_ENTITIES.length || undefined}
+                className="entity-chip inline-flex shrink-0 items-center gap-2 rounded-[12px] border pub-line bg-[var(--p-card)] px-2.5 py-1.5 font-display text-[13px] font-bold pub-ink-2 transition hover:border-[color:var(--p-accent)] hover:text-[var(--p-ink)]"
+              >
+                <EntityLogoMark short={e.short} />
                 {e.short}
               </li>
             ))}
@@ -291,9 +342,12 @@ export function HomeView() {
         <Container className="relative">
           <div className="max-w-[760px]" data-reveal>
             <p className="v6-eyebrow-dark">04 — Alexia</p>
-            <h2 className="pub-h2 mt-4">
-              Conoce a Alexia, <span className="v6-grad">la asistente jurídica de LexIA</span>
-            </h2>
+            <div className="mt-4 flex items-center gap-4">
+              <AlexiaAvatar size="xl" mood="idle" className="shrink-0" />
+              <h2 className="pub-h2 min-w-0">
+                Conoce a Alexia, <span className="v6-grad">la asistente jurídica de LexIA</span>
+              </h2>
+            </div>
             <p className="mt-4 text-[16px] leading-[1.7] text-white/78">
               Alexia lee el expediente, cruza fuentes y prepara propuestas que tú apruebas. Además, puedes armar tu propio equipo de agentes y
               llevarla al navegador. <Link href="/alexia" className="font-semibold text-[#E3C3F6] underline underline-offset-4">Conoce a Alexia</Link>.
@@ -360,8 +414,7 @@ export function HomeView() {
                   </div>
                   <div className="border-l border-[#1B1626]/8 bg-white p-3">
                     <div className="flex items-center gap-2">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src="/brand/alexia-marca.svg" alt="" className="h-6 w-6 rounded-[7px]" />
+                      <AlexiaAvatar size="xs" mood="idle" label="" />
                       <p className="font-display text-[12px] font-bold">Alexia</p>
                     </div>
                     <p className="mt-2 rounded-[10px] bg-[#F1ECF4] p-2 text-[11.5px] leading-[1.5]">Este artículo se relaciona con la cláusula 9.ª del contrato <span className="cite">[1]</span>.</p>
@@ -419,7 +472,10 @@ export function HomeView() {
             </p>
             <ul className="mt-6 flex flex-wrap gap-2" aria-label="Entidades de referencia del directorio">
               {COVERAGE_CHIPS.map((c) => (
-                <li key={c} className="rounded-[10px] border pub-line bg-[var(--p-card)] px-3 py-1.5 font-display text-[13px] font-bold pub-ink">{c}</li>
+                <li key={c.short} className="entity-chip inline-flex items-center gap-1.5 rounded-[10px] border pub-line bg-[var(--p-card)] px-2 py-1 font-display text-[13px] font-bold pub-ink">
+                  <EntityLogoMark short={c.mark} className="[&_svg]:h-6 [&_svg]:w-6" />
+                  {c.short}
+                </li>
               ))}
             </ul>
             <p className="mt-4 text-[13px] leading-[1.6] pub-ink-3">
