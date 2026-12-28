@@ -10,7 +10,7 @@
 
 import type { DataStore } from "@/lib/db/types";
 import { RateLimiter } from "@/lib/auth/rate-limit";
-import { canUseProvider } from "@/lib/llm/config";
+import { resolveLlmProvider } from "@/lib/llm/config";
 import { estimateCostUsd } from "@/lib/llm/anthropic";
 import {
   ACTION_TOOLS,
@@ -156,7 +156,7 @@ export async function trialAgent(input: {
   sources: Pick<AgentSourceRecord, "kind" | "title" | "content">[];
   today: string;
 }): Promise<TrialResult> {
-  const ai = canUseProvider("anthropic");
+  const ai = resolveLlmProvider() !== "mock";
   const plan = await planAgentWork({
     store: input.store,
     firmId: input.firmId,
@@ -188,7 +188,7 @@ export async function trialAgent(input: {
         : proposalStep(draft, autonomy),
     ),
   ];
-  const demo = plan.provider !== "anthropic";
+  const demo = plan.provider === "determinista";
   const count = proposals.length;
   const fallbackSummary =
     autonomy === "observe"
@@ -200,7 +200,7 @@ export async function trialAgent(input: {
     demo,
     notice: demo
       ? ai
-        ? "Claude no respondió a tiempo; el ensayo usó las reglas locales de LexIA."
+        ? "El proveedor de IA no respondió a tiempo; el ensayo usó las reglas locales de LexIA."
         : "Modo demo: no hay un proveedor de IA configurado. El ensayo usa las reglas locales de LexIA y no gasta tokens."
       : null,
     model: plan.model ?? (ai ? modelFor(input.agent.modelTier).model : null),

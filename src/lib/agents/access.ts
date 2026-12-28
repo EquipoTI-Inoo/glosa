@@ -7,13 +7,36 @@
 import { randomBytes } from "node:crypto";
 import type { AgentInput } from "@/lib/agents/input";
 import { DAILY_TRIGGER, lookFor } from "@/lib/agents/studio";
-import type { AgentRecord, AgentSourceRecord } from "@/lib/agents/types";
+import type { AgentProposalRecord, AgentRecord, AgentSourceRecord } from "@/lib/agents/types";
+import { canManageUsers, type RoleId } from "@/lib/auth/session";
 import type { DataStore } from "@/lib/db/types";
 
-export type Viewer = { id: string; firmId: string };
+export type Viewer = { id: string; firmId: string; role?: RoleId };
 
 export function canSeeAgent(agent: Pick<AgentRecord, "ownerId">, viewer: Pick<Viewer, "id">) {
   return !agent.ownerId || agent.ownerId === viewer.id;
+}
+
+/**
+ * Una propuesta nacida de una reunión hereda la privacidad de esa reunión:
+ * solo la ve y decide su creador o un admin/socio del mismo estudio.
+ */
+export function canSeeProposal(
+  proposal: Pick<AgentProposalRecord, "actionType" | "payload">,
+  agent: Pick<AgentRecord, "ownerId"> | null | undefined,
+  viewer: Pick<Viewer, "id" | "role">,
+) {
+  if (agent && !canSeeAgent(agent, viewer)) return false;
+  const payload = proposal.payload ?? {};
+  const fromMeeting =
+    proposal.actionType === "generate_minutes" ||
+    typeof payload.meetingId === "string" ||
+    "meetingCreatedBy" in payload;
+  if (fromMeeting && (!viewer.role || !canManageUsers(viewer.role))) {
+    const creator = typeof payload.meetingCreatedBy === "string" ? payload.meetingCreatedBy : null;
+    if (!creator || creator !== viewer.id) return false;
+  }
+  return true;
 }
 
 /** Agente activo (no archivado) y visible para quien consulta, o null (se responde 404). */

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { LoginView } from "@/components/login/LoginView";
+import { AuthProvider } from "@/lib/auth/AuthProvider";
 
 export const metadata: Metadata = {
   title: "Ingresar | LexIA",
@@ -8,5 +9,9 @@ export const metadata: Metadata = {
 };
 
 export default function LoginPage() {
-  return <LoginView />;
+  return (
+    <AuthProvider>
+      <LoginView />
+    </AuthProvider>
+  );
 }

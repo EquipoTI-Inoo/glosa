@@ -15,6 +15,7 @@ import {
   MessageSquare,
   NotebookPen,
   Scale,
+  ShieldCheck,
   Wrench,
 } from "lucide-react";
 import { features } from "@/lib/features";
@@ -38,6 +39,7 @@ export const navGroups = [
       { href: "/agenda", label: "Agenda", icon: CalendarDays },
       { href: "/reuniones", label: "Notas y reuniones", icon: NotebookPen },
       { href: "/plazos", label: "Radar de plazos", icon: CalendarClock },
+      { href: "/usuarios", label: "Equipo y accesos", icon: ShieldCheck },
     ],
   },
   {

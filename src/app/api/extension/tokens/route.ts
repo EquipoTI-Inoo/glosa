@@ -1,9 +1,9 @@
 import { randomBytes } from "node:crypto";
 import { corsPreflight, hashExtensionToken, requireApiAuth, withCors } from "@/lib/auth/api";
-import { requireSession } from "@/lib/auth/server";
+import { EXTENSION_TOKEN_DAYS, requireSession } from "@/lib/auth/server";
 import { getStore } from "@/lib/db";
 import { errorResponse, jsonError } from "@/lib/http";
-import { optionalText } from "@/lib/validation";
+import { optionalText, readJson } from "@/lib/validation";
 
 export async function OPTIONS(request: Request) {
   return corsPreflight(request);
@@ -21,6 +21,7 @@ export async function GET() {
         label: token.label,
         lastUsedAt: token.lastUsedAt,
         revokedAt: token.revokedAt,
+        expiresAt: token.expiresAt ?? null,
         createdAt: token.createdAt,
       })),
     });
@@ -30,11 +31,13 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const auth = await requireSession();
+  const auth = await requireSession(request);
   if (auth.error) return auth.error;
   try {
-    const body = (await request.json().catch(() => ({}))) as { label?: unknown };
+    const body = await readJson(request).catch(() => ({} as Record<string, unknown>));
     const raw = `lexia_${randomBytes(24).toString("hex")}`;
+    const now = Date.now();
+    const expiresAt = new Date(now + EXTENSION_TOKEN_DAYS * 86400000).toISOString();
     const token = await getStore().createExtensionToken({
       id: `tok-${randomBytes(6).toString("hex")}`,
       firmId: auth.session.firmId,
@@ -43,10 +46,11 @@ export async function POST(request: Request) {
       tokenHash: hashExtensionToken(raw),
       lastUsedAt: null,
       revokedAt: null,
-      createdAt: new Date().toISOString(),
+      expiresAt,
+      createdAt: new Date(now).toISOString(),
     });
     return Response.json(
-      { token: raw, record: { id: token.id, label: token.label, createdAt: token.createdAt } },
+      { token: raw, record: { id: token.id, label: token.label, expiresAt, createdAt: token.createdAt } },
       { status: 201 },
     );
   } catch (error) {

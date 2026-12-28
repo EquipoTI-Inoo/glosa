@@ -1,9 +1,13 @@
+import { citationFromSource } from "@/lib/citations";
+import { jurisprudence } from "@/lib/data/jurisprudence";
 import { normalizeFindingAction, reviewContract } from "@/lib/review/engine";
 import type { Finding } from "@/lib/types";
 import { LONG_MAX_TOKENS, anthropicModel, callAnthropicMessages } from "@/lib/llm/anthropic";
 import { canUseProvider, describeError, resolveLlmProvider } from "@/lib/llm/config";
 import { callOpenAIChat } from "@/lib/llm/openai";
 import { buildAlexiaSystemPrompt } from "@/lib/llm/prompt";
+
+const VALID_CITATION_IDS = jurisprudence.map((item) => item.id);
 
 function reviewSystem() {
   return buildAlexiaSystemPrompt({
@@ -12,6 +16,7 @@ function reviewSystem() {
       "Formato: responde solo un JSON con un arreglo de hallazgos. Cada hallazgo: id, severity (alto|medio|bajo), title, explanation, location, original, proposed, citationIds.",
       "original debe ser texto literal del documento; proposed es la redacción que reemplaza a original, en estilo jurídico formal peruano.",
       "Si la corrección consiste en eliminar el pasaje, deja proposed vacío (\"\"); nunca escribas instrucciones como 'Eliminar…' o 'Revisar…' en proposed.",
+      `citationIds: usa solo ids existentes de esta lista cuando respalden directamente el hallazgo (${VALID_CITATION_IDS.join(", ")}); si ninguno aplica, devuelve [].`,
       "En explanation fundamenta con la norma peruana aplicable solo si estás seguro; si requiere verificación, indícalo.",
     ],
   });
@@ -35,7 +40,9 @@ function parseFindings(raw: string): Finding[] | null {
         original: String(item.original),
         proposed: String(item.proposed),
         suggested: String(item.proposed),
-        citationIds: Array.isArray(item.citationIds) ? item.citationIds.map(String) : [],
+        citationIds: Array.isArray(item.citationIds)
+          ? item.citationIds.map(String).filter((id) => citationFromSource(id) !== null)
+          : [],
         status: "abierto" as const,
       }));
   } catch {

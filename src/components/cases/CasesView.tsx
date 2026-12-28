@@ -21,6 +21,8 @@ export function CasesView() {
   const [party, setParty] = useState("todas");
   const router = useRouter();
   const [creating, setCreating] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [caseDraft, setCaseDraft] = useState({
     title: "",
     clientId: "",
@@ -42,24 +44,26 @@ export function CasesView() {
     });
   }, [cases, query, status, clientId, party]);
 
-  function createCase() {
+  async function createCase() {
     const nextErrors = compactErrors<"title" | "clientId" | "area" | "code">({
       title: requiredText(caseDraft.title, "Ingresa el título del caso."),
-      clientId: requiredText(caseDraft.clientId, "Selecciona el cliente."),
+      clientId: clients.length > 0 ? requiredText(caseDraft.clientId, "Selecciona el cliente.") : null,
       area: requiredText(caseDraft.area, "Ingresa la materia."),
       code: requiredText(caseDraft.code, "Ingresa el número de expediente."),
     });
     setCaseErrors(nextErrors);
     if (hasErrors(nextErrors)) return;
-    const id = `mat-${Date.now()}`;
-    const firstClient = clients.find((client) => client.id === caseDraft.clientId) ?? clients[0];
+    setSaving(true);
+    setSaveError(null);
+    const provisionalId = `mat-${Date.now()}`;
+    const selectedClient = clients.find((client) => client.id === caseDraft.clientId);
     const next: Matter = {
-      id,
+      id: provisionalId,
       code: caseDraft.code.trim(),
       title: caseDraft.title.trim(),
       tag: caseDraft.title.trim(),
-      clientId: firstClient?.id ?? "",
-      client: firstClient?.name ?? "",
+      clientId: selectedClient?.id ?? "",
+      client: selectedClient?.name ?? "",
       counterparty: "",
       representedParty: caseDraft.representedParty,
       area: caseDraft.area.trim(),
@@ -70,10 +74,15 @@ export function CasesView() {
       notes: "",
       updatedAt: new Date().toISOString().slice(0, 10),
     };
-    saveCase(next);
-    setActiveMatterId(id);
+    const result = await saveCase(next);
+    setSaving(false);
+    if (!result.ok || !result.saved) {
+      setSaveError(result.error || "No se pudo crear el caso en el servidor.");
+      return;
+    }
+    setActiveMatterId(result.saved.id);
     setCreating(false);
-    router.push(`/casos/${id}`);
+    router.push(`/casos/${result.saved.id}`);
   }
 
   return (
@@ -129,10 +138,11 @@ export function CasesView() {
           className="mt-4 grid gap-3 rounded-[12px] border border-border bg-card p-4 md:grid-cols-2"
           onSubmit={(event) => {
             event.preventDefault();
-            createCase();
+            void createCase();
           }}
         >
           <h2 className="text-sm font-medium md:col-span-2">Nuevo caso</h2>
+          {saveError && <p className="text-xs text-alto md:col-span-2">{saveError}</p>}
           <label className="text-sm">
             Título *
             <input value={caseDraft.title} onChange={(event) => setCaseDraft({ ...caseDraft, title: event.target.value })} aria-invalid={Boolean(caseErrors.title) || undefined} className="mt-1 w-full rounded-md border border-border px-3 py-2" />
@@ -179,7 +189,9 @@ export function CasesView() {
             </select>
           </label>
           <div className="flex gap-2 md:col-span-2">
-            <button type="submit" className="rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground">Crear caso</button>
+            <button type="submit" disabled={saving} className="rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground disabled:opacity-60">
+              {saving ? "Creando…" : "Crear caso"}
+            </button>
             <button type="button" className="rounded-md border border-border px-3 py-2 text-sm" onClick={() => setCreating(false)}>Cancelar</button>
           </div>
         </form>

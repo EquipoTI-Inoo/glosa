@@ -5,8 +5,8 @@ import { canOperateAgents } from "@/lib/auth/session";
 import { getStore } from "@/lib/db";
 import { errorResponse, jsonError } from "@/lib/http";
 
-export async function POST(_request: Request, ctx: RouteContext<"/api/agents/[id]/run">) {
-  const auth = await requireSession();
+export async function POST(request: Request, ctx: RouteContext<"/api/agents/[id]/run">) {
+  const auth = await requireSession(request);
   if (auth.error) return auth.error;
   if (!canOperateAgents(auth.session.role)) {
     return forbidden("Su perfil no puede ejecutar agentes.");

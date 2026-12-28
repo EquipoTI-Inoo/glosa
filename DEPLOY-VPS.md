@@ -32,11 +32,15 @@ Las llaves no se guardan en el repositorio. Si el VPS debe usar un modelo remoto
 ```bash
 NODE_ENV=production
 DATABASE_URL=postgres://usuario:clave@127.0.0.1:5432/lexia
+DATABASE_SSL=           # true si su PostgreSQL exige TLS
 AUTH_SECRET=            # openssl rand -hex 32  (mínimo 32 caracteres)
 CRON_SECRET=            # openssl rand -hex 32
 LLM_PROVIDER=auto
 OPENAI_API_KEY=
 ANTHROPIC_API_KEY=
+ANTHROPIC_MODEL=claude-opus-5-6
+ANTHROPIC_SONNET_MODEL=claude-sonnet-4-5
+ANTHROPIC_HAIKU_MODEL=claude-haiku-4-5
 # Déjelas vacías en producción:
 LEXIA_DEMO_MODE=
 LEXIA_ALLOW_MEMORY_MODE=
@@ -139,10 +143,13 @@ Cree `/etc/nginx/sites-available/glosa`:
 server {
     listen 80;
     server_name pruebas.ejemplo.pe;
+    client_max_body_size 16M;
 
     location / {
         proxy_pass http://127.0.0.1:3000;
         proxy_http_version 1.1;
+        proxy_read_timeout 90s;
+        proxy_send_timeout 90s;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;

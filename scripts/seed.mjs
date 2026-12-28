@@ -47,7 +47,11 @@ async function main() {
     console.warn("ATENCIÓN: está cargando cuentas de demostración con contraseña pública en un entorno de producción.");
   }
 
-  const client = new pg.Client({ connectionString: databaseUrl });
+  const ssl =
+    process.env.DATABASE_SSL?.trim().toLowerCase() === "true"
+      ? { rejectUnauthorized: process.env.DATABASE_SSL_REJECT_UNAUTHORIZED !== "false" }
+      : undefined;
+  const client = new pg.Client({ connectionString: databaseUrl, ssl });
   await client.connect();
   try {
     await client.query("BEGIN");

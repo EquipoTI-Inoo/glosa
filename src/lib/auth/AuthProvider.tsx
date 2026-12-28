@@ -16,6 +16,37 @@ const serverSnapshot: AuthSnapshot = { ready: false, session: null };
 let snapshot: AuthSnapshot = serverSnapshot;
 let hydrated = false;
 const listeners = new Set<() => void>();
+const logoutCleanupCallbacks = new Set<() => void>();
+
+export function onAuthReset(callback: () => void) {
+  logoutCleanupCallbacks.add(callback);
+  return () => logoutCleanupCallbacks.delete(callback);
+}
+
+/** Purga en localStorage todas las cachés locales de sesión, workspace, ops, revisor y documentos. */
+export function purgeUserBrowserStorage() {
+  if (typeof window === "undefined") return;
+  try {
+    const keysToRemove: string[] = [];
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const key = localStorage.key(i);
+      if (!key) continue;
+      if (
+        key === "glosa.theme" ||
+        key === "lexia.askbar.hidden"
+      ) {
+        continue;
+      }
+      if (key.startsWith("lexia.") || key.startsWith("glosa.")) {
+        keysToRemove.push(key);
+      }
+    }
+    for (const key of keysToRemove) localStorage.removeItem(key);
+  } catch {
+    /* almacenamiento local restringido */
+  }
+  logoutCleanupCallbacks.forEach((cb) => cb());
+}
 
 function emit() {
   listeners.forEach((listener) => listener());
@@ -28,13 +59,18 @@ async function hydrate() {
     const response = await fetch("/api/auth/me", { credentials: "include" });
     if (!response.ok) {
       clearSession();
+      purgeUserBrowserStorage();
       snapshot = { ready: true, session: null };
       emit();
       return;
     }
     const data = (await response.json()) as { session: Session | null };
-    if (data.session) writeSession(data.session);
-    else clearSession();
+    if (data.session) {
+      writeSession(data.session);
+    } else {
+      clearSession();
+      purgeUserBrowserStorage();
+    }
     snapshot = { ready: true, session: data.session };
     emit();
   } catch {
@@ -68,9 +104,12 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const state = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
-  const login = useCallback((session: Session) => {
-    writeSession(session);
-    snapshot = { ready: true, session };
+  const login = useCallback((nextSession: Session) => {
+    if (snapshot.session && snapshot.session.id !== nextSession.id) {
+      purgeUserBrowserStorage();
+    }
+    writeSession(nextSession);
+    snapshot = { ready: true, session: nextSession };
     emit();
   }, []);
 
@@ -81,6 +120,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       /* la cookie HttpOnly se invalida en el servidor cuando hay conexión */
     }
     clearSession();
+    purgeUserBrowserStorage();
     snapshot = { ready: true, session: null };
     emit();
   }, []);

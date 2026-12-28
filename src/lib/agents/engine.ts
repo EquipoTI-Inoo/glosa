@@ -9,9 +9,11 @@ import {
   callAnthropicMessages,
   estimateCostUsd,
   haikuModel,
+  sonnetModel,
   type LlmUsage,
 } from "@/lib/llm/anthropic";
-import { canUseProvider, describeError } from "@/lib/llm/config";
+import { canUseProvider, describeError, openaiModel, resolveLlmProvider } from "@/lib/llm/config";
+import { callOpenAIChatWithUsage } from "@/lib/llm/openai";
 import { addDays, daysBetween, limaToday } from "@/lib/time";
 import { AGENT_ACTION_VALUES, isIsoDate, isOneOf } from "@/lib/validation";
 import type { CaseDocument, Client, Matter } from "@/lib/types";
@@ -249,6 +251,7 @@ function deterministicDrafts(
           dueDate: addDays(today, 2),
           deadlineTitle: `Cerrar minuta: ${meeting.title}`,
           meetingId: meeting.id,
+          meetingCreatedBy: meeting.createdBy,
         },
       });
     }
@@ -287,16 +290,26 @@ function deterministicDrafts(
 // ---------- Motor con Claude ----------
 
 /**
- * Capacidad → modelo. El motor sí elige modelo por agente: Rápida = Haiku; Equilibrada
- * y Máxima = Opus 5.6 (ANTHROPIC_MODEL). Máxima duplica max_tokens porque el thinking
- * adaptativo de Opus 5.6 consume ese presupuesto antes del texto visible.
+ * Capacidad → modelo. Rápida = Haiku; Equilibrada = Sonnet (o ANTHROPIC_MODEL si no se separó);
+ * Máxima = Opus 5.6 (ANTHROPIC_MODEL). Si el proveedor activo es OpenAI, usa OPENAI_MODEL.
  */
 export function modelFor(tier: AgentModelTier) {
+  const maxTokens = tier === "opus" ? LONG_MAX_TOKENS : MIN_MAX_TOKENS;
+  if (resolveLlmProvider() === "openai" && !canUseProvider("anthropic")) {
+    return { model: openaiModel(), maxTokens };
+  }
   if (tier === "haiku") return { model: haikuModel(), maxTokens: MIN_MAX_TOKENS };
-  return { model: anthropicModel(), maxTokens: tier === "opus" ? LONG_MAX_TOKENS : MIN_MAX_TOKENS };
+  if (tier === "sonnet") return { model: sonnetModel(), maxTokens: MIN_MAX_TOKENS };
+  return { model: anthropicModel(), maxTokens: LONG_MAX_TOKENS };
 }
 
-type RemoteDrafts = { drafts: unknown[]; summary: string; usage: LlmUsage | null; model: string };
+type RemoteDrafts = {
+  drafts: unknown[];
+  summary: string;
+  usage: LlmUsage | null;
+  model: string;
+  provider: "anthropic" | "openai";
+};
 
 /** Datos que se envían al modelo: solo las consultas que el agente tiene permitidas. */
 function contextPayload(context: AgentContext) {
@@ -351,7 +364,19 @@ export type AgentDraftSpec = Pick<
   | "prompt"
 >;
 
-async function anthropicDrafts(input: {
+function parseRemoteDraftsText(text: string): { drafts: unknown[]; summary: string } | null {
+  const start = text.indexOf("{");
+  const end = text.lastIndexOf("}");
+  if (start < 0 || end <= start) return null;
+  const parsed = JSON.parse(text.slice(start, end + 1)) as { proposals?: unknown; summary?: unknown };
+  if (!Array.isArray(parsed.proposals)) return null;
+  return {
+    drafts: parsed.proposals,
+    summary: typeof parsed.summary === "string" ? parsed.summary.trim().slice(0, 2000) : "",
+  };
+}
+
+async function remoteDrafts(input: {
   agent: AgentDraftSpec;
   firmName: string;
   sources: Pick<AgentSourceRecord, "kind" | "title" | "content">[];
@@ -361,54 +386,78 @@ async function anthropicDrafts(input: {
   trial?: boolean;
   logId: string;
 }): Promise<RemoteDrafts | null> {
-  if (!canUseProvider("anthropic")) return null;
-  const { model, maxTokens } = modelFor(input.agent.modelTier);
+  const preferred = resolveLlmProvider();
+  if (preferred === "mock") return null;
+
   const actions = actionsOf(input.agent.allowedTools);
-  try {
-    const result = await callAnthropicMessages({
-      model,
-      maxTokens,
-      system: buildAgentSystemPrompt({
-        agent: input.agent,
-        firmName: input.firmName,
-        today: input.today,
-        sources: input.sources,
-        instructions: [
-          "Formato: responde solo JSON: {summary, proposals:[{caseId,clientId,title,description,actionType,payload}]}.",
-          "summary: qué encontraste y qué propones, en menos de 150 palabras, con expedientes, nombres y fechas reales.",
-          `actionType: ${actions.length ? actions.join("|") : "ninguno (devuelve proposals vacío)"}. caseId debe ser uno de los casos recibidos.`,
-          "Fechas dueDate en formato AAAA-MM-DD; al calcular plazos procesales cuenta días hábiles en Perú.",
-          input.trial
-            ? "Esto es un ensayo de solo lectura: nada de lo que propongas se guardará ni se aplicará."
-            : "Tus propuestas quedan pendientes de aprobación del abogado; no envíes nada externo.",
-        ],
-      }),
-      messages: [
-        {
-          role: "user",
-          content: JSON.stringify({
-            tarea: input.trial ? "Haz tu ronda de hoy como ensayo." : "Haz tu ronda de trabajo.",
-            event: input.event ?? null,
-            ...contextPayload(input.context),
-          }),
-        },
-      ],
-    });
-    const start = result.text.indexOf("{");
-    const end = result.text.lastIndexOf("}");
-    if (start < 0 || end <= start) return null;
-    const parsed = JSON.parse(result.text.slice(start, end + 1)) as { proposals?: unknown; summary?: unknown };
-    if (!Array.isArray(parsed.proposals)) return null;
-    return {
-      drafts: parsed.proposals,
-      summary: typeof parsed.summary === "string" ? parsed.summary.trim().slice(0, 2000) : "",
-      usage: result.usage,
-      model: result.model,
-    };
-  } catch (error) {
-    console.error(`[LexIA LLM] Agente ${input.logId}: se usan reglas locales por error de Anthropic: ${describeError(error)}`);
-    return null;
+  const system = buildAgentSystemPrompt({
+    agent: input.agent,
+    firmName: input.firmName,
+    today: input.today,
+    sources: input.sources,
+    instructions: [
+      "Formato: responde solo JSON: {summary, proposals:[{caseId,clientId,title,description,actionType,payload}]}.",
+      "summary: qué encontraste y qué propones, en menos de 150 palabras, con expedientes, nombres y fechas reales.",
+      `actionType: ${actions.length ? actions.join("|") : "ninguno (devuelve proposals vacío)"}. caseId debe ser uno de los casos recibidos.`,
+      "Fechas dueDate en formato AAAA-MM-DD; al calcular plazos procesales cuenta días hábiles en Perú.",
+      input.trial
+        ? "Esto es un ensayo de solo lectura: nada de lo que propongas se guardará ni se aplicará."
+        : "Tus propuestas quedan pendientes de aprobación del abogado; no envíes nada externo.",
+    ],
+  });
+  const userContent = JSON.stringify({
+    tarea: input.trial ? "Haz tu ronda de hoy como ensayo." : "Haz tu ronda de trabajo.",
+    event: input.event ?? null,
+    ...contextPayload(input.context),
+  });
+
+  const order = (preferred === "anthropic" ? ["anthropic", "openai"] : ["openai", "anthropic"]) as Array<
+    "anthropic" | "openai"
+  >;
+
+  for (const provider of order) {
+    if (!canUseProvider(provider)) continue;
+    try {
+      if (provider === "anthropic") {
+        const { maxTokens } = modelFor(input.agent.modelTier);
+        const model =
+          input.agent.modelTier === "haiku"
+            ? haikuModel()
+            : input.agent.modelTier === "sonnet"
+              ? sonnetModel()
+              : anthropicModel();
+        const result = await callAnthropicMessages({
+          model,
+          maxTokens,
+          system,
+          messages: [{ role: "user", content: userContent }],
+        });
+        const parsed = parseRemoteDraftsText(result.text);
+        if (parsed) {
+          return { ...parsed, usage: result.usage, model: result.model, provider: "anthropic" };
+        }
+      } else {
+        const maxTokens = input.agent.modelTier === "opus" ? LONG_MAX_TOKENS : MIN_MAX_TOKENS;
+        const result = await callOpenAIChatWithUsage({
+          temperature: 0.1,
+          maxTokens,
+          messages: [
+            { role: "system", content: system },
+            { role: "user", content: userContent },
+          ],
+        });
+        const parsed = parseRemoteDraftsText(result.text);
+        if (parsed) {
+          return { ...parsed, usage: result.usage, model: result.model, provider: "openai" };
+        }
+      }
+    } catch (error) {
+      console.error(
+        `[LexIA LLM] Agente ${input.logId}: falló ${provider}, probando respaldo: ${describeError(error)}`,
+      );
+    }
   }
+  return null;
 }
 
 /**
@@ -420,6 +469,7 @@ function sanitizeDraft(
   caseIds: Set<string>,
   clientIds: Set<string>,
   allowedActions: AgentActionType[],
+  meetings: MeetingRecord[],
 ): DraftProposal | null {
   if (!raw || typeof raw !== "object") return null;
   const draft = raw as Record<string, unknown>;
@@ -434,6 +484,16 @@ function sanitizeDraft(
       ? { ...(draft.payload as Record<string, unknown>) }
       : {};
   if ("dueDate" in payload && !isIsoDate(payload.dueDate)) delete payload.dueDate;
+  if (draft.actionType === "generate_minutes" || typeof payload.meetingId === "string") {
+    const byId = typeof payload.meetingId === "string" ? meetings.find((m) => m.id === payload.meetingId) : undefined;
+    const matched = byId ?? meetings.find((m) => m.caseId === caseId && m.status === "draft") ?? meetings.find((m) => m.caseId === caseId);
+    if (matched) {
+      payload.meetingId = matched.id;
+      payload.meetingCreatedBy = matched.createdBy;
+    } else if (!("meetingCreatedBy" in payload)) {
+      payload.meetingCreatedBy = null;
+    }
+  }
   return {
     caseId,
     clientId: typeof draft.clientId === "string" && clientIds.has(draft.clientId) ? draft.clientId : null,
@@ -451,7 +511,7 @@ export type AgentPlan = {
   discarded: number;
   context: AgentContext;
   steps: AgentTraceStep[];
-  provider: "anthropic" | "determinista";
+  provider: "anthropic" | "openai" | "determinista";
   model: string | null;
   usage: LlmUsage | null;
   summary: string;
@@ -488,7 +548,7 @@ export async function planAgentWork(input: {
     });
   }
 
-  const remote = await anthropicDrafts({
+  const remote = await remoteDrafts({
     agent,
     firmName: firm?.name ?? "el estudio",
     sources: input.sources,
@@ -506,7 +566,7 @@ export async function planAgentWork(input: {
   });
   const rawDrafts: unknown[] = remote?.drafts ?? deterministicDrafts(agent, context, today, input.event);
   const drafts = rawDrafts
-    .map((draft) => sanitizeDraft(draft, caseIds, clientIds, allowedActions))
+    .map((draft) => sanitizeDraft(draft, caseIds, clientIds, allowedActions, context.meetings))
     .filter((draft): draft is DraftProposal => draft !== null);
   const discarded = rawDrafts.length - drafts.length;
   if (discarded > 0) {
@@ -522,7 +582,7 @@ export async function planAgentWork(input: {
     discarded,
     context,
     steps,
-    provider: remote ? "anthropic" : "determinista",
+    provider: remote ? remote.provider : "determinista",
     model: remote?.model ?? null,
     usage: remote?.usage ?? null,
     summary: remote?.summary ?? "",
@@ -643,6 +703,8 @@ export async function runAgent(
   if (depth > MAX_AGENT_DEPTH) {
     return { skipped: true as const, reason: "Se alcanzó la profundidad máxima de delegación." };
   }
+  // El límite diario se mide con el reloj real de Lima: las ejecuciones se sellan con la hora real,
+  // aunque el análisis use un `clock` inyectado (pruebas o reprocesos).
   const used = await store.countAgentRunsToday(firmId, agent.id, limaToday());
   if (used >= agent.dailyLimit) {
     return { skipped: true as const, reason: "Se alcanzó el límite diario del agente." };
@@ -665,81 +727,92 @@ export async function runAgent(
   };
   await store.upsertAgentRun(run);
 
-  const sources = await store.listAgentSources(firmId, agent.id);
-  const plan = await planAgentWork({ store, firmId, agent, sources, today, event: options.event, logId: agent.id });
-  const { drafts } = plan;
-  const steps = [...plan.steps];
-  const proposals: AgentProposalRecord[] = [];
+  try {
+    const sources = await store.listAgentSources(firmId, agent.id);
+    const plan = await planAgentWork({ store, firmId, agent, sources, today, event: options.event, logId: agent.id });
+    if (plan.context.reads.includes("list_meetings")) {
+      run.triggerPayload = { ...run.triggerPayload, readsMeetings: true };
+    }
+    const { drafts } = plan;
+    const steps = [...plan.steps];
+    const proposals: AgentProposalRecord[] = [];
 
-  if (agent.autonomy !== "observe") {
-    const pending = await store.listAgentProposals(firmId, "pending");
-    for (const draft of drafts) {
-      const duplicate = pending.some(
-        (item) =>
-          item.agentId === agent.id &&
-          item.caseId === draft.caseId &&
-          item.actionType === draft.actionType &&
-          item.title === draft.title,
-      );
-      if (duplicate) continue;
-      const now = new Date().toISOString();
-      let proposal: AgentProposalRecord = {
-        id: uid("prp"),
-        firmId,
-        agentId: agent.id,
-        runId: run.id,
-        caseId: draft.caseId,
-        clientId: draft.clientId,
-        title: draft.title,
-        description: draft.description,
-        actionType: draft.actionType,
-        payload: draft.payload ?? {},
-        status: "pending",
-        reviewedBy: null,
-        reviewedAt: null,
-        createdAt: now,
-      };
-      // «Hace lo que no es delicado»: lo delicado (plazos, minutas, seguimiento al cliente) igual espera aprobación.
-      if (appliesAlone(agent.autonomy, draft.actionType)) {
-        const outcome = await applyProposalAction(proposal, options.clock);
-        proposal = {
-          ...proposal,
-          status: outcome.ok ? "executed" : "failed",
-          reviewedAt: now,
-          payload: outcome.ok ? proposal.payload : { ...proposal.payload, error: outcome.error },
+    if (agent.autonomy !== "observe") {
+      const pending = await store.listAgentProposals(firmId, "pending");
+      for (const draft of drafts) {
+        const duplicate = pending.some(
+          (item) =>
+            item.agentId === agent.id &&
+            item.caseId === draft.caseId &&
+            item.actionType === draft.actionType &&
+            item.title === draft.title,
+        );
+        if (duplicate) continue;
+        const now = new Date().toISOString();
+        let proposal: AgentProposalRecord = {
+          id: uid("prp"),
+          firmId,
+          agentId: agent.id,
+          runId: run.id,
+          caseId: draft.caseId,
+          clientId: draft.clientId,
+          title: draft.title,
+          description: draft.description,
+          actionType: draft.actionType,
+          payload: draft.payload ?? {},
+          status: "pending",
+          reviewedBy: null,
+          reviewedAt: null,
+          createdAt: now,
         };
+        // «Hace lo que no es delicado»: lo delicado (plazos, minutas, seguimiento al cliente) igual espera aprobación.
+        if (appliesAlone(agent.autonomy, draft.actionType)) {
+          const outcome = await applyProposalAction(proposal, options.clock);
+          proposal = {
+            ...proposal,
+            status: outcome.ok ? "executed" : "failed",
+            reviewedAt: now,
+            payload: outcome.ok ? proposal.payload : { ...proposal.payload, error: outcome.error },
+          };
+        }
+        await store.upsertAgentProposal(proposal);
+        proposals.push(proposal);
+        steps.push(
+          proposalStep(
+            draft,
+            agent.autonomy,
+            proposal.status === "executed" ? "executed" : proposal.status === "failed" ? "failed" : "pending",
+          ),
+        );
+        if (proposal.status === "pending") pending.push(proposal);
       }
-      await store.upsertAgentProposal(proposal);
-      proposals.push(proposal);
-      steps.push(
-        proposalStep(
-          draft,
-          agent.autonomy,
-          proposal.status === "executed" ? "executed" : proposal.status === "failed" ? "failed" : "pending",
-        ),
-      );
-      if (proposal.status === "pending") pending.push(proposal);
+    } else {
+      for (const draft of drafts) {
+        steps.push({ state: "nota", do: draft.title, area: ACTION_TOOLS[draft.actionType].module, with: "Solo avisa" });
+      }
     }
-  } else {
-    for (const draft of drafts) {
-      steps.push({ state: "nota", do: draft.title, area: ACTION_TOOLS[draft.actionType].module, with: "Solo avisa" });
-    }
-  }
 
-  const usage = plan.usage;
-  run.status = "completado";
-  const base =
-    agent.autonomy === "observe"
-      ? `${agent.name} observó ${drafts.length} hallazgo${drafts.length === 1 ? "" : "s"} sin crear propuestas.`
-      : `${agent.name} generó ${proposals.length} propuesta${proposals.length === 1 ? "" : "s"}.`;
-  run.summary = plan.summary ? `${base}\n\n${plan.summary}` : base;
-  run.trace = steps;
-  run.tokensIn = usage?.inputTokens ?? 0;
-  run.tokensOut = usage?.outputTokens ?? 0;
-  run.estimatedCostUsd = plan.model ? estimateCostUsd(plan.model, usage) : 0;
-  run.finishedAt = new Date().toISOString();
-  await store.upsertAgentRun(run);
-  return { skipped: false as const, run, proposals, observed: drafts.length };
+    const usage = plan.usage;
+    run.status = "completado";
+    const base =
+      agent.autonomy === "observe"
+        ? `${agent.name} observó ${drafts.length} hallazgo${drafts.length === 1 ? "" : "s"} sin crear propuestas.`
+        : `${agent.name} generó ${proposals.length} propuesta${proposals.length === 1 ? "" : "s"}.`;
+    run.summary = plan.summary ? `${base}\n\n${plan.summary}` : base;
+    run.trace = steps;
+    run.tokensIn = usage?.inputTokens ?? 0;
+    run.tokensOut = usage?.outputTokens ?? 0;
+    run.estimatedCostUsd = plan.model ? estimateCostUsd(plan.model, usage) : 0;
+    run.finishedAt = new Date().toISOString();
+    await store.upsertAgentRun(run);
+    return { skipped: false as const, run, proposals, observed: drafts.length };
+  } catch (error) {
+    run.status = "fallido";
+    run.summary = "La ejecución del agente falló antes de completarse.";
+    run.finishedAt = new Date().toISOString();
+    await store.upsertAgentRun(run).catch(() => undefined);
+    throw error;
+  }
 }
 
 /**

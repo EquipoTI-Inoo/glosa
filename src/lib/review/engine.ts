@@ -78,24 +78,48 @@ function parseSpanishDate(text: string) {
 
 function presentOrdinals(text: string) {
   const found = new Set<number>();
-  const ordinals: Record<string, number> = {
-    primera: 1,
-    segunda: 2,
-    tercera: 3,
-    cuarta: 4,
-    quinta: 5,
-    sexta: 6,
-    septima: 7,
-    octava: 8,
-    novena: 9,
-    decima: 10,
-  };
+  const ordinals: Array<[RegExp, number]> = [
+    [/\bdecim[oa]\s*noven[oa]\b|\bdecimonoven[oa]\b/i, 19],
+    [/\bdecim[oa]\s*octav[oa]\b|\bdecimoctav[oa]\b/i, 18],
+    [/\bdecim[oa]\s*septim[oa]\b|\bdecimoseptim[oa]\b/i, 17],
+    [/\bdecim[oa]\s*sext[oa]\b|\bdecimosext[oa]\b/i, 16],
+    [/\bdecim[oa]\s*quint[oa]\b|\bdecimoquint[oa]\b/i, 15],
+    [/\bdecim[oa]\s*cuart[oa]\b|\bdecimocuart[oa]\b/i, 14],
+    [/\bdecim[oa]\s*tercer[oa]\b|\bdecimotercer[oa]\b/i, 13],
+    [/\bduodecim[oa]\b|\bdecim[oa]\s*segund[oa]\b|\bdecimosegund[oa]\b/i, 12],
+    [/\bundecim[oa]\b|\bdecim[oa]\s*primer[oa]\b|\bdecimoprimer[oa]\b/i, 11],
+    [/\bvigesim[oa]\s*noven[oa]\b/i, 29],
+    [/\bvigesim[oa]\s*octav[oa]\b/i, 28],
+    [/\bvigesim[oa]\s*septim[oa]\b/i, 27],
+    [/\bvigesim[oa]\s*sext[oa]\b/i, 26],
+    [/\bvigesim[oa]\s*quint[oa]\b/i, 25],
+    [/\bvigesim[oa]\s*cuart[oa]\b/i, 24],
+    [/\bvigesim[oa]\s*tercer[oa]\b/i, 23],
+    [/\bvigesim[oa]\s*segund[oa]\b/i, 22],
+    [/\bvigesim[oa]\s*primer[oa]\b/i, 21],
+    [/\btrigesim[oa]\b/i, 30],
+    [/\bvigesim[oa]\b/i, 20],
+    [/\bdecim[oa](?!\s*(?:primer|segund|tercer|cuart|quint|sext|septim|octav|noven))/i, 10],
+    [/\bnoven[oa]\b/i, 9],
+    [/\boctav[oa]\b/i, 8],
+    [/\bseptim[oa]\b/i, 7],
+    [/\bsext[oa]\b/i, 6],
+    [/\bquint[oa]\b/i, 5],
+    [/\bcuart[oa]\b/i, 4],
+    [/\btercer[oa]\b/i, 3],
+    [/\bsegund[oa]\b/i, 2],
+    [/\bprimer[oa]\b/i, 1],
+  ];
   const folded = text
     .normalize("NFD")
     .replace(/\p{M}/gu, "")
     .toLowerCase();
-  for (const [word, num] of Object.entries(ordinals)) {
-    if (new RegExp(`\\b${word}\\b`, "i").test(folded)) found.add(num);
+  for (const [pattern, num] of ordinals) {
+    if (pattern.test(folded)) found.add(num);
+  }
+  for (const match of folded.matchAll(/(?:^|\n)\s*(?:clausula\s+)?(\d{1,2})\s*[.:—-]\s+[a-z]/gim)) {
+    const num = Number(match[1]);
+    if (num >= 1 && num <= 99) found.add(num);
   }
   return found;
 }
@@ -324,9 +348,10 @@ export function reviewContract(text: string): Finding[] {
   }
 
   const existing = presentOrdinals(text);
+  const maxOrdinal = existing.size ? Math.max(...existing) : 0;
   for (const match of text.matchAll(/cl[aá]usula\s+(\d+)/gi)) {
     const num = Number(match[1]);
-    if (num > existing.size && !existing.has(num)) {
+    if (num > maxOrdinal && !existing.has(num)) {
       findings.push(
         finding({
           id: `ref-inexistente-${num}`,

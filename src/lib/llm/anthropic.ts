@@ -7,6 +7,7 @@ export const LLM_TIMEOUT_MS = 60000;
 
 /** Modelo principal (chat, reuniones, revisor, agentes de tier alto) si ANTHROPIC_MODEL no está definido. */
 export const DEFAULT_ANTHROPIC_MODEL = "claude-opus-5-6";
+export const DEFAULT_SONNET_MODEL = "claude-sonnet-4-5";
 export const DEFAULT_HAIKU_MODEL = "claude-haiku-4-5";
 
 /**
@@ -18,6 +19,10 @@ export const LONG_MAX_TOKENS = 8192;
 
 export function anthropicModel() {
   return envValue("ANTHROPIC_MODEL") || DEFAULT_ANTHROPIC_MODEL;
+}
+
+export function sonnetModel() {
+  return envValue("ANTHROPIC_SONNET_MODEL") || anthropicModel();
 }
 
 export function haikuModel() {
@@ -43,6 +48,8 @@ const PRICE_PER_MTOK: Array<{ match: RegExp; input: number; output: number }> = 
   { match: /haiku/i, input: 1, output: 5 },
   { match: /opus/i, input: 5, output: 25 },
   { match: /sonnet/i, input: 3, output: 15 },
+  { match: /gpt-4\.1-mini|gpt-4o-mini/i, input: 0.4, output: 1.6 },
+  { match: /gpt-4\.1|gpt-4o/i, input: 2, output: 8 },
 ];
 
 /** Tarifa si el modelo no coincide con ningún patrón: la del modelo principal (Opus 5.6). */

@@ -23,6 +23,16 @@ export type UserRecord = {
   role: RoleId;
   passwordHash: string;
   firmName: string;
+  active?: boolean;
+  createdAt?: string;
+};
+
+export type PublicUserRecord = Omit<UserRecord, "passwordHash">;
+
+export type UserPatch = {
+  name?: string;
+  role?: RoleId;
+  active?: boolean;
 };
 
 export type SessionRecord = {
@@ -80,12 +90,15 @@ export type DataStore = {
   createFirm(firm: FirmRecord): Promise<FirmRecord>;
   findUserByEmail(email: string): Promise<UserRecord | null>;
   findUserById(id: string): Promise<UserRecord | null>;
+  listUsers(firmId: string): Promise<PublicUserRecord[]>;
   createUser(user: Omit<UserRecord, "firmName">): Promise<UserRecord>;
+  updateUser(firmId: string, userId: string, patch: UserPatch): Promise<UserRecord | null>;
   updateUserPassword(userId: string, passwordHash: string): Promise<void>;
   createSession(session: SessionRecord): Promise<void>;
   findSessionByTokenHash(tokenHash: string): Promise<(SessionRecord & { user: UserRecord }) | null>;
   deleteSessionByTokenHash(tokenHash: string): Promise<void>;
   deleteUserSessions(userId: string, exceptTokenHash?: string): Promise<void>;
+  pruneExpiredSessions(): Promise<number>;
 
   // Clientes y casos
   listClients(firmId: string): Promise<Client[]>;
@@ -99,8 +112,10 @@ export type DataStore = {
   listDocuments(firmId: string, caseId?: string): Promise<CaseDocument[]>;
   getDocument(firmId: string, id: string): Promise<CaseDocument | null>;
   createDocument(firmId: string, doc: CaseDocument): Promise<CaseDocument>;
+  deleteDocument(firmId: string, id: string): Promise<CaseDocument | null>;
   listDeadlines(firmId: string, caseId?: string): Promise<CaseDeadlineRecord[]>;
   upsertDeadline(firmId: string, deadline: CaseDeadlineRecord): Promise<CaseDeadlineRecord>;
+  deleteDeadline(firmId: string, id: string): Promise<boolean>;
   listNotes(firmId: string, caseId: string): Promise<CaseNoteRecord[]>;
   createNote(firmId: string, note: CaseNoteRecord): Promise<CaseNoteRecord>;
 
@@ -166,5 +181,6 @@ export type DataStore = {
   createExtensionToken(token: ExtensionTokenRecord): Promise<ExtensionTokenRecord>;
   findExtensionTokenByHash(tokenHash: string): Promise<ExtensionTokenRecord | null>;
   revokeExtensionToken(id: string, userId: string): Promise<boolean>;
+  revokeAllUserExtensionTokens(userId: string): Promise<void>;
   touchExtensionToken(id: string): Promise<void>;
 };

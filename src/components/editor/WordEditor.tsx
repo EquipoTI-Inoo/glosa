@@ -30,8 +30,46 @@ import {
   X,
 } from "lucide-react";
 import { CitationMark } from "@/lib/editor/extensions";
+import { readSession } from "@/lib/auth/session";
 import { countWords, htmlToPlainText, textToHtml } from "@/lib/editor/html";
 import { cn } from "@/lib/cn";
+
+export function editorStorageKey(docId: string): string {
+  const session = typeof window !== "undefined" ? readSession() : null;
+  const scope = session ? `${session.firmId}:${session.id}` : "anon";
+  return `glosa.doc.${scope}.${docId}`;
+}
+
+export function clearEditorDraft(docId: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.removeItem(editorStorageKey(docId));
+    localStorage.removeItem(`glosa.doc.${docId}`);
+  } catch {
+    /* localStorage opcional */
+  }
+}
+
+function findAllMatches(
+  doc: { descendants: (fn: (node: { isText?: boolean; text?: string }, pos: number) => void) => void },
+  needle: string,
+): Array<{ from: number; to: number }> {
+  const hits: Array<{ from: number; to: number }> = [];
+  const lower = needle.toLowerCase();
+  if (!lower) return hits;
+  doc.descendants((node, pos) => {
+    if (!node.isText || !node.text) return;
+    const textLower = node.text.toLowerCase();
+    let idx = 0;
+    while (idx <= textLower.length) {
+      const found = textLower.indexOf(lower, idx);
+      if (found < 0) break;
+      hits.push({ from: pos + found, to: pos + found + lower.length });
+      idx = found + Math.max(1, lower.length);
+    }
+  });
+  return hits;
+}
 
 type WordEditorProps = {
   docId: string;
@@ -57,7 +95,7 @@ export function WordEditor({
   compactPage = false,
   allowExpand = false,
 }: WordEditorProps) {
-  const storageKey = `glosa.doc.${docId}`;
+  const storageKey = editorStorageKey(docId);
   const [saved, setSaved] = useState("Guardado");
   const [zoom, setZoom] = useState(100);
   const [showRuler, setShowRuler] = useState(true);
@@ -65,14 +103,18 @@ export function WordEditor({
   const [find, setFind] = useState("");
   const [replace, setReplace] = useState("");
   const [words, setWords] = useState(0);
-  const [docText, setDocText] = useState("");
+  const [exportError, setExportError] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
   const saveTimer = useRef<number | null>(null);
 
   const startHtml = useMemo(() => {
     if (typeof window !== "undefined") {
-      const stored = localStorage.getItem(storageKey);
-      if (stored) return stored;
+      try {
+        const stored = localStorage.getItem(storageKey);
+        if (stored) return stored;
+      } catch {
+        /* localStorage bloqueado o sin cuota */
+      }
     }
     return initialHtml ?? textToHtml(initialText);
   }, [storageKey, initialHtml, initialText]);
@@ -98,19 +140,21 @@ export function WordEditor({
     },
     onCreate: ({ editor: current }) => {
       setWords(countWords(current.getText()));
-      setDocText(current.getText());
     },
     onUpdate: ({ editor: current }) => {
       const html = current.getHTML();
       const text = current.getText();
       setWords(countWords(text));
-      setDocText(text);
       setSaved("Guardando…");
       onChange?.({ html, text, json: current.getJSON() });
       if (saveTimer.current) window.clearTimeout(saveTimer.current);
       saveTimer.current = window.setTimeout(() => {
-        localStorage.setItem(storageKey, html);
-        setSaved("Guardado");
+        try {
+          localStorage.setItem(storageKey, html);
+          setSaved("Guardado");
+        } catch {
+          setSaved("Sin espacio local");
+        }
       }, 400);
     },
   });
@@ -122,8 +166,12 @@ export function WordEditor({
       const key = event.key.toLowerCase();
       if (key === "s") {
         event.preventDefault();
-        localStorage.setItem(storageKey, editor.getHTML());
-        setSaved("Guardado");
+        try {
+          localStorage.setItem(storageKey, editor.getHTML());
+          setSaved("Guardado");
+        } catch {
+          setSaved("Sin espacio local");
+        }
       }
     };
     window.addEventListener("keydown", onKey);
@@ -153,7 +201,12 @@ export function WordEditor({
 
   useEffect(() => {
     if (!editor) return;
-    const stored = localStorage.getItem(storageKey);
+    let stored: string | null = null;
+    try {
+      stored = localStorage.getItem(storageKey);
+    } catch {
+      stored = null;
+    }
     const next = stored ?? initialHtml ?? textToHtml(initialText);
     editor.commands.setContent(next, { emitUpdate: false });
     // Reload only when the document identity changes, not on every parent render.
@@ -162,36 +215,46 @@ export function WordEditor({
 
   async function exportDocx() {
     if (!editor) return;
-    const response = await fetch("/api/export-docx", {
-      method: "POST",
-      credentials: "include",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title, text: editor.getText(), json: editor.getJSON() }),
-    });
-    const blob = await response.blob();
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `${title.replace(/[^\w.-]+/g, "_")}.docx`;
-    link.click();
-    URL.revokeObjectURL(url);
+    setExportError(null);
+    try {
+      const response = await fetch("/api/export-docx", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title, text: editor.getText(), json: editor.getJSON() }),
+      });
+      if (!response.ok) {
+        const payload = (await response.json().catch(() => ({}))) as { error?: string };
+        setExportError(payload.error || "No se pudo exportar el documento .docx.");
+        return;
+      }
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `${title.replace(/[^\w.-]+/g, "_")}.docx`;
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      setExportError("No hay conexión con el servidor para exportar .docx.");
+    }
   }
 
   function findNext() {
     if (!editor || !find) return;
-    const text = editor.getText();
-    const from = editor.state.selection.to;
-    const index = text.toLowerCase().indexOf(find.toLowerCase(), Math.max(0, from - 1));
-    const hit = index >= 0 ? index : text.toLowerCase().indexOf(find.toLowerCase());
-    if (hit < 0) return;
-    editor.chain().focus().setTextSelection({ from: hit + 1, to: hit + 1 + find.length }).run();
+    const hits = findAllMatches(editor.state.doc, find);
+    if (hits.length === 0) return;
+    const cursor = editor.state.selection.to;
+    const next = hits.find((hit) => hit.from >= cursor) ?? hits[0];
+    editor.chain().focus().setTextSelection(next).run();
   }
 
   function replaceCurrent() {
     if (!editor || !find) return;
-    const selected = editor.state.doc.textBetween(editor.state.selection.from, editor.state.selection.to);
+    const { from, to } = editor.state.selection;
+    const selected = editor.state.doc.textBetween(from, to);
     if (selected.toLowerCase() === find.toLowerCase()) {
-      editor.chain().focus().insertContent(replace).run();
+      editor.chain().focus().insertContentAt({ from, to }, replace).run();
     }
     findNext();
   }
@@ -204,8 +267,12 @@ export function WordEditor({
 
   function persistNow() {
     if (!editor) return;
-    localStorage.setItem(storageKey, editor.getHTML());
-    setSaved("Guardado");
+    try {
+      localStorage.setItem(storageKey, editor.getHTML());
+      setSaved("Guardado");
+    } catch {
+      setSaved("Sin espacio local");
+    }
   }
 
   function closeExpanded() {
@@ -355,6 +422,11 @@ export function WordEditor({
           <span className="text-[11px] text-ink-2">{saved}</span>
           <span className="text-[11px] tabular-nums text-ink-2">{words} palabras</span>
         </div>
+        {exportError && (
+          <div role="alert" className="border-t border-border bg-alto-soft px-3 py-1.5 text-xs text-alto">
+            {exportError}
+          </div>
+        )}
         {findOpen && (
           <div className="flex flex-wrap items-center gap-2 border-t border-border px-2 py-1.5">
             <input value={find} onChange={(event) => setFind(event.target.value)} placeholder="Buscar" className="rounded border border-border px-2 py-1 text-xs" />
@@ -365,16 +437,7 @@ export function WordEditor({
               {!find
                 ? ""
                 : (() => {
-                    const haystack = (docText || editor.getText()).toLowerCase();
-                    const needle = find.toLowerCase();
-                    let count = 0;
-                    let from = 0;
-                    while (needle && from <= haystack.length) {
-                      const hit = haystack.indexOf(needle, from);
-                      if (hit < 0) break;
-                      count += 1;
-                      from = hit + needle.length;
-                    }
+                    const count = findAllMatches(editor.state.doc, find).length;
                     return count === 0 ? "Sin coincidencias" : count + (count === 1 ? " coincidencia" : " coincidencias");
                   })()}
             </span>

@@ -13,15 +13,18 @@ export async function GET(_request: Request, ctx: RouteContext<"/api/cases/[id]"
     const store = getStore();
     const matter = await store.getCase(auth.session.firmId, id);
     if (!matter) return jsonError("Caso no encontrado.", 404);
-    const documents = await store.listDocuments(auth.session.firmId, id);
-    return Response.json({ case: matter, documents });
+    const [documents, notes] = await Promise.all([
+      store.listDocuments(auth.session.firmId, id),
+      store.listNotes(auth.session.firmId, id),
+    ]);
+    return Response.json({ case: matter, documents, notes });
   } catch (error) {
     return errorResponse(error, "No se pudo cargar el caso.");
   }
 }
 
 export async function PATCH(request: Request, ctx: RouteContext<"/api/cases/[id]">) {
-  const auth = await requireSession();
+  const auth = await requireSession(request);
   if (auth.error) return auth.error;
   try {
     const { id } = await ctx.params;

@@ -2,7 +2,7 @@ import { createHmac, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { unstable_rethrow } from "next/navigation";
 import { getStore } from "@/lib/db";
-import { hashPassword, verifyPassword } from "@/lib/auth/password";
+import { MAX_PASSWORD_LENGTH, hashPasswordAsync, verifyPasswordAsync } from "@/lib/auth/password";
 import { authenticate } from "@/lib/auth/login";
 import {
   MIN_PASSWORD_LENGTH,
@@ -13,9 +13,11 @@ import {
   type Session,
 } from "@/lib/auth/session";
 import type { UserRecord } from "@/lib/db/types";
+import { verifySameOrigin } from "@/lib/http";
 import { authSecret, ConfigError } from "@/lib/runtime";
 
 const SESSION_DAYS = 14;
+export const EXTENSION_TOKEN_DAYS = 90;
 
 /** HMAC del token con AUTH_SECRET. En la base solo se guarda este hash. */
 export function hashToken(token: string) {
@@ -50,8 +52,10 @@ export function toPublicSession(user: UserRecord): Session {
 }
 
 export async function createLoginSession(user: UserRecord) {
+  const store = getStore();
+  await store.pruneExpiredSessions().catch(() => undefined);
   const token = randomBytes(32).toString("hex");
-  await getStore().createSession({
+  await store.createSession({
     id: `ses-${randomBytes(8).toString("hex")}`,
     userId: user.id,
     tokenHash: hashToken(token),
@@ -73,7 +77,8 @@ export async function destroyLoginSession(token: string | undefined) {
 export async function readSessionFromToken(token: string | undefined): Promise<Session | null> {
   if (!token || token.length > 256) return null;
   const found = await getStore().findSessionByTokenHash(hashToken(token));
-  return found ? toPublicSession(found.user) : null;
+  if (!found || found.user.active === false) return null;
+  return toPublicSession(found.user);
 }
 
 export async function getRequestSessionToken() {
@@ -97,7 +102,9 @@ function configErrorResponse(error: unknown) {
   throw error;
 }
 
-export async function requireSession() {
+export async function requireSession(request?: Request) {
+  const csrf = verifySameOrigin(request);
+  if (csrf) return { session: null, error: csrf };
   let session: Session | null;
   try {
     session = await getRequestSession();
@@ -142,6 +149,12 @@ export async function registerUser(input: {
       status: 400 as const,
     };
   }
+  if (input.password.length > MAX_PASSWORD_LENGTH) {
+    return {
+      error: `La contraseña no puede superar ${MAX_PASSWORD_LENGTH} caracteres.`,
+      status: 400 as const,
+    };
+  }
   const store = getStore();
   const email = input.email.trim().toLowerCase();
   const existing = await store.findUserByEmail(email);
@@ -152,7 +165,8 @@ export async function registerUser(input: {
     email,
     name: input.name.trim(),
     role: input.role,
-    passwordHash: hashPassword(input.password),
+    passwordHash: await hashPasswordAsync(input.password),
+    active: true,
   });
   return { user, status: 201 as const };
 }
@@ -163,10 +177,16 @@ export async function changePassword(input: {
   newPassword: string;
   currentToken?: string;
 }) {
+  if (input.currentPassword.length > MAX_PASSWORD_LENGTH || input.newPassword.length > MAX_PASSWORD_LENGTH) {
+    return {
+      error: `La contraseña no puede superar ${MAX_PASSWORD_LENGTH} caracteres.`,
+      status: 400 as const,
+    };
+  }
   const store = getStore();
   const user = await store.findUserById(input.session.id);
-  if (!user) return { error: "Usuario no encontrado.", status: 404 as const };
-  if (!verifyPassword(input.currentPassword, user.passwordHash)) {
+  if (!user || user.active === false) return { error: "Usuario no encontrado.", status: 404 as const };
+  if (!(await verifyPasswordAsync(input.currentPassword, user.passwordHash))) {
     return { error: "La contraseña actual no es correcta.", status: 400 as const };
   }
   if (input.newPassword.length < MIN_PASSWORD_LENGTH) {
@@ -178,8 +198,12 @@ export async function changePassword(input: {
   if (input.newPassword === input.currentPassword) {
     return { error: "La nueva contraseña debe ser distinta de la actual.", status: 400 as const };
   }
-  await store.updateUserPassword(user.id, hashPassword(input.newPassword));
-  // Cierra las demás sesiones abiertas del usuario y conserva la actual.
-  await store.deleteUserSessions(user.id, input.currentToken ? hashToken(input.currentToken) : undefined);
+  await store.updateUserPassword(user.id, await hashPasswordAsync(input.newPassword));
+  // Cierra las demás sesiones abiertas del usuario, revoca tokens de extensión y purga sesiones vencidas.
+  await Promise.all([
+    store.deleteUserSessions(user.id, input.currentToken ? hashToken(input.currentToken) : undefined),
+    store.revokeAllUserExtensionTokens(user.id),
+    store.pruneExpiredSessions().catch(() => undefined),
+  ]);
   return { ok: true as const, status: 200 as const };
 }

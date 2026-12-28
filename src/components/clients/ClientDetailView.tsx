@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CaseIdentity } from "@/components/cases/CaseIdentity";
+import { compactErrors, emailError, hasErrors, phoneError, requiredText, taxIdError, type FieldErrors } from "@/lib/forms/validate";
 import { useWorkspace } from "@/lib/store/workspace";
 import type { Client, ClientKind } from "@/lib/types";
 
@@ -10,9 +11,24 @@ export function ClientDetailView({ clientId }: { clientId: string }) {
   const { clients, cases, saveClient, setActiveMatterId } = useWorkspace();
   const client = clients.find((item) => item.id === clientId);
   const [draft, setDraft] = useState<Client | null>(client ?? null);
+  const [errors, setErrors] = useState<FieldErrors<"name" | "taxId" | "email" | "phone">>({});
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [saveNotice, setSaveNotice] = useState<string | null>(null);
+
   if (client && draft?.id !== client.id) setDraft(client);
 
-  if (!client || !draft) {
+  useEffect(() => {
+    void fetch(`/api/clients/${encodeURIComponent(clientId)}`, { credentials: "include" })
+      .then(async (response) => {
+        if (!response.ok) return;
+        const data = (await response.json()) as { client?: Client };
+        if (data.client) setDraft(data.client);
+      })
+      .catch(() => undefined);
+  }, [clientId]);
+
+  if (!client && !draft) {
     return (
       <div className="p-6">
         <p className="text-sm text-ink-2">No se encontró el cliente.</p>
@@ -23,10 +39,43 @@ export function ClientDetailView({ clientId }: { clientId: string }) {
     );
   }
 
-  const linked = cases.filter((matter) => matter.clientId === client.id);
+  const activeDraft = draft!;
+  const linked = cases.filter((matter) => matter.clientId === activeDraft.id);
 
   function field<K extends keyof Client>(key: K, value: Client[K]) {
     setDraft((current) => (current ? { ...current, [key]: value } : current));
+  }
+
+  async function onSave() {
+    const nextErrors = compactErrors<"name" | "taxId" | "email" | "phone">({
+      name: requiredText(activeDraft.name, "Ingresa la razón social o el nombre."),
+      taxId: activeDraft.taxId.trim()
+        ? taxIdError(activeDraft.taxId, activeDraft.kind === "Persona Natural" ? "dni" : "ruc")
+        : null,
+      email: emailError(activeDraft.email),
+      phone: phoneError(activeDraft.phone),
+    });
+    setErrors(nextErrors);
+    setSaveError(null);
+    setSaveNotice(null);
+    if (hasErrors(nextErrors)) return;
+
+    setSaving(true);
+    const res = await saveClient({
+      ...activeDraft,
+      name: activeDraft.name.trim(),
+      taxId: activeDraft.taxId.trim(),
+      email: activeDraft.email.trim(),
+      phone: activeDraft.phone.trim(),
+      updatedAt: new Date().toISOString().slice(0, 10),
+    });
+    setSaving(false);
+    if (!res.ok) {
+      setSaveError(res.error || "No se pudo guardar el cliente.");
+      return;
+    }
+    if (res.saved) setDraft(res.saved);
+    setSaveNotice("Datos del cliente actualizados.");
   }
 
   return (
@@ -36,51 +85,90 @@ export function ClientDetailView({ clientId }: { clientId: string }) {
       </Link>
       <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="font-serif text-[26px] leading-tight sm:text-[28px]">{draft.name}</h1>
+          <h1 className="font-serif text-[26px] leading-tight sm:text-[28px]">{activeDraft.name}</h1>
           <p className="mt-1 text-xs text-ink-3">
-            {draft.kind} · <span className="font-mono">{draft.taxId || "Sin RUC/DNI"}</span>
+            {activeDraft.kind} · <span className="font-mono">{activeDraft.taxId || "Sin RUC/DNI"}</span>
           </p>
         </div>
         <button
           type="button"
-          className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground"
-          onClick={() => saveClient({ ...draft, updatedAt: new Date().toISOString().slice(0, 10) })}
+          disabled={saving}
+          className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground disabled:opacity-60"
+          onClick={() => void onSave()}
         >
-          Guardar cliente
+          {saving ? "Guardando…" : "Guardar cliente"}
         </button>
       </div>
+      {saveError && <p className="mt-2 text-sm text-alto">{saveError}</p>}
+      {saveNotice && <p className="mt-2 text-sm text-bajo">{saveNotice}</p>}
 
       <div className="mt-4 grid gap-3 rounded-[12px] border border-border bg-card p-4 md:grid-cols-2">
         <label className="text-sm">
-          Razón social o nombre
-          <input value={draft.name} onChange={(event) => field("name", event.target.value)} className="mt-1 w-full rounded-md border border-border px-3 py-2" />
+          Razón social o nombre *
+          <input
+            value={activeDraft.name}
+            aria-invalid={Boolean(errors.name) || undefined}
+            onChange={(event) => field("name", event.target.value)}
+            className="mt-1 w-full rounded-md border border-border px-3 py-2"
+          />
+          {errors.name && <span className="mt-1 block text-xs text-alto">{errors.name}</span>}
         </label>
         <label className="text-sm">
           RUC / DNI
-          <input value={draft.taxId} onChange={(event) => field("taxId", event.target.value)} className="mt-1 w-full rounded-md border border-border px-3 py-2" />
+          <input
+            value={activeDraft.taxId}
+            aria-invalid={Boolean(errors.taxId) || undefined}
+            onChange={(event) => field("taxId", event.target.value)}
+            className="mt-1 w-full rounded-md border border-border px-3 py-2"
+          />
+          {errors.taxId && <span className="mt-1 block text-xs text-alto">{errors.taxId}</span>}
         </label>
         <label className="text-sm">
           Tipo
-          <select value={draft.kind} onChange={(event) => field("kind", event.target.value as ClientKind)} className="mt-1 w-full rounded-md border border-border px-3 py-2">
+          <select
+            value={activeDraft.kind}
+            onChange={(event) => field("kind", event.target.value as ClientKind)}
+            className="mt-1 w-full rounded-md border border-border px-3 py-2"
+          >
             <option>Persona Jurídica</option>
             <option>Persona Natural</option>
           </select>
         </label>
         <label className="text-sm">
           Contacto
-          <input value={draft.contact} onChange={(event) => field("contact", event.target.value)} className="mt-1 w-full rounded-md border border-border px-3 py-2" />
+          <input
+            value={activeDraft.contact}
+            onChange={(event) => field("contact", event.target.value)}
+            className="mt-1 w-full rounded-md border border-border px-3 py-2"
+          />
         </label>
         <label className="text-sm">
           Correo
-          <input value={draft.email} onChange={(event) => field("email", event.target.value)} className="mt-1 w-full rounded-md border border-border px-3 py-2" />
+          <input
+            value={activeDraft.email}
+            aria-invalid={Boolean(errors.email) || undefined}
+            onChange={(event) => field("email", event.target.value)}
+            className="mt-1 w-full rounded-md border border-border px-3 py-2"
+          />
+          {errors.email && <span className="mt-1 block text-xs text-alto">{errors.email}</span>}
         </label>
         <label className="text-sm">
           Teléfono
-          <input value={draft.phone} onChange={(event) => field("phone", event.target.value)} className="mt-1 w-full rounded-md border border-border px-3 py-2" />
+          <input
+            value={activeDraft.phone}
+            aria-invalid={Boolean(errors.phone) || undefined}
+            onChange={(event) => field("phone", event.target.value)}
+            className="mt-1 w-full rounded-md border border-border px-3 py-2"
+          />
+          {errors.phone && <span className="mt-1 block text-xs text-alto">{errors.phone}</span>}
         </label>
         <label className="text-sm md:col-span-2">
           Notas
-          <textarea value={draft.notes} onChange={(event) => field("notes", event.target.value)} className="mt-1 min-h-20 w-full rounded-md border border-border px-3 py-2" />
+          <textarea
+            value={activeDraft.notes}
+            onChange={(event) => field("notes", event.target.value)}
+            className="mt-1 min-h-20 w-full rounded-md border border-border px-3 py-2"
+          />
         </label>
       </div>
 

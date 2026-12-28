@@ -72,7 +72,11 @@ export function DemoRequestForm({
         setStatus("idle");
         return;
       }
-      backupLocally(values, "enviada");
+      try {
+        localStorage.removeItem(BACKUP_KEY);
+      } catch {
+        /* opcional */
+      }
       setSentName({ name: values.name, firm: values.firm, email: values.email });
       setValues(EMPTY);
       setStatus("sent");

@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Mono, Inter, Plus_Jakarta_Sans } from "next/font/google";
-import { AuthProvider } from "@/lib/auth/AuthProvider";
-import { ThemeBoot } from "@/components/theme/ThemeBoot";
 import { brand } from "@/lib/brand";
 import { DEFAULT_OG, SITE_NAME, SITE_URL } from "@/lib/seo/site";
 import "./globals.css";
@@ -53,8 +51,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
     >
       <body className="min-h-full bg-background font-sans text-foreground">
-        <ThemeBoot />
-        <AuthProvider>{children}</AuthProvider>
+        {children}
       </body>
     </html>
   );

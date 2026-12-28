@@ -1,6 +1,7 @@
 import { analyzeMeeting } from "@/lib/modules/meetings";
 import { LONG_MAX_TOKENS, anthropicModel, callAnthropicMessages } from "@/lib/llm/anthropic";
-import { canUseProvider, describeError } from "@/lib/llm/config";
+import { canUseProvider, describeError, resolveLlmProvider } from "@/lib/llm/config";
+import { callOpenAIChat } from "@/lib/llm/openai";
 import { buildAlexiaSystemPrompt } from "@/lib/llm/prompt";
 import { isIsoDate } from "@/lib/validation";
 import type { MeetingAnalysisResult } from "@/lib/meetings/types";
@@ -40,7 +41,7 @@ export function analyzeMeetingHeuristic(text: string): MeetingAnalysisResult {
   };
 }
 
-function parseAnalysis(raw: string): MeetingAnalysisResult | null {
+function parseAnalysis(raw: string, provider: "anthropic" | "openai"): MeetingAnalysisResult | null {
   const start = raw.indexOf("{");
   const end = raw.lastIndexOf("}");
   if (start < 0 || end <= start) return null;
@@ -69,34 +70,61 @@ function parseAnalysis(raw: string): MeetingAnalysisResult | null {
           : [],
       participants: Array.isArray(parsed.participants) ? parsed.participants.map(String) : [],
       email: String(parsed.email ?? parsed.emailDraft ?? ""),
-      provider: "anthropic",
+      provider,
     };
   } catch {
     return null;
   }
 }
 
+function meetingSystemPrompt() {
+  return buildAlexiaSystemPrompt({
+    role: "Alexia, secretaria jurídica (módulo Notas y reuniones)",
+    instructions: [
+      "Formato: responde solo JSON con: summary, minute, agreements[{id,text,owner,dueDate}], risks[], questions[], participants[], email.",
+      "Las fechas dueDate en formato AAAA-MM-DD o vacías; si un acuerdo fija un plazo en días hábiles, calcúlalo desde hoy con calendario peruano o déjalo vacío si es incierto.",
+      "El correo es un borrador: el abogado lo revisa antes de enviar nada al cliente.",
+    ],
+  });
+}
+
 export async function analyzeMeetingSmart(text: string): Promise<MeetingAnalysisResult> {
   const fallback = analyzeMeetingHeuristic(text);
-  if (!canUseProvider("anthropic")) return fallback;
-  try {
-    const data = await callAnthropicMessages({
-      model: anthropicModel(),
-      maxTokens: LONG_MAX_TOKENS,
-      system: buildAlexiaSystemPrompt({
-        role: "Alexia, secretaria jurídica (módulo Notas y reuniones)",
-        instructions: [
-          "Formato: responde solo JSON con: summary, minute, agreements[{id,text,owner,dueDate}], risks[], questions[], participants[], email.",
-          "Las fechas dueDate en formato AAAA-MM-DD o vacías; si un acuerdo fija un plazo en días hábiles, calcúlalo desde hoy con calendario peruano o déjalo vacío si es incierto.",
-          "El correo es un borrador: el abogado lo revisa antes de enviar nada al cliente.",
-        ],
-      }),
-      messages: [{ role: "user", content: `Analiza esta reunión y propone minuta, acuerdos, riesgos, preguntas y correo:\n\n${text.slice(0, 12000)}` }],
-    });
-    const parsed = parseAnalysis(data.text);
-    return parsed ?? fallback;
-  } catch (error) {
-    console.error(`[LexIA LLM] Reuniones: se usa el análisis local por error de Anthropic: ${describeError(error)}`);
-    return fallback;
+  const preferred = resolveLlmProvider();
+  if (preferred === "mock") return fallback;
+
+  const prompt = `Analiza esta reunión y propone minuta, acuerdos, riesgos, preguntas y correo:\n\n${text.slice(0, 12000)}`;
+  const order = (preferred === "anthropic" ? ["anthropic", "openai"] : ["openai", "anthropic"]) as Array<
+    "anthropic" | "openai"
+  >;
+
+  for (const provider of order) {
+    if (!canUseProvider(provider)) continue;
+    try {
+      if (provider === "anthropic") {
+        const data = await callAnthropicMessages({
+          model: anthropicModel(),
+          maxTokens: LONG_MAX_TOKENS,
+          system: meetingSystemPrompt(),
+          messages: [{ role: "user", content: prompt }],
+        });
+        const parsed = parseAnalysis(data.text, "anthropic");
+        if (parsed) return parsed;
+      } else {
+        const content = await callOpenAIChat({
+          temperature: 0.1,
+          maxTokens: LONG_MAX_TOKENS,
+          messages: [
+            { role: "system", content: meetingSystemPrompt() },
+            { role: "user", content: prompt },
+          ],
+        });
+        const parsed = parseAnalysis(content, "openai");
+        if (parsed) return parsed;
+      }
+    } catch (error) {
+      console.error(`[LexIA LLM] Reuniones: falló ${provider}, probando respaldo: ${describeError(error)}`);
+    }
   }
+  return fallback;
 }

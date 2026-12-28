@@ -1,6 +1,6 @@
 import { citationsFromIds } from "@/lib/citations";
 import { getLegalSourceAdapter } from "@/lib/sources/adapter";
-import type { AgentRequest, AgentResult } from "@/lib/llm/types";
+import type { AgentRequest, AgentResult, ChatTurn } from "@/lib/llm/types";
 import type { RetrievalInfo } from "@/lib/types";
 import { planAgent, runMockAgent } from "@/lib/llm/mock-agent";
 import { LONG_MAX_TOKENS, anthropicModel, callAnthropicMessages } from "@/lib/llm/anthropic";
@@ -43,7 +43,7 @@ export function systemPrompt(today?: string) {
       "- Si no hay fuentes recuperadas, dilo expresamente (\"no encontré una fuente indexada para esta consulta\") y no uses marcadores [n].",
       "- Puedes usar Markdown simple (negritas, listas, encabezados breves). Para remitir a un módulo escribe su ruta, por ejemplo /jurisprudencia o /plazos.",
       "- Si no hay soporte suficiente en las fuentes ni en conocimiento verificable, dilo y sugiere consultar Jurisprudencia y normas o Fuentes.",
-      "- Usa la pantalla, el caso y el cliente indicados para orientar la respuesta y sugerir el módulo de LexIA adecuado para el siguiente paso.",
+      "- Usa la pantalla, el caso, el cliente y el historial previo de la conversación para mantener continuidad entre turnos.",
       "- Cierra recordando que el resultado requiere revisión de un abogado.",
     ],
   });
@@ -53,20 +53,49 @@ function userMessage(request: AgentRequest, sources: string, attachments: string
   return `Consulta:\n${request.message}\n\nPantalla: ${request.screen || "(no indicada)"}\nCaso: ${request.matterId || "(ninguno)"}\nCliente: ${request.clientId || "(ninguno)"}\n\nFuentes recuperadas:\n${sources || "(ninguna)"}\n\nAdjuntos:\n${attachments || "(ninguno)"}`;
 }
 
-function verifyCitations(content: string, allowedIds: string[]) {
+/**
+ * Normaliza turnos previos asegurando roles alternados user/assistant que empiecen en user
+ * y terminen en assistant para que el turno user actual quede bien encadenado en Anthropic y OpenAI.
+ */
+export function normalizeHistoryMessages(history: ChatTurn[] | undefined): ChatTurn[] {
+  if (!Array.isArray(history) || !history.length) return [];
+  const merged: ChatTurn[] = [];
+  for (const turn of history) {
+    if ((turn.role !== "user" && turn.role !== "assistant") || typeof turn.content !== "string") continue;
+    const text = turn.content.trim();
+    if (!text) continue;
+    const prev = merged[merged.length - 1];
+    if (prev && prev.role === turn.role) {
+      prev.content = `${prev.content}\n\n${text}`;
+    } else {
+      merged.push({ role: turn.role, content: text });
+    }
+  }
+  while (merged.length && merged[0].role !== "user") {
+    merged.shift();
+  }
+  while (merged.length && merged[merged.length - 1].role !== "assistant") {
+    merged.pop();
+  }
+  return merged;
+}
+
+export function verifyCitations(content: string, allowedIds: string[]) {
   const citations = citationsFromIds(allowedIds);
-  // Se conserva el orden de la lista para que [n] del texto siga apuntando a la ficha correcta.
+  // Solo se adjuntan citas si el texto de la respuesta menciona al menos un marcador [n] válido.
   const mentioned = citations.some((_, index) => content.includes(`[${index + 1}]`));
-  return mentioned ? citations : citations.slice(0, 2);
+  return mentioned ? citations : [];
 }
 
 async function callOpenAI(request: AgentRequest): Promise<AgentResult> {
   const { hits, attachments, sources, retrieval } = retrievedContext(request);
+  const prior = normalizeHistoryMessages(request.history);
   const content = await callOpenAIChat({
     temperature: 0.2,
     maxTokens: CHAT_MAX_TOKENS,
     messages: [
       { role: "system", content: systemPrompt() },
+      ...prior,
       { role: "user", content: userMessage(request, sources, attachments) },
     ],
   });
@@ -85,11 +114,12 @@ async function callOpenAI(request: AgentRequest): Promise<AgentResult> {
 
 async function callAnthropic(request: AgentRequest): Promise<AgentResult> {
   const { hits, attachments, sources, retrieval } = retrievedContext(request);
+  const prior = normalizeHistoryMessages(request.history);
   const data = await callAnthropicMessages({
     model: anthropicModel(),
     maxTokens: CHAT_MAX_TOKENS,
     system: systemPrompt(),
-    messages: [{ role: "user", content: userMessage(request, sources, attachments) }],
+    messages: [...prior, { role: "user", content: userMessage(request, sources, attachments) }],
   });
   const content = data.text.trim();
   if (!content) throw new Error("Anthropic no devolvió texto");

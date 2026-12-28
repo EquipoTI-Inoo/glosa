@@ -1,8 +1,10 @@
 import type { Client, Matter } from "@/lib/types";
+import { emailError, phoneError, taxIdError } from "@/lib/forms/validate";
 import {
   CASE_STATUS_VALUES,
   CLIENT_KIND_VALUES,
   REPRESENTED_PARTY_VALUES,
+  ValidationError,
   enumField,
   optionalText,
 } from "@/lib/validation";
@@ -73,5 +75,18 @@ export function parseClientInput(body: Record<string, unknown> | null | undefine
     }
   }
   if ("kind" in raw) input.kind = enumField(raw.kind, CLIENT_KIND_VALUES, "El tipo de cliente", "Persona Jurídica");
+  if (input.email) {
+    const err = emailError(input.email);
+    if (err) throw new ValidationError(err);
+  }
+  if (input.phone) {
+    const err = phoneError(input.phone);
+    if (err) throw new ValidationError(err);
+  }
+  if (input.taxId) {
+    const kind = input.kind === "Persona Natural" ? "dni" : input.kind === "Persona Jurídica" ? "ruc" : "ruc-o-dni";
+    const err = taxIdError(input.taxId, kind);
+    if (err) throw new ValidationError(err);
+  }
   return input;
 }

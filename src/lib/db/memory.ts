@@ -95,9 +95,17 @@ function emptyState(): MemoryState {
 
 function seedDemo(state: MemoryState) {
   const passwordHash = hashPassword(DEMO_PASSWORD);
+  const now = new Date().toISOString();
   state.firms.push({ id: DEMO_FIRM_ID, name: DEMO_FIRM_NAME });
   state.users.push(
-    ...DEMO_ACCOUNTS.map((person) => ({ ...person, firmId: DEMO_FIRM_ID, passwordHash, firmName: DEMO_FIRM_NAME })),
+    ...DEMO_ACCOUNTS.map((person) => ({
+      ...person,
+      firmId: DEMO_FIRM_ID,
+      passwordHash,
+      firmName: DEMO_FIRM_NAME,
+      active: true,
+      createdAt: now,
+    })),
   );
   state.clients.push(...seedClients.map((client) => ({ ...client, firmId: DEMO_FIRM_ID })));
   state.cases.push(...seedCases.map((matter) => ({ ...matter, firmId: DEMO_FIRM_ID })));
@@ -132,6 +140,7 @@ function seedAdminFromEnv(state: MemoryState) {
   if (state.users.some((user) => user.email === email)) return;
   const firmName = process.env.FIRM_NAME?.trim() || "Estudio";
   const firmId = "firm-principal";
+  const now = new Date().toISOString();
   if (!state.firms.some((firm) => firm.id === firmId)) state.firms.push({ id: firmId, name: firmName });
   state.users.push({
     id: "usr-admin",
@@ -141,7 +150,20 @@ function seedAdminFromEnv(state: MemoryState) {
     role: "admin",
     passwordHash: hashPassword(password),
     firmName,
+    active: true,
+    createdAt: now,
   });
+  if (!state.agents.some((agent) => agent.firmId === firmId)) {
+    state.agents.push(
+      ...defaultAgents.map((agent) => ({
+        ...agent,
+        id: `${agent.id}-${firmId}`,
+        firmId,
+        createdAt: now,
+        updatedAt: now,
+      })),
+    );
+  }
 }
 
 function createState(): MemoryState {
@@ -201,13 +223,36 @@ export const memoryStore: DataStore = {
   async findUserById(id) {
     return clone(state.users.find((user) => user.id === id) ?? null);
   },
+  async listUsers(firmId) {
+    return state.users
+      .filter((user) => user.firmId === firmId)
+      .map(({ passwordHash: _pw, ...rest }) => {
+        void _pw;
+        return clone({ ...rest, active: rest.active !== false });
+      });
+  },
   async createUser(user) {
-    if (state.users.some((item) => item.email.toLowerCase() === user.email.toLowerCase())) {
+    const normalizedEmail = user.email.trim().toLowerCase();
+    if (state.users.some((item) => item.email.toLowerCase() === normalizedEmail)) {
       throw new Error("Ya existe un usuario con ese correo.");
     }
-    const record: UserRecord = { ...user, firmName: firmName(user.firmId) };
+    const record: UserRecord = {
+      ...user,
+      email: normalizedEmail,
+      firmName: firmName(user.firmId),
+      active: user.active !== false,
+      createdAt: user.createdAt ?? new Date().toISOString(),
+    };
     state.users.push(record);
     return clone(record);
+  },
+  async updateUser(firmId, userId, patch) {
+    const user = state.users.find((item) => item.id === userId && item.firmId === firmId);
+    if (!user) return null;
+    if (patch.name !== undefined) user.name = patch.name;
+    if (patch.role !== undefined) user.role = patch.role;
+    if (patch.active !== undefined) user.active = patch.active;
+    return clone(user);
   },
   async updateUserPassword(userId, passwordHash) {
     const user = state.users.find((item) => item.id === userId);
@@ -224,7 +269,7 @@ export const memoryStore: DataStore = {
       return null;
     }
     const user = state.users.find((item) => item.id === session.userId);
-    if (!user) return null;
+    if (!user || user.active === false) return null;
     return { ...clone(session), user: clone(user) };
   },
   async deleteSessionByTokenHash(tokenHash) {
@@ -234,6 +279,12 @@ export const memoryStore: DataStore = {
     state.sessions = state.sessions.filter(
       (item) => item.userId !== userId || (exceptTokenHash !== undefined && item.tokenHash === exceptTokenHash),
     );
+  },
+  async pruneExpiredSessions() {
+    const now = Date.now();
+    const before = state.sessions.length;
+    state.sessions = state.sessions.filter((item) => new Date(item.expiresAt).getTime() > now);
+    return before - state.sessions.length;
   },
 
   async listClients(firmId) {
@@ -287,6 +338,12 @@ export const memoryStore: DataStore = {
     state.documents.unshift({ ...doc });
     return clone(doc);
   },
+  async deleteDocument(firmId, id) {
+    const index = state.documents.findIndex((item) => item.id === id && caseInFirm(firmId, item.caseId));
+    if (index < 0) return null;
+    const [removed] = state.documents.splice(index, 1);
+    return clone(removed);
+  },
   async listDeadlines(firmId, caseId) {
     const rows = state.deadlines.filter(
       (item) => caseInFirm(firmId, item.caseId) && (!caseId || item.caseId === caseId),
@@ -302,6 +359,12 @@ export const memoryStore: DataStore = {
     if (index >= 0) state.deadlines[index] = { ...deadline };
     else state.deadlines.unshift({ ...deadline });
     return clone(deadline);
+  },
+  async deleteDeadline(firmId, id) {
+    const index = state.deadlines.findIndex((item) => item.id === id && caseInFirm(firmId, item.caseId));
+    if (index < 0) return false;
+    state.deadlines.splice(index, 1);
+    return true;
   },
   async listNotes(firmId, caseId) {
     if (!caseInFirm(firmId, caseId)) return [];
@@ -517,6 +580,12 @@ export const memoryStore: DataStore = {
     if (!token || token.revokedAt) return false;
     token.revokedAt = new Date().toISOString();
     return true;
+  },
+  async revokeAllUserExtensionTokens(userId) {
+    const now = new Date().toISOString();
+    for (const token of state.extensionTokens) {
+      if (token.userId === userId && !token.revokedAt) token.revokedAt = now;
+    }
   },
   async touchExtensionToken(id) {
     const token = state.extensionTokens.find((item) => item.id === id);

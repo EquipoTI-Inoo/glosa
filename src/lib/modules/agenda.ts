@@ -43,10 +43,20 @@ export function buildAgendaEvents(
 }
 
 function escapeIcs(value: string): string {
-  return value.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\n/g, "\\n");
+  return value
+    .replace(/\r\n?/g, "\n")
+    .replace(/\\/g, "\\\\")
+    .replace(/;/g, "\\;")
+    .replace(/,/g, "\\,")
+    .replace(/\n/g, "\\n");
 }
 
-export function generateIcsCalendar(events: AgendaEvent[], calendarName = "Agenda LexIA"): string {
+function formatUtcStamp(date = new Date()): string {
+  return date.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
+}
+
+export function generateIcsCalendar(events: AgendaEvent[], calendarName = "Agenda LexIA", now = new Date()): string {
+  const stamp = formatUtcStamp(now);
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
@@ -56,10 +66,15 @@ export function generateIcsCalendar(events: AgendaEvent[], calendarName = "Agend
 
   for (const ev of events) {
     const dt = ev.date.replace(/-/g, "");
+    const timeMatch = ev.time ? /^([01]\d|2[0-3]):([0-5]\d)$/.exec(ev.time.trim()) : null;
+    const dtStart = timeMatch
+      ? `DTSTART;TZID=America/Lima:${dt}T${timeMatch[1]}${timeMatch[2]}00`
+      : `DTSTART;VALUE=DATE:${dt}`;
     lines.push(
       "BEGIN:VEVENT",
       `UID:${ev.id}@lexia.legal`,
-      `DTSTART;VALUE=DATE:${dt}`,
+      `DTSTAMP:${stamp}`,
+      dtStart,
       `SUMMARY:${escapeIcs(`[${ev.kind.toUpperCase()}] ${ev.title}`)}`,
       `DESCRIPTION:${escapeIcs(ev.detail)}`,
       "END:VEVENT",

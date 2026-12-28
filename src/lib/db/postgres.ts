@@ -1,6 +1,7 @@
-import { Pool, type QueryResultRow } from "pg";
+import { Pool, types as pgTypes, type QueryResultRow } from "pg";
 import { ROLE_LABELS, type RoleId } from "@/lib/auth/session";
-import type { CaseDocument, ChatMessage, Client, Finding, Matter, RepresentedParty } from "@/lib/types";
+import { limaDate } from "@/lib/time";
+import type { CaseDocument, ChatMessage, Client, Finding, FindingAction, Matter, RepresentedParty } from "@/lib/types";
 import type {
   AgentJobRecord,
   AgentProposalRecord,
@@ -16,10 +17,28 @@ import type {
   CaseDeadlineRecord,
   CaseNoteRecord,
   DataStore,
+  PublicUserRecord,
   SessionRecord,
   ThreadRecord,
+  UserPatch,
   UserRecord,
 } from "@/lib/db/types";
+
+// OID 1082 = PostgreSQL DATE. Devolver cadena YYYY-MM-DD evita desfases por la zona horaria local del servidor.
+pgTypes.setTypeParser(1082, (value: string) => value);
+
+function formatPgDate(value: unknown): string {
+  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}/.test(value)) {
+    return value.slice(0, 10);
+  }
+  if (value instanceof Date && !Number.isNaN(value.getTime())) {
+    const y = value.getFullYear();
+    const m = String(value.getMonth() + 1).padStart(2, "0");
+    const d = String(value.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
+  return limaDate();
+}
 
 let pool: Pool | null = null;
 
@@ -62,7 +81,15 @@ function mapUser(row: QueryResultRow): UserRecord {
     role: asRole(row.role),
     passwordHash: row.password_hash,
     firmName: row.firm_name,
+    active: row.active !== false,
+    createdAt: row.created_at ? new Date(row.created_at).toISOString() : undefined,
   };
+}
+
+function mapPublicUser(row: QueryResultRow): PublicUserRecord {
+  const { passwordHash: _pw, ...rest } = mapUser(row);
+  void _pw;
+  return rest;
 }
 
 function mapClient(row: QueryResultRow): Client {
@@ -75,7 +102,7 @@ function mapClient(row: QueryResultRow): Client {
     email: row.email,
     phone: row.phone,
     notes: row.notes,
-    updatedAt: new Date(row.updated_at).toISOString().slice(0, 10),
+    updatedAt: limaDate(row.updated_at),
   };
 }
 
@@ -95,7 +122,7 @@ function mapCase(row: QueryResultRow): Matter {
     lawyer: row.lawyer ?? "",
     description: row.description ?? "",
     notes: row.notes ?? "",
-    updatedAt: new Date(row.updated_at).toISOString().slice(0, 10),
+    updatedAt: limaDate(row.updated_at),
   };
 }
 
@@ -117,12 +144,17 @@ function mapDeadline(row: QueryResultRow): CaseDeadlineRecord {
     id: row.id,
     caseId: row.case_id,
     title: row.title,
-    dueDate: new Date(row.due_date).toISOString().slice(0, 10),
+    dueDate: formatPgDate(row.due_date),
     kind: row.kind,
     materia: row.materia,
     source: row.source,
     done: Boolean(row.done),
   };
+}
+
+function asFindingAction(value: unknown): FindingAction | undefined {
+  if (value === "replace" || value === "delete" || value === "manual") return value;
+  return undefined;
 }
 
 function mapFinding(row: QueryResultRow): Finding {
@@ -135,7 +167,8 @@ function mapFinding(row: QueryResultRow): Finding {
     original: row.original,
     proposed: row.proposed,
     suggested: row.suggested,
-    citationIds: [],
+    action: asFindingAction(row.action),
+    citationIds: Array.isArray(row.citation_ids) ? row.citation_ids.map(String) : [],
     status: row.status,
   };
 }
@@ -205,6 +238,7 @@ const postgresCore: Omit<
   | "createExtensionToken"
   | "findExtensionTokenByHash"
   | "revokeExtensionToken"
+  | "revokeAllUserExtensionTokens"
   | "touchExtensionToken"
 > = {
   async countUsers() {
@@ -240,14 +274,37 @@ const postgresCore: Omit<
     );
     return result.rows[0] ? mapUser(result.rows[0]) : null;
   },
+  async listUsers(firmId: string) {
+    const result = await getPool().query(
+      `SELECT u.*, f.name AS firm_name FROM users u JOIN firms f ON f.id = u.firm_id
+       WHERE u.firm_id = $1 ORDER BY u.created_at ASC`,
+      [firmId],
+    );
+    return result.rows.map(mapPublicUser);
+  },
   async createUser(user) {
+    const normalizedEmail = user.email.trim().toLowerCase();
     await getPool().query(
-      `INSERT INTO users (id, firm_id, email, name, role, password_hash) VALUES ($1, $2, $3, $4, $5, $6)`,
-      [user.id, user.firmId, user.email, user.name, user.role, user.passwordHash],
+      `INSERT INTO users (id, firm_id, email, name, role, password_hash, active)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+      [user.id, user.firmId, normalizedEmail, user.name, user.role, user.passwordHash, user.active !== false],
     );
     const created = await this.findUserById(user.id);
     if (!created) throw new Error("No se pudo crear el usuario.");
     return created;
+  },
+  async updateUser(firmId: string, userId: string, patch: UserPatch) {
+    const result = await getPool().query(
+      `UPDATE users
+         SET name = COALESCE($3, name),
+             role = COALESCE($4, role),
+             active = COALESCE($5, active)
+       WHERE id = $1 AND firm_id = $2
+       RETURNING id`,
+      [userId, firmId, patch.name ?? null, patch.role ?? null, patch.active ?? null],
+    );
+    if (!result.rowCount) return null;
+    return this.findUserById(userId);
   },
   async updateUserPassword(userId, passwordHash) {
     await getPool().query("UPDATE users SET password_hash = $1 WHERE id = $2", [passwordHash, userId]);
@@ -261,11 +318,12 @@ const postgresCore: Omit<
   async findSessionByTokenHash(tokenHash) {
     const result = await getPool().query(
       `SELECT s.id, s.user_id, s.token_hash, s.expires_at,
-              u.id AS uid, u.firm_id, u.email, u.name, u.role, u.password_hash, f.name AS firm_name
+              u.id AS uid, u.firm_id, u.email, u.name, u.role, u.password_hash, u.active, u.created_at AS user_created_at,
+              f.name AS firm_name
        FROM sessions s
        JOIN users u ON u.id = s.user_id
        JOIN firms f ON f.id = u.firm_id
-       WHERE s.token_hash = $1 AND s.expires_at > NOW()`,
+       WHERE s.token_hash = $1 AND s.expires_at > NOW() AND COALESCE(u.active, TRUE) = TRUE`,
       [tokenHash],
     );
     const row = result.rows[0];
@@ -282,6 +340,8 @@ const postgresCore: Omit<
         name: row.name,
         role: row.role,
         password_hash: row.password_hash,
+        active: row.active,
+        created_at: row.user_created_at,
         firm_name: row.firm_name,
       }),
     };
@@ -294,6 +354,10 @@ const postgresCore: Omit<
       userId,
       exceptTokenHash ?? null,
     ]);
+  },
+  async pruneExpiredSessions() {
+    const result = await getPool().query("DELETE FROM sessions WHERE expires_at <= NOW()");
+    return result.rowCount ?? 0;
   },
 
   async listClients(firmId) {
@@ -401,6 +465,16 @@ const postgresCore: Omit<
     assertWritten(result.rowCount, "Caso no encontrado.");
     return doc;
   },
+  async deleteDocument(firmId, id) {
+    const result = await getPool().query(
+      `DELETE FROM case_documents d
+       USING cases c
+       WHERE d.id = $1 AND c.id = d.case_id AND c.firm_id = $2
+       RETURNING d.*`,
+      [id, firmId],
+    );
+    return result.rows[0] ? mapDocument(result.rows[0]) : null;
+  },
   async listDeadlines(firmId, caseId) {
     const result = await getPool().query(
       `SELECT d.* FROM case_deadlines d JOIN cases c ON c.id = d.case_id
@@ -415,13 +489,14 @@ const postgresCore: Omit<
       `INSERT INTO case_deadlines (id, case_id, title, due_date, kind, materia, source, done)
        SELECT $1, c.id, $3, $4, $5, $6, $7, $8 FROM cases c WHERE c.id = $2 AND c.firm_id = $9
        ON CONFLICT (id) DO UPDATE SET
+         case_id = EXCLUDED.case_id,
          title = EXCLUDED.title,
          due_date = EXCLUDED.due_date,
          kind = EXCLUDED.kind,
          materia = EXCLUDED.materia,
          source = EXCLUDED.source,
          done = EXCLUDED.done
-       WHERE case_deadlines.case_id = EXCLUDED.case_id`,
+       WHERE EXISTS (SELECT 1 FROM cases c2 WHERE c2.id = case_deadlines.case_id AND c2.firm_id = $9)`,
       [
         deadline.id,
         deadline.caseId,
@@ -436,6 +511,15 @@ const postgresCore: Omit<
     );
     assertWritten(result.rowCount, "Caso no encontrado.");
     return deadline;
+  },
+  async deleteDeadline(firmId, id) {
+    const result = await getPool().query(
+      `DELETE FROM case_deadlines d
+       USING cases c
+       WHERE d.id = $1 AND c.id = d.case_id AND c.firm_id = $2`,
+      [id, firmId],
+    );
+    return (result.rowCount ?? 0) > 0;
   },
   async listNotes(firmId, caseId) {
     const result = await getPool().query(
@@ -508,36 +592,51 @@ const postgresCore: Omit<
   },
 
   async saveFindings(firmId, reviewId, caseId, findings: Finding[]) {
-    for (const finding of findings) {
-      await getPool().query(
-        `INSERT INTO review_findings (
-           id, firm_id, review_id, case_id, finding_key, severity, title, explanation, location,
-           original, proposed, suggested, status
-         ) VALUES (
-           $1, $2, $3, (SELECT id FROM cases WHERE id = $4 AND firm_id = $2),
-           $5, $6, $7, $8, $9, $10, $11, $12, $13
-         )
-         ON CONFLICT (id) DO UPDATE SET
-           proposed = EXCLUDED.proposed,
-           status = EXCLUDED.status,
-           updated_at = NOW()
-         WHERE review_findings.firm_id = EXCLUDED.firm_id`,
-        [
-          `${reviewId}-${finding.id}`,
-          firmId,
-          reviewId,
-          caseId,
-          finding.id,
-          finding.severity,
-          finding.title,
-          finding.explanation,
-          finding.location,
-          finding.original,
-          finding.proposed,
-          finding.suggested ?? finding.proposed,
-          finding.status,
-        ],
-      );
+    const client = await getPool().connect();
+    try {
+      await client.query("BEGIN");
+      await client.query("DELETE FROM review_findings WHERE firm_id = $1 AND review_id = $2", [firmId, reviewId]);
+      for (const finding of findings) {
+        await client.query(
+          `INSERT INTO review_findings (
+             id, firm_id, review_id, case_id, finding_key, severity, title, explanation, location,
+             original, proposed, suggested, action, citation_ids, status
+           ) VALUES (
+             $1, $2, $3, (SELECT id FROM cases WHERE id = $4 AND firm_id = $2),
+             $5, $6, $7, $8, $9, $10, $11, $12, $13, $14::jsonb, $15
+           )
+           ON CONFLICT (id) DO UPDATE SET
+             proposed = EXCLUDED.proposed,
+             action = EXCLUDED.action,
+             citation_ids = EXCLUDED.citation_ids,
+             status = EXCLUDED.status,
+             updated_at = NOW()
+           WHERE review_findings.firm_id = EXCLUDED.firm_id`,
+          [
+            `${reviewId}-${finding.id}`,
+            firmId,
+            reviewId,
+            caseId,
+            finding.id,
+            finding.severity,
+            finding.title,
+            finding.explanation,
+            finding.location,
+            finding.original,
+            finding.proposed,
+            finding.suggested ?? finding.proposed,
+            finding.action ?? null,
+            JSON.stringify(finding.citationIds ?? []),
+            finding.status,
+          ],
+        );
+      }
+      await client.query("COMMIT");
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
     }
   },
   async updateFinding(firmId, reviewId, findingKey, patch) {
@@ -947,9 +1046,9 @@ export const postgresStore: DataStore = Object.assign(postgresCore, {
   },
   async createExtensionToken(token: ExtensionTokenRecord) {
     await getPool().query(
-      `INSERT INTO extension_tokens (id, firm_id, user_id, label, token_hash, created_at)
-       VALUES ($1,$2,$3,$4,$5,$6)`,
-      [token.id, token.firmId, token.userId, token.label, token.tokenHash, token.createdAt],
+      `INSERT INTO extension_tokens (id, firm_id, user_id, label, token_hash, expires_at, created_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7)`,
+      [token.id, token.firmId, token.userId, token.label, token.tokenHash, token.expiresAt ?? null, token.createdAt],
     );
     return token;
   },
@@ -963,6 +1062,12 @@ export const postgresStore: DataStore = Object.assign(postgresCore, {
       [id, userId],
     );
     return (result.rowCount ?? 0) > 0;
+  },
+  async revokeAllUserExtensionTokens(userId: string) {
+    await getPool().query(
+      `UPDATE extension_tokens SET revoked_at = NOW() WHERE user_id = $1 AND revoked_at IS NULL`,
+      [userId],
+    );
   },
   async touchExtensionToken(id: string) {
     await getPool().query("UPDATE extension_tokens SET last_used_at = NOW() WHERE id = $1", [id]);
@@ -1003,6 +1108,7 @@ function mapToken(row: QueryResultRow): ExtensionTokenRecord {
     tokenHash: row.token_hash,
     lastUsedAt: row.last_used_at ? new Date(row.last_used_at).toISOString() : null,
     revokedAt: row.revoked_at ? new Date(row.revoked_at).toISOString() : null,
+    expiresAt: row.expires_at ? new Date(row.expires_at).toISOString() : null,
     createdAt: new Date(row.created_at).toISOString(),
   };
 }

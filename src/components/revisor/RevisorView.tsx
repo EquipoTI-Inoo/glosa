@@ -1,12 +1,13 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { readSession } from "@/lib/auth/session";
 import { citationsFromIds } from "@/lib/citations";
 import { sampleContracts } from "@/lib/data/sample-contracts";
 import { applyFinding, canApplyAutomatically, reviewContract, severityLabel } from "@/lib/review/engine";
 import { cn } from "@/lib/cn";
 import { SaveToCase } from "@/components/cases/SaveToCase";
-import { WordEditor } from "@/components/editor/WordEditor";
+import { clearEditorDraft, WordEditor } from "@/components/editor/WordEditor";
 import { useWorkspace } from "@/lib/store/workspace";
 import type { Finding } from "@/lib/types";
 
@@ -46,6 +47,11 @@ function Diff({ original, proposed, action }: { original: string; proposed: stri
   );
 }
 
+function historyStorageKey() {
+  const session = typeof window !== "undefined" ? readSession() : null;
+  return session ? `${HISTORY_KEY}:${session.firmId}:${session.id}` : HISTORY_KEY;
+}
+
 export function RevisorView() {
   const { setSource, activeMatter } = useWorkspace();
   const [text, setText] = useState(sampleContracts[0].text);
@@ -61,6 +67,21 @@ export function RevisorView() {
   const historySeq = useRef(0);
   const [applyNote, setApplyNote] = useState<string | null>(null);
 
+  useEffect(() => {
+    const handle = window.setTimeout(() => {
+      try {
+        const raw = localStorage.getItem(historyStorageKey());
+        if (raw) {
+          const parsed = JSON.parse(raw) as ReviewHistoryEntry[];
+          if (Array.isArray(parsed)) setHistory(parsed);
+        }
+      } catch {
+        /* historial opcional */
+      }
+    }, 0);
+    return () => window.clearTimeout(handle);
+  }, []);
+
   function remember(label: string, nextFindings: Finding[], nextText: string) {
     const entry: ReviewHistoryEntry = {
       id: "rev-" + String((historySeq.current += 1)),
@@ -73,7 +94,7 @@ export function RevisorView() {
     setHistory((current) => {
       const next = [entry, ...current].slice(0, 20);
       try {
-        localStorage.setItem(HISTORY_KEY, JSON.stringify(next));
+        localStorage.setItem(historyStorageKey(), JSON.stringify(next));
       } catch {
         /* ignore */
       }
@@ -136,7 +157,7 @@ export function RevisorView() {
       setError(data.error || "No se pudo leer el archivo");
       return;
     }
-    localStorage.removeItem("glosa.doc.revisor");
+    clearEditorDraft("revisor");
     setText(data.text);
     setEditorKey((value) => value + 1);
     await analyze(data.text);
@@ -156,7 +177,7 @@ export function RevisorView() {
       return;
     }
     setApplyNote(null);
-    localStorage.removeItem("glosa.doc.revisor");
+    clearEditorDraft("revisor");
     setText(next);
     setEditorKey((value) => value + 1);
     setFindings((current) =>
@@ -182,7 +203,7 @@ export function RevisorView() {
             type="button"
             className="rounded-md border border-line px-2.5 py-1.5 text-xs hover:bg-surface-2"
             onClick={() => {
-              localStorage.removeItem("glosa.doc.revisor");
+              clearEditorDraft("revisor");
               setText(contract.text);
               setEditorKey((value) => value + 1);
               const next = reviewContract(contract.text);
@@ -221,7 +242,7 @@ export function RevisorView() {
           onClick={() => {
             if (!historyOpen) {
               try {
-                const raw = localStorage.getItem(HISTORY_KEY);
+                const raw = localStorage.getItem(historyStorageKey());
                 if (raw) setHistory(JSON.parse(raw) as ReviewHistoryEntry[]);
               } catch {
                 /* historial opcional */
@@ -248,7 +269,7 @@ export function RevisorView() {
                     type="button"
                     className="w-full rounded-md px-2 py-1.5 text-left text-xs hover:bg-surface-2"
                     onClick={() => {
-                      localStorage.removeItem("glosa.doc.revisor");
+                      clearEditorDraft("revisor");
                       setText(entry.text);
                       setEditorKey((value) => value + 1);
                       setFindings(entry.findings);

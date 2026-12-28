@@ -8,8 +8,22 @@ import { readJson } from "@/lib/validation";
 
 const REVIEW_FORBIDDEN = "Su perfil no puede usar el Revisor.";
 
-export async function POST(request: Request) {
+export async function GET(request: Request) {
   const auth = await requireSession();
+  if (auth.error) return auth.error;
+  if (!canOperateAgents(auth.session.role)) return forbidden(REVIEW_FORBIDDEN);
+  try {
+    const reviewId = new URL(request.url).searchParams.get("reviewId")?.trim() ?? "";
+    if (!reviewId) return jsonError("Indique el identificador de la revisión.", 400);
+    const findings = await getStore().listFindings(auth.session.firmId, reviewId);
+    return Response.json({ reviewId, findings });
+  } catch (error) {
+    return errorResponse(error, "No se pudieron cargar los hallazgos.");
+  }
+}
+
+export async function POST(request: Request) {
+  const auth = await requireSession(request);
   if (auth.error) return auth.error;
   if (!canOperateAgents(auth.session.role)) return forbidden(REVIEW_FORBIDDEN);
   try {
@@ -32,7 +46,7 @@ export async function POST(request: Request) {
 
 /** Guarda el estado (aplicado/descartado/abierto) y el texto editado de un hallazgo. */
 export async function PATCH(request: Request) {
-  const auth = await requireSession();
+  const auth = await requireSession(request);
   if (auth.error) return auth.error;
   if (!canOperateAgents(auth.session.role)) return forbidden(REVIEW_FORBIDDEN);
   try {

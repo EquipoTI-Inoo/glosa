@@ -14,6 +14,7 @@ import { useAuth } from "@/lib/auth/AuthProvider";
 import { canManageUsers, canOperateAgents } from "@/lib/auth/session";
 import { ACTION_TOOLS, DAILY_ROUND_HOUR, EVENT_TRIGGERS, LEVELS, READ_TOOLS, TIERS, isActionTool, isReadTool } from "@/lib/agents/studio";
 import type { AgentLook, AgentProposalRecord, AgentRecord, AgentRunRecord } from "@/lib/agents/types";
+import { useOps } from "@/lib/store/ops";
 import { useWorkspace } from "@/lib/store/workspace";
 import { cn } from "@/lib/cn";
 
@@ -128,6 +129,7 @@ function ProposalCard({
 
 export function EquipoIaView() {
   const { session } = useAuth();
+  const { refreshDeadlines } = useOps();
   const router = useRouter();
   const params = useSearchParams();
   const selectedId = params.get("agente");
@@ -220,6 +222,7 @@ export function EquipoIaView() {
         }),
       "No se pudo revisar la propuesta.",
     );
+    if (decision === "approve") void refreshDeadlines();
   }
 
   async function power(agent: AgentRecord) {

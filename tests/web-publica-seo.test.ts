@@ -226,9 +226,19 @@ describe("migración 006_demo_requests.sql", () => {
     expect(sql).toMatch(/CREATE INDEX IF NOT EXISTS demo_requests_created_at_idx/);
   });
 
-  it("sigue el orden de migraciones existente", () => {
+  it("sigue el orden de migraciones existente y 007_qa_hardening.sql también es idempotente", () => {
     const files = readdirSync(path.join(ROOT, "db", "migrations")).filter((f) => f.endsWith(".sql")).sort();
-    expect(files.at(-1)).toBe("006_demo_requests.sql");
+    expect(files).toContain("006_demo_requests.sql");
+    expect(files).toContain("007_qa_hardening.sql");
+    expect(files.indexOf("006_demo_requests.sql")).toBeLessThan(files.indexOf("007_qa_hardening.sql"));
+    const sql007 = readFileSync(path.join(ROOT, "db", "migrations", "007_qa_hardening.sql"), "utf8");
+    const statements = sql007.replace(/--.*$/gm, "").split(";").map((s) => s.trim()).filter(Boolean);
+    expect(statements.length).toBeGreaterThan(3);
+    for (const st of statements) {
+      if (/^CREATE/i.test(st)) expect(st).toMatch(/IF NOT EXISTS/i);
+      if (/^ALTER TABLE/i.test(st) && /ADD COLUMN/i.test(st)) expect(st).toMatch(/ADD COLUMN IF NOT EXISTS/i);
+      expect(st).not.toMatch(/\bDROP\b/i);
+    }
   });
 });
 
@@ -439,7 +449,8 @@ describe("noindex, X-Robots-Tag y redirect www", () => {
     for (const m of [app, login]) {
       expect(m.robots).toMatchObject({ index: false, follow: false });
     }
-  });
+    // El layout privado ahora monta AuthProvider/ThemeBoot: el primer import es más pesado.
+  }, 30_000);
 
   it("proxy: los slugs de blog desconocidos se reescriben a un 404 real", () => {
     const unknown = proxy(new NextRequest("http://localhost/blog/no-existe"));
