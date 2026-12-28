@@ -3,6 +3,7 @@ import { IBM_Plex_Mono, Inter, Plus_Jakarta_Sans } from "next/font/google";
 import { AuthProvider } from "@/lib/auth/AuthProvider";
 import { ThemeBoot } from "@/components/theme/ThemeBoot";
 import { brand } from "@/lib/brand";
+import { DEFAULT_OG, SITE_NAME, SITE_URL } from "@/lib/seo/site";
 import "./globals.css";
 
 const jakarta = Plus_Jakarta_Sans({
@@ -27,8 +28,13 @@ const plexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  applicationName: SITE_NAME,
   title: `${brand.name} · ${brand.tagline}`,
-  description: brand.productLine,
+  description: `${brand.productLine} en Perú, con la asistente jurídica Alexia y fuentes verificables.`,
+  openGraph: { type: "website", locale: "es_PE", siteName: SITE_NAME, images: [{ url: DEFAULT_OG, width: 1200, height: 630 }] },
+  twitter: { card: "summary_large_image", images: [DEFAULT_OG] },
+  formatDetection: { telephone: false, email: false, address: false },
   icons: {
     icon: [
       { url: "/brand/lexia-favicon.svg", type: "image/svg+xml" },
@@ -42,7 +48,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
-      lang="es"
+      lang="es-PE"
       className={`${jakarta.variable} ${inter.variable} ${plexMono.variable} h-full antialiased`}
       suppressHydrationWarning
     >

@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { robotsHeaderRules, wwwRedirectRules } from "./src/lib/seo/http-rules";
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
@@ -11,6 +12,12 @@ const nextConfig: NextConfig = {
         as: "*.css",
       },
     },
+  },
+  async headers() {
+    return robotsHeaderRules();
+  },
+  async redirects() {
+    return wwwRedirectRules();
   },
 };
 

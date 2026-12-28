@@ -1010,3 +1010,8 @@ function mapToken(row: QueryResultRow): ExtensionTokenRecord {
 export function postgresRoleLabel(role: RoleId) {
   return ROLE_LABELS[role];
 }
+
+/** Pool compartido para módulos fuera del DataStore (p. ej. solicitudes de demo). */
+export function getPgPool() {
+  return getPool();
+}
