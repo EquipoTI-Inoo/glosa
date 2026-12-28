@@ -2,10 +2,12 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { ArrowRight, Paperclip, Send } from "lucide-react";
 import { AlexiaMark } from "@/components/brand/Logo";
+import { CaseIdentity } from "@/components/cases/CaseIdentity";
 import { SaveToCase } from "@/components/cases/SaveToCase";
+import { casePrimaryLabel } from "@/lib/cases/display";
 import { SourceSelector } from "@/components/sources/SourceSelector";
 import { selectedSourceNames, useSourceSelection } from "@/lib/sources/selection";
 import { WordEditor } from "@/components/editor/WordEditor";
@@ -85,7 +87,7 @@ function StepTrace({ steps }: { steps: AgentStep[] }) {
   );
 }
 
-export function ChatView() {
+export function ChatView({ variant = "page" }: { variant?: "page" | "drawer" }) {
   const {
     activeConversation,
     activeMatter,
@@ -97,10 +99,14 @@ export function ChatView() {
     setPendingPrompt,
   } = useWorkspace();
   const searchParams = useSearchParams();
+  const pathname = usePathname();
   const initialQ = searchParams.get("q") ?? "";
   const [draft, setDraft] = useState(initialQ);
   const [selectedCiteId, setSelectedCiteId] = useState<string | null>(null);
   const [editingDraft, setEditingDraft] = useState<{ id: string; text: string } | null>(null);
+  const [editedDraftText, setEditedDraftText] = useState("");
+  const [savingDraft, setSavingDraft] = useState(false);
+  const [draftError, setDraftError] = useState<string | null>(null);
   const sourceSelection = useSourceSelection();
   const [attachments, setAttachments] = useState<AttachmentMeta[]>([]);
   const [busy, setBusy] = useState(false);
@@ -109,6 +115,14 @@ export function ChatView() {
   const endRef = useRef<HTMLDivElement>(null);
 
   const mountedRef = useRef(false);
+  useEffect(() => {
+    if (!pendingPrompt?.trim() || busy) return;
+    const prompt = pendingPrompt;
+    setPendingPrompt(null);
+    void send(prompt);
+    // Solo dispara cuando llega un encargo desde la barra o una sugerencia.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingPrompt]);
   useEffect(() => {
     if (!mountedRef.current) {
       mountedRef.current = true;
@@ -126,7 +140,7 @@ export function ChatView() {
     for (const file of Array.from(files)) {
       const form = new FormData();
       form.set("file", file);
-      const response = await fetch("/api/extract", { method: "POST", body: form });
+      const response = await fetch("/api/extract", { method: "POST", body: form, credentials: "include" });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "No se pudo leer el archivo");
       next.push({
@@ -140,16 +154,19 @@ export function ChatView() {
     setAttachments((current) => [...current, ...next]);
   }
 
-  async function send(text: string, approved = false, planMessageId?: string) {
+  async function send(text: string, approved = false, planMessageId?: string, approvedUserMessageId?: string) {
     const message = text.trim();
     if (!message || busy) return;
     setBusy(true);
     setError(null);
     const conversationId = activeConversation.id;
+    // Id local provisional del mensaje del usuario; se reemplaza por el id persistido que devuelve el servidor.
+    let localUserMessageId = approvedUserMessageId;
 
     if (!approved) {
+      localUserMessageId = newId("msg");
       appendMessage(conversationId, {
-        id: newId("msg"),
+        id: localUserMessageId,
         role: "user",
         content: message,
         createdAt: new Date().toISOString(),
@@ -163,11 +180,15 @@ export function ChatView() {
       if (!approved) {
         const planResponse = await fetch("/api/chat", {
           method: "POST",
+          credentials: "include",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             message,
             attachments,
             matterId: activeMatter.id,
+            clientId: activeMatter.clientId,
+            screen: pathname,
+            conversationId: conversationId,
             sourceNames: selectedSourceNames(sourceSelection),
             mode: "plan",
           }),
@@ -196,11 +217,15 @@ export function ChatView() {
 
       const response = await fetch("/api/chat", {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           message,
           attachments,
           matterId: activeMatter.id,
+          clientId: activeMatter.clientId,
+          screen: pathname,
+          conversationId,
           sourceNames: selectedSourceNames(sourceSelection),
           approved: true,
           mode: "execute",
@@ -210,7 +235,7 @@ export function ChatView() {
       if (!response.ok) throw new Error(result.error || "No se pudo completar la consulta");
 
       const assistant: ChatMessage = {
-        id: newId("msg"),
+        id: typeof result.assistantMessageId === "string" ? result.assistantMessageId : newId("msg"),
         role: "assistant",
         content: result.content,
         createdAt: new Date().toISOString(),
@@ -223,15 +248,52 @@ export function ChatView() {
       } else {
         appendMessage(conversationId, assistant);
       }
+      const serverUserId = typeof result.userMessageId === "string" ? result.userMessageId : null;
       updateConversation(conversationId, (conversation) => ({
         ...conversation,
         status: "lista",
+        title:
+          conversation.title === "Nueva conversación" || !conversation.title ? message.slice(0, 48) : conversation.title,
+        messages:
+          serverUserId && localUserMessageId
+            ? conversation.messages.map((item) => (item.id === localUserMessageId ? { ...item, id: serverUserId } : item))
+            : conversation.messages,
       }));
       setAttachments([]);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Error inesperado");
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function saveEditedDraft() {
+    if (!editingDraft) return;
+    const conversationId = activeConversation.id;
+    const current = activeConversation.messages.find((item) => item.id === editingDraft.id);
+    if (!current) return;
+    setSavingDraft(true);
+    setDraftError(null);
+    replaceMessage(conversationId, editingDraft.id, { ...current, content: editedDraftText });
+    try {
+      const response = await fetch("/api/chat", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ conversationId, messageId: editingDraft.id, content: editedDraftText }),
+      });
+      if (!response.ok) {
+        const data = (await response.json().catch(() => ({}))) as { error?: string };
+        setDraftError(
+          `La edición quedó en este navegador, pero no se guardó en el servidor: ${data.error || `error ${response.status}`}`,
+        );
+        return;
+      }
+      setEditingDraft(null);
+    } catch {
+      setDraftError("La edición quedó en este navegador, pero no hay conexión con el servidor.");
+    } finally {
+      setSavingDraft(false);
     }
   }
 
@@ -251,7 +313,7 @@ export function ChatView() {
   );
 
   return (
-    <div className="grid h-full min-w-0 lg:grid-cols-[1fr_320px]">
+    <div className={variant === "drawer" ? "flex h-full min-w-0 flex-col" : "grid h-full min-w-0 lg:grid-cols-[1fr_320px]"}>
       <div className="flex min-h-0 min-w-0 flex-col lg:border-r lg:border-border">
         {/* Alexia v7 header */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-card px-4 py-3.5 lg:px-8">
@@ -264,15 +326,13 @@ export function ChatView() {
               </p>
             </div>
           </div>
-          <span className="rounded-[12px] border border-border-strong px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.08em] text-ink-3">
-            {activeMatter.code} · Ejemplo
-          </span>
+          {variant === "page" ? <CaseIdentity matter={activeMatter} compact /> : null}
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 lg:px-8">
         {empty ? (
           <div className="mx-auto max-w-2xl pt-8">
-            <span className="v6-eyebrow">Alexia · {activeMatter.code}</span>
+            <span className="v6-eyebrow">Alexia · {casePrimaryLabel(activeMatter)}</span>
             <h2 className="mt-3 text-[28px] font-medium leading-tight tracking-[-0.025em]">
               ¿Qué necesita el expediente <span className="v6-grad">hoy?</span>
             </h2>
@@ -325,9 +385,21 @@ export function ChatView() {
                     <button
                       type="button"
                       className="rounded-md border border-line px-3 py-1.5 text-xs"
-                      onClick={() => setEditingDraft({ id: message.id, text: message.content })}
+                      onClick={() => {
+                        // El editor parte siempre del contenido actual del mensaje, no de una copia local antigua.
+                        localStorage.removeItem(`glosa.doc.chat-${message.id}`);
+                        setEditingDraft({ id: message.id, text: message.content });
+                        setEditedDraftText(message.content);
+                      }}
                     >
                       Editar borrador
+                    </button>
+                    <button
+                      type="button"
+                      className="rounded-md border border-line px-3 py-1.5 text-xs"
+                      onClick={() => void navigator.clipboard.writeText(message.content)}
+                    >
+                      Copiar
                     </button>
                     <SaveToCase kind="escrito" title="Borrador del chat" body={message.content} href="/chat" />
                   </div>
@@ -338,7 +410,7 @@ export function ChatView() {
                       type="button"
                       className="rounded-md bg-primary px-3 py-1.5 text-sm text-primary-fg"
                       onClick={() =>
-                        send(lastUserMessage?.content || composerValue, true, message.id)
+                        send(lastUserMessage?.content || composerValue, true, message.id, lastUserMessage?.id)
                       }
                     >
                       Aprobar plan
@@ -458,7 +530,7 @@ export function ChatView() {
       </div>
 
       {/* Right panel: Fuentes citadas (v7) */}
-      <aside className="hidden min-h-0 flex-col overflow-y-auto bg-background p-5 lg:flex">
+      <aside className={variant === "drawer" ? "hidden" : "hidden min-h-0 flex-col overflow-y-auto bg-background p-5 lg:flex"}>
         <div className="flex items-center justify-between border-b border-border pb-3">
           <h2 className="text-[14px] font-medium text-ink">Fuentes citadas</h2>
           <span className="text-[12px] text-ink-3">{conversationCitations.length} enlazadas</span>
@@ -519,12 +591,36 @@ export function ChatView() {
         <div className="fixed inset-0 z-50 flex flex-col bg-background">
           <div className="flex items-center justify-between border-b border-border px-4 py-2">
             <p className="text-sm font-medium">Borrador del chat</p>
-            <button type="button" className="rounded-md border border-border px-3 py-1.5 text-sm" onClick={() => setEditingDraft(null)}>
-              Cerrar
-            </button>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                className="rounded-md bg-primary px-3 py-1.5 text-sm text-primary-fg"
+                disabled={savingDraft}
+                onClick={() => void saveEditedDraft()}
+              >
+                {savingDraft ? "Guardando…" : "Guardar en el mensaje"}
+              </button>
+              <button
+                type="button"
+                className="rounded-md border border-border px-3 py-1.5 text-sm"
+                onClick={() => {
+                  setDraftError(null);
+                  setEditingDraft(null);
+                }}
+              >
+                Cerrar
+              </button>
+            </div>
           </div>
+          {draftError && <p className="border-b border-border px-4 py-2 text-sm text-alto">{draftError}</p>}
+          {/* Un solo editor: lo que se escribe aquí es lo que se guarda en el mensaje. */}
           <div className="min-h-0 flex-1">
-            <WordEditor docId={`chat-${editingDraft.id}`} title="Borrador del chat" initialText={editingDraft.text} />
+            <WordEditor
+              docId={`chat-${editingDraft.id}`}
+              title="Borrador del chat"
+              initialText={editingDraft.text}
+              onChange={({ text }) => setEditedDraftText(text)}
+            />
           </div>
         </div>
       )}

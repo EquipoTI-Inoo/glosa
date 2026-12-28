@@ -1,7 +1,11 @@
+import { requireSession } from "@/lib/auth/server";
 import { searchJurisprudence } from "@/lib/search/jurisprudence";
 import type { EntityKind } from "@/lib/types";
 
 export async function GET(request: Request) {
+  const auth = await requireSession();
+  if (auth.error) return auth.error;
+
   const url = new URL(request.url);
   const yearParam = url.searchParams.get("year");
   const results = searchJurisprudence({

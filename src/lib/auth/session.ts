@@ -1,6 +1,8 @@
-export type RoleId = "socia" | "asociado" | "litigante";
+export type RoleId = "admin" | "socio" | "abogado" | "practicante";
 
 export type Session = {
+  id: string;
+  firmId: string;
   email: string;
   name: string;
   role: RoleId;
@@ -12,39 +14,78 @@ export const SESSION_KEY = "lexia.session";
 export const LEGACY_SESSION_KEY = "glosa.session";
 export const SESSION_COOKIE = "lexia_session";
 
-export const demoProfiles: Session[] = [
-  {
-    email: "elena.vargas@estudio.pe",
-    name: "Elena Vargas",
-    role: "socia",
-    roleLabel: "Socia Senior",
-    firm: "Vargas & Asociados",
-  },
-  {
-    email: "mateo.rios@estudio.pe",
-    name: "Mateo Ríos",
-    role: "asociado",
-    roleLabel: "Asociado Corporativo",
-    firm: "Vargas & Asociados",
-  },
-  {
-    email: "lucia.paredes@estudio.pe",
-    name: "Lucía Paredes",
-    role: "litigante",
-    roleLabel: "Litigante",
-    firm: "Vargas & Asociados",
-  },
+export const ROLE_LABELS: Record<RoleId, string> = {
+  admin: "Administrador",
+  socio: "Socio",
+  abogado: "Abogado",
+  practicante: "Practicante",
+};
+
+const ALL_PATHS = [
+  "/",
+  "/inicio",
+  "/clientes",
+  "/casos",
+  "/chat",
+  "/reuniones",
+  "/plazos",
+  "/redactor",
+  "/revisor",
+  "/jurisprudencia",
+  "/fuentes",
+  "/cronologia",
+  "/asistente-documental",
+  "/biblioteca",
+  "/analytics",
+  "/herramientas",
+  "/agenda",
+  "/equipo-ia",
 ];
 
 export const roleAccess: Record<RoleId, string[]> = {
-  socia: ["/", "/inicio", "/casos", "/chat", "/reuniones", "/plazos", "/redactor", "/revisor", "/jurisprudencia", "/fuentes", "/cronologia", "/asistente-documental", "/biblioteca", "/analytics", "/herramientas", "/agenda"],
-  asociado: ["/", "/inicio", "/casos", "/chat", "/reuniones", "/plazos", "/redactor", "/revisor", "/jurisprudencia", "/fuentes", "/asistente-documental", "/biblioteca", "/analytics", "/herramientas", "/agenda"],
-  litigante: ["/", "/inicio", "/casos", "/chat", "/reuniones", "/plazos", "/cronologia", "/jurisprudencia", "/fuentes", "/asistente-documental", "/biblioteca", "/analytics", "/herramientas", "/agenda"],
+  admin: ALL_PATHS,
+  socio: ALL_PATHS,
+  abogado: ALL_PATHS,
+  practicante: [
+    "/",
+    "/inicio",
+    "/clientes",
+    "/casos",
+    "/chat",
+    "/reuniones",
+    "/plazos",
+    "/cronologia",
+    "/jurisprudencia",
+    "/fuentes",
+    "/asistente-documental",
+    "/biblioteca",
+    "/analytics",
+    "/herramientas",
+    "/agenda",
+    "/equipo-ia",
+  ],
 };
 
 export function canAccess(role: RoleId, path: string) {
   return roleAccess[role].some((allowed) => path === allowed || path.startsWith(`${allowed}/`));
 }
+
+/** Admin o socio: configuran agentes y ven los registros de todo el estudio. */
+export function canManageUsers(role: RoleId) {
+  return role === "admin" || role === "socio";
+}
+
+/** Solo un administrador puede crear usuarios (y por tanto otros administradores). */
+export function canCreateUsers(role: RoleId) {
+  return role === "admin";
+}
+
+/** Ejecutar agentes, decidir propuestas y usar el Revisor: todos menos el practicante. */
+export function canOperateAgents(role: RoleId) {
+  return role !== "practicante";
+}
+
+export const MIN_PASSWORD_LENGTH = 10;
 
 export function readSession(): Session | null {
   if (typeof window === "undefined") return null;
@@ -59,11 +100,9 @@ export function readSession(): Session | null {
 
 export function writeSession(session: Session) {
   localStorage.setItem(SESSION_KEY, JSON.stringify(session));
-  document.cookie = `${SESSION_COOKIE}=1; path=/; SameSite=Lax`;
 }
 
 export function clearSession() {
   localStorage.removeItem(SESSION_KEY);
   localStorage.removeItem(LEGACY_SESSION_KEY);
-  document.cookie = `${SESSION_COOKIE}=; path=/; Max-Age=0; SameSite=Lax`;
 }

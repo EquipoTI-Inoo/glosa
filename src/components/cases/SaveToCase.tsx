@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { casePrimaryLabel } from "@/lib/cases/display";
 import { useWorkspace } from "@/lib/store/workspace";
 import type { CaseItemKind } from "@/lib/types";
 
@@ -20,17 +21,17 @@ export function SaveToCase({
   const [saved, setSaved] = useState(false);
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <label className="text-xs text-ink-2">
+    <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
+      <label className="min-w-0 max-w-full text-xs text-ink-2">
         Caso
         <select
           value={caseId}
           onChange={(event) => setCaseId(event.target.value)}
-          className="ml-1 rounded-md border border-border bg-card px-2 py-1 text-xs"
+          className="ml-1 max-w-[min(100%,220px)] truncate rounded-md border border-border bg-card px-2 py-1 text-xs"
         >
           {cases.map((item) => (
             <option key={item.id} value={item.id}>
-              {item.code}
+              {casePrimaryLabel(item)} · {item.representedParty}
             </option>
           ))}
         </select>

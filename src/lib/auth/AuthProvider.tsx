@@ -8,12 +8,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
-import {
-  clearSession,
-  readSession,
-  writeSession,
-  type Session,
-} from "@/lib/auth/session";
+import { clearSession, writeSession, type Session } from "@/lib/auth/session";
 
 type AuthSnapshot = { ready: boolean; session: Session | null };
 
@@ -26,20 +21,36 @@ function emit() {
   listeners.forEach((listener) => listener());
 }
 
-function hydrate() {
+async function hydrate() {
   if (hydrated || typeof window === "undefined") return;
   hydrated = true;
-  snapshot = { ready: true, session: readSession() };
+  try {
+    const response = await fetch("/api/auth/me", { credentials: "include" });
+    if (!response.ok) {
+      clearSession();
+      snapshot = { ready: true, session: null };
+      emit();
+      return;
+    }
+    const data = (await response.json()) as { session: Session | null };
+    if (data.session) writeSession(data.session);
+    else clearSession();
+    snapshot = { ready: true, session: data.session };
+    emit();
+  } catch {
+    snapshot = { ready: true, session: null };
+    emit();
+  }
 }
 
 function subscribe(listener: () => void) {
-  hydrate();
+  void hydrate();
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
 
 function getSnapshot() {
-  hydrate();
+  void hydrate();
   return snapshot;
 }
 
@@ -49,7 +60,7 @@ function getServerSnapshot() {
 
 type AuthContextValue = AuthSnapshot & {
   login: (session: Session) => void;
-  logout: () => void;
+  logout: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -63,7 +74,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     emit();
   }, []);
 
-  const logout = useCallback(() => {
+  const logout = useCallback(async () => {
+    try {
+      await fetch("/api/auth/logout", { method: "POST", credentials: "include" });
+    } catch {
+      /* la cookie HttpOnly se invalida en el servidor cuando hay conexión */
+    }
     clearSession();
     snapshot = { ready: true, session: null };
     emit();

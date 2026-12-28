@@ -1,0 +1,52 @@
+:root {
+  color-scheme: light;
+  --bg: #f6f1ec;
+  --ink: #1b1626;
+  --violet: #6d3be6;
+  --card: #ffffff;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font: 13px/1.45 Inter, system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+header {
+  display: flex;
+  justify-content: space-between;
+  padding: 12px 14px;
+  background: #120e1b;
+  color: white;
+}
+section { padding: 12px 14px; border-bottom: 1px solid #e6ddd4; }
+label { display: block; margin-bottom: 8px; font-weight: 600; }
+input, select, textarea, button {
+  width: 100%;
+  margin-top: 4px;
+  border: 1px solid #d9cfc6;
+  border-radius: 10px;
+  padding: 8px;
+  font: inherit;
+}
+button {
+  background: var(--violet);
+  color: white;
+  border: 0;
+  cursor: pointer;
+  font-weight: 700;
+}
+.hint { color: #665f72; font-size: 12px; }
+.inline { display: flex; align-items: center; gap: 6px; font-weight: 500; }
+.inline input { width: auto; }
+#messages {
+  min-height: 140px;
+  max-height: 280px;
+  overflow: auto;
+  background: var(--card);
+  border-radius: 12px;
+  padding: 8px;
+  margin-bottom: 8px;
+}
+.msg { margin: 0 0 8px; }
+.msg strong { display: block; font-size: 11px; color: #665f72; }

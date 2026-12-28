@@ -9,12 +9,38 @@ export type EntityKind =
 
 export type MatterStatus = "activo" | "en espera" | "cerrado";
 
+export type ClientKind = "Persona Jurídica" | "Persona Natural";
+
+export type Client = {
+  id: string;
+  name: string;
+  taxId: string;
+  kind: ClientKind;
+  contact: string;
+  email: string;
+  phone: string;
+  notes: string;
+  updatedAt: string;
+};
+
+export type RepresentedParty =
+  | "Demandante"
+  | "Demandado"
+  | "Tercero"
+  | "Denunciante"
+  | "Denunciado"
+  | "Asesorado"
+  | "Otra";
+
 export type Matter = {
   id: string;
   code: string;
   title: string;
+  tag: string;
+  clientId: string;
   client: string;
   counterparty: string;
+  representedParty: RepresentedParty;
   area: string;
   forum: string;
   status: MatterStatus;
@@ -22,6 +48,17 @@ export type Matter = {
   description: string;
   notes: string;
   updatedAt: string;
+};
+
+export type CaseDocument = {
+  id: string;
+  caseId: string;
+  originalName: string;
+  storedName: string;
+  mime: string;
+  size: number;
+  uploadedBy?: string;
+  createdAt: string;
 };
 
 export type CaseItemKind =
@@ -178,6 +215,7 @@ export type Finding = {
   location: string;
   original: string;
   proposed: string;
+  suggested?: string;
   citationIds: string[];
   status: FindingStatus;
 };

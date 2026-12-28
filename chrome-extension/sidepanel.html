@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>Alexia · LexIA</title>
+    <link rel="stylesheet" href="sidepanel.css" />
+  </head>
+  <body>
+    <header>
+      <strong>Alexia</strong>
+      <span>LexIA</span>
+    </header>
+
+    <section id="config">
+      <label>URL de LexIA
+        <input id="baseUrl" type="url" value="https://glosa.inoo.pe" />
+      </label>
+      <label>Token personal
+        <input id="token" type="password" placeholder="lexia_..." />
+      </label>
+      <button id="saveConfig" type="button">Guardar configuración</button>
+      <p class="hint">Puede usar http://localhost:3000 en desarrollo.</p>
+    </section>
+
+    <section>
+      <label>Caso activo
+        <select id="caseSelect"></select>
+      </label>
+      <p id="caseMeta" class="hint"></p>
+      <button id="clipBtn" type="button">Guardar en caso</button>
+    </section>
+
+    <section class="chat">
+      <div id="messages"></div>
+      <form id="chatForm">
+        <textarea id="prompt" rows="3" placeholder="Pregunta lo que quieras a Alexia…"></textarea>
+        <label class="inline"><input id="useTab" type="checkbox" checked /> Incluir texto y URL de la pestaña</label>
+        <button type="submit">Enviar</button>
+      </form>
+    </section>
+    <p id="status" class="hint"></p>
+    <script src="sidepanel.js"></script>
+  </body>
+</html>

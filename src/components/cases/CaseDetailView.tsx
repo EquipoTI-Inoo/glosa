@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { CaseIdentity } from "@/components/cases/CaseIdentity";
 import { WordEditor } from "@/components/editor/WordEditor";
+import { REPRESENTED_PARTIES, casePrimaryLabel } from "@/lib/cases/display";
 import { useOps } from "@/lib/store/ops";
 import { useWorkspace } from "@/lib/store/workspace";
-import type { CaseItemKind, Matter, MatterStatus } from "@/lib/types";
+import type { CaseDocument, CaseItemKind, Matter, MatterStatus, RepresentedParty } from "@/lib/types";
 
 const groups: { kind: CaseItemKind; label: string }[] = [
   { kind: "escrito", label: "Escritos" },
@@ -18,12 +20,24 @@ const groups: { kind: CaseItemKind; label: string }[] = [
 ];
 
 export function CaseDetailView({ caseId }: { caseId: string }) {
-  const { cases, caseItems, saveCase, moveCaseItem, setActiveMatterId } = useWorkspace();
+  const { cases, clients, caseItems, saveCase, moveCaseItem, setActiveMatterId } = useWorkspace();
   const { deadlines, milestones } = useOps();
   const matter = cases.find((item) => item.id === caseId);
   const [draft, setDraft] = useState<Matter | null>(matter ?? null);
   const [openItem, setOpenItem] = useState<string | null>(null);
+  const [documents, setDocuments] = useState<CaseDocument[]>([]);
+  const [fileError, setFileError] = useState<string | null>(null);
   if (matter && draft?.id !== matter.id) setDraft(matter);
+
+  useEffect(() => {
+    void fetch(`/api/files?caseId=${encodeURIComponent(caseId)}`, { credentials: "include" })
+      .then(async (response) => {
+        if (!response.ok) return;
+        const data = (await response.json()) as { documents?: CaseDocument[] };
+        setDocuments(data.documents ?? []);
+      })
+      .catch(() => undefined);
+  }, [caseId]);
 
   const items = useMemo(() => {
     const saved = caseItems.filter((item) => item.caseId === caseId);
@@ -74,8 +88,8 @@ export function CaseDetailView({ caseId }: { caseId: string }) {
       <Link href="/casos" className="text-xs text-primary-text">Casos</Link>
       <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="cite text-tinta">{draft.code}</p>
-          <h1 className="font-serif text-3xl">{draft.title}</h1>
+          <CaseIdentity matter={draft} />
+          <h1 className="mt-1 font-serif text-3xl">{draft.tag || draft.title}</h1>
         </div>
         <button
           type="button"
@@ -92,10 +106,10 @@ export function CaseDetailView({ caseId }: { caseId: string }) {
       <div className="mt-4 grid gap-3 rounded-[12px] border border-border bg-card p-4 md:grid-cols-2">
         {(
           [
+            ["tag", "Tag / nombre corto"],
             ["title", "Nombre del caso"],
             ["code", "Código / expediente"],
             ["area", "Materia"],
-            ["client", "Cliente"],
             ["counterparty", "Contraparte"],
             ["forum", "Juzgado o entidad"],
             ["lawyer", "Abogado responsable"],
@@ -106,6 +120,40 @@ export function CaseDetailView({ caseId }: { caseId: string }) {
             <input value={draft[key]} onChange={(event) => field(key, event.target.value)} className="mt-1 w-full rounded-md border border-border px-3 py-2" />
           </label>
         ))}
+        <label className="text-sm">
+          Cliente
+          <select
+            value={draft.clientId}
+            onChange={(event) => {
+              const client = clients.find((item) => item.id === event.target.value);
+              setDraft((current) =>
+                current
+                  ? { ...current, clientId: event.target.value, client: client?.name ?? current.client }
+                  : current,
+              );
+            }}
+            className="mt-1 w-full rounded-md border border-border px-3 py-2"
+          >
+            <option value="">Sin cliente</option>
+            {clients.map((client) => (
+              <option key={client.id} value={client.id}>
+                {client.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="text-sm">
+          Parte representada
+          <select
+            value={draft.representedParty}
+            onChange={(event) => field("representedParty", event.target.value as RepresentedParty)}
+            className="mt-1 w-full rounded-md border border-border px-3 py-2"
+          >
+            {REPRESENTED_PARTIES.map((party) => (
+              <option key={party}>{party}</option>
+            ))}
+          </select>
+        </label>
         <label className="text-sm">
           Estado
           <select value={draft.status} onChange={(event) => field("status", event.target.value as MatterStatus)} className="mt-1 w-full rounded-md border border-border px-3 py-2">
@@ -123,6 +171,44 @@ export function CaseDetailView({ caseId }: { caseId: string }) {
           <textarea value={draft.notes} onChange={(event) => field("notes", event.target.value)} className="mt-1 min-h-20 w-full rounded-md border border-border px-3 py-2" />
         </label>
       </div>
+
+      <section className="mt-6 rounded-[12px] border border-border bg-card p-4">
+        <h2 className="text-sm font-medium">Archivos del caso</h2>
+        <label className="mt-3 inline-block rounded-md border border-border px-3 py-2 text-sm">
+          Subir archivo
+          <input
+            type="file"
+            className="hidden"
+            accept=".pdf,.docx,.doc,.txt,.md,.png,.jpg,.jpeg"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (!file) return;
+              const form = new FormData();
+              form.set("file", file);
+              form.set("caseId", caseId);
+              void fetch("/api/files", { method: "POST", body: form, credentials: "include" })
+                .then(async (response) => {
+                  const data = await response.json();
+                  if (!response.ok) throw new Error(data.error || "No se pudo subir el archivo");
+                  setDocuments((current) => [data.document, ...current]);
+                  setFileError(null);
+                })
+                .catch((error: Error) => setFileError(error.message));
+            }}
+          />
+        </label>
+        {fileError && <p className="mt-2 text-sm text-alto">{fileError}</p>}
+        <ul className="mt-3 space-y-2">
+          {documents.map((doc) => (
+            <li key={doc.id} className="flex items-center justify-between text-sm">
+              <span>{doc.originalName}</span>
+              <a href={`/api/files/${doc.id}`} className="text-xs text-primary-text">
+                Descargar
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       <div className="mt-6 space-y-4">
         {groups.map((group) => {
@@ -149,7 +235,7 @@ export function CaseDetailView({ caseId }: { caseId: string }) {
                             className="rounded border border-border px-2 py-1 text-xs"
                           >
                             {cases.map((entry) => (
-                              <option key={entry.id} value={entry.id}>{entry.code}</option>
+                              <option key={entry.id} value={entry.id}>{casePrimaryLabel(entry)}</option>
                             ))}
                           </select>
                         )}

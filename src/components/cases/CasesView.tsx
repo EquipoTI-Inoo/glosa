@@ -2,34 +2,44 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { CaseIdentity } from "@/components/cases/CaseIdentity";
+import { caseSearchHaystack } from "@/lib/cases/display";
 import { useWorkspace } from "@/lib/store/workspace";
 import type { Matter, MatterStatus } from "@/lib/types";
 
 const statuses: Array<"todos" | MatterStatus> = ["todos", "activo", "en espera", "cerrado"];
 
 export function CasesView() {
-  const { cases, caseItems, saveCase, setActiveMatterId } = useWorkspace();
+  const { cases, clients, caseItems, saveCase, setActiveMatterId } = useWorkspace();
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<(typeof statuses)[number]>("todos");
+  const [clientId, setClientId] = useState("todos");
+  const [party, setParty] = useState("todas");
   const [creating, setCreating] = useState(false);
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
     return cases.filter((item) => {
       if (status !== "todos" && item.status !== status) return false;
+      if (clientId !== "todos" && item.clientId !== clientId) return false;
+      if (party !== "todas" && item.representedParty !== party) return false;
       if (!q) return true;
-      return `${item.title} ${item.code} ${item.client} ${item.area}`.toLowerCase().includes(q);
+      return caseSearchHaystack(item).includes(q);
     });
-  }, [cases, query, status]);
+  }, [cases, query, status, clientId, party]);
 
   function createCase() {
     const id = `mat-${Date.now()}`;
+    const firstClient = clients[0];
     const next: Matter = {
       id,
       code: `EXP-2026-${String(cases.length + 150).padStart(4, "0")}`,
       title: "Nuevo caso",
-      client: "",
+      tag: "Nuevo caso",
+      clientId: firstClient?.id ?? "",
+      client: firstClient?.name ?? "",
       counterparty: "",
+      representedParty: "Asesorado",
       area: "Por definir",
       forum: "",
       status: "activo",
@@ -49,7 +59,7 @@ export function CasesView() {
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-3">Estudio</p>
           <h1 className="mt-1 font-serif text-3xl">Casos</h1>
-          <p className="mt-1 text-sm text-ink-2">Cada caso es una carpeta con el perfil y lo trabajado para ese expediente.</p>
+          <p className="mt-1 text-sm text-ink-2">Cada caso se identifica por su nombre corto, el cliente y la parte representada.</p>
         </div>
         <button type="button" className="rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground" onClick={() => setCreating(true)}>
           Nuevo caso
@@ -60,7 +70,7 @@ export function CasesView() {
         <input
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Buscar caso, cliente o expediente"
+          placeholder="Buscar por cliente, tag, parte o expediente"
           className="min-w-0 flex-1 rounded-md border border-border bg-card px-3 py-2 text-sm"
         />
         <select value={status} onChange={(event) => setStatus(event.target.value as typeof status)} className="rounded-md border border-border bg-card px-2 py-2 text-sm">
@@ -69,6 +79,24 @@ export function CasesView() {
               {item === "todos" ? "Todos los estados" : item}
             </option>
           ))}
+        </select>
+        <select value={clientId} onChange={(event) => setClientId(event.target.value)} className="rounded-md border border-border bg-card px-2 py-2 text-sm">
+          <option value="todos">Todos los clientes</option>
+          {clients.map((client) => (
+            <option key={client.id} value={client.id}>
+              {client.name}
+            </option>
+          ))}
+        </select>
+        <select value={party} onChange={(event) => setParty(event.target.value)} className="rounded-md border border-border bg-card px-2 py-2 text-sm">
+          <option value="todas">Todas las partes</option>
+          <option>Demandante</option>
+          <option>Demandado</option>
+          <option>Tercero</option>
+          <option>Denunciante</option>
+          <option>Denunciado</option>
+          <option>Asesorado</option>
+          <option>Otra</option>
         </select>
       </div>
 
@@ -96,9 +124,10 @@ export function CasesView() {
                 onClick={() => setActiveMatterId(item.id)}
                 className="block rounded-[12px] border border-border bg-card p-4 hover:bg-surface-2"
               >
-                <p className="cite text-tinta">{item.code}</p>
-                <h2 className="mt-1 font-serif text-xl leading-snug">{item.title}</h2>
-                <p className="mt-2 text-sm text-ink-2">{item.client || "Sin cliente"}</p>
+                <CaseIdentity matter={item} />
+                {item.title !== (item.tag || item.title) ? (
+                  <h2 className="mt-2 font-serif text-xl leading-snug">{item.title}</h2>
+                ) : null}
                 <p className="mt-3 text-xs text-ink-3">
                   {item.status} · {item.area} · {count} elementos
                 </p>

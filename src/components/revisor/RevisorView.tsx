@@ -20,36 +20,65 @@ function Diff({ original, proposed }: { original: string; proposed: string }) {
 }
 
 export function RevisorView() {
-  const { setSource } = useWorkspace();
+  const { setSource, activeMatter } = useWorkspace();
   const [text, setText] = useState(sampleContracts[0].text);
   const [editorKey, setEditorKey] = useState(0);
   const [findings, setFindings] = useState<Finding[]>(() => reviewContract(sampleContracts[0].text));
   const [activeId, setActiveId] = useState<string | null>(findings[0]?.id ?? null);
   const [error, setError] = useState<string | null>(null);
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  // Id de la revisión guardada en el servidor (null mientras solo hay un análisis local de ejemplo).
+  const [reviewId, setReviewId] = useState<string | null>(null);
 
   const active = findings.find((item) => item.id === activeId) ?? null;
   const openCount = findings.filter((item) => item.status === "abierto").length;
 
-  async function analyze(nextText = text) {
-    const response = await fetch("/api/review", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: nextText }),
-    });
-    const data = await response.json();
-    if (!response.ok) {
-      setError(data.error || "No se pudo revisar el contrato");
-      return;
+  /** Guarda en el servidor el estado y el texto editado del hallazgo. */
+  async function persistFinding(finding: Finding, patch: { status?: Finding["status"]; proposed?: string }) {
+    if (!reviewId) return;
+    try {
+      const response = await fetch("/api/review", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ reviewId, findingId: finding.id, ...patch }),
+      });
+      if (!response.ok) {
+        const data = (await response.json().catch(() => ({}))) as { error?: string };
+        setError(data.error || "No se pudo guardar el hallazgo en el servidor.");
+      }
+    } catch {
+      setError("No hay conexión con el servidor; el cambio del hallazgo no se guardó.");
     }
-    setFindings(data.findings);
-    setActiveId(data.findings[0]?.id ?? null);
-    setError(null);
+  }
+
+  async function analyze(nextText = text) {
+    try {
+      const response = await fetch("/api/review", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ text: nextText, caseId: activeMatter.id }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        setError(data.error || "No se pudo revisar el contrato");
+        return;
+      }
+      setFindings(data.findings);
+      setReviewId(typeof data.reviewId === "string" ? data.reviewId : null);
+      setDrafts({});
+      setActiveId(data.findings[0]?.id ?? null);
+      setError(null);
+    } catch {
+      setError("No hay conexión con el servidor.");
+    }
   }
 
   async function onUpload(file: File) {
     const form = new FormData();
     form.set("file", file);
-    const response = await fetch("/api/extract", { method: "POST", body: form });
+    const response = await fetch("/api/extract", { method: "POST", body: form, credentials: "include" });
     const data = await response.json();
     if (!response.ok) {
       setError(data.error || "No se pudo leer el archivo");
@@ -62,19 +91,22 @@ export function RevisorView() {
   }
 
   function apply(finding: Finding) {
-    const next = applyFinding(text, finding);
+    const proposed = drafts[finding.id] ?? finding.proposed;
+    const next = applyFinding(text, { ...finding, proposed });
     localStorage.removeItem("glosa.doc.revisor");
     setText(next);
     setEditorKey((value) => value + 1);
     setFindings((current) =>
-      current.map((item) => (item.id === finding.id ? { ...item, status: "aplicado" } : item)),
+      current.map((item) => (item.id === finding.id ? { ...item, proposed, status: "aplicado" } : item)),
     );
+    void persistFinding(finding, { status: "aplicado", proposed });
   }
 
   function discard(finding: Finding) {
     setFindings((current) =>
       current.map((item) => (item.id === finding.id ? { ...item, status: "descartado" } : item)),
     );
+    void persistFinding(finding, { status: "descartado" });
   }
 
   return (
@@ -91,6 +123,7 @@ export function RevisorView() {
               setText(contract.text);
               setEditorKey((value) => value + 1);
               const next = reviewContract(contract.text);
+              setReviewId(null);
               setFindings(next);
               setActiveId(next[0]?.id ?? null);
             }}
@@ -180,14 +213,42 @@ export function RevisorView() {
                   </div>
                   {finding.status === "abierto" && (
                     <>
-                      <Diff original={finding.original} proposed={finding.proposed} />
-                      <div className="mt-3 flex gap-2">
+                      <Diff original={finding.original} proposed={drafts[finding.id] ?? finding.proposed} />
+                      <label className="mt-2 block text-xs text-ink-2">
+                        Texto de la corrección
+                        <textarea
+                          value={drafts[finding.id] ?? finding.proposed}
+                          onChange={(event) =>
+                            setDrafts((current) => ({ ...current, [finding.id]: event.target.value }))
+                          }
+                          onBlur={(event) => {
+                            if (event.target.value !== finding.proposed) {
+                              void persistFinding(finding, { proposed: event.target.value });
+                            }
+                          }}
+                          className="mt-1 min-h-20 w-full rounded-md border border-line px-2 py-1.5 text-sm text-ink"
+                        />
+                      </label>
+                      <div className="mt-3 flex flex-wrap gap-2">
                         <button
                           type="button"
                           className="rounded-md bg-primary px-3 py-1.5 text-xs text-primary-fg"
                           onClick={() => apply(finding)}
                         >
                           Aplicar corrección
+                        </button>
+                        <button
+                          type="button"
+                          className="rounded-md border border-line px-3 py-1.5 text-xs"
+                          onClick={() =>
+                            setDrafts((current) => {
+                              const next = { ...current };
+                              delete next[finding.id];
+                              return next;
+                            })
+                          }
+                        >
+                          Restaurar sugerencia
                         </button>
                         <button
                           type="button"

@@ -1,0 +1,935 @@
+import { Pool, type QueryResultRow } from "pg";
+import { ROLE_LABELS, type RoleId } from "@/lib/auth/session";
+import type { CaseDocument, ChatMessage, Client, Finding, Matter, RepresentedParty } from "@/lib/types";
+import type {
+  AgentJobRecord,
+  AgentProposalRecord,
+  AgentRecord,
+  AgentRunRecord,
+} from "@/lib/agents/types";
+import type { ExtensionTokenRecord, MeetingRecord } from "@/lib/meetings/types";
+import type { Agreement } from "@/lib/modules/types";
+import type {
+  AccessScope,
+  CaseDeadlineRecord,
+  CaseNoteRecord,
+  DataStore,
+  SessionRecord,
+  ThreadRecord,
+  UserRecord,
+} from "@/lib/db/types";
+
+let pool: Pool | null = null;
+
+function getPool() {
+  if (!pool) {
+    const ssl = process.env.DATABASE_SSL?.trim().toLowerCase() === "true";
+    pool = new Pool({
+      connectionString: process.env.DATABASE_URL,
+      max: Number(process.env.DATABASE_POOL_MAX) || 10,
+      ssl: ssl ? { rejectUnauthorized: process.env.DATABASE_SSL_REJECT_UNAUTHORIZED !== "false" } : undefined,
+    });
+  }
+  return pool;
+}
+
+function asRole(value: string): RoleId {
+  if (value === "admin" || value === "socio" || value === "abogado" || value === "practicante") return value;
+  return "abogado";
+}
+
+function asParty(value: string): RepresentedParty {
+  const allowed: RepresentedParty[] = [
+    "Demandante",
+    "Demandado",
+    "Tercero",
+    "Denunciante",
+    "Denunciado",
+    "Asesorado",
+    "Otra",
+  ];
+  return allowed.includes(value as RepresentedParty) ? (value as RepresentedParty) : "Asesorado";
+}
+
+function mapUser(row: QueryResultRow): UserRecord {
+  return {
+    id: row.id,
+    firmId: row.firm_id,
+    email: row.email,
+    name: row.name,
+    role: asRole(row.role),
+    passwordHash: row.password_hash,
+    firmName: row.firm_name,
+  };
+}
+
+function mapClient(row: QueryResultRow): Client {
+  return {
+    id: row.id,
+    name: row.name,
+    taxId: row.tax_id,
+    kind: row.kind,
+    contact: row.contact,
+    email: row.email,
+    phone: row.phone,
+    notes: row.notes,
+    updatedAt: new Date(row.updated_at).toISOString().slice(0, 10),
+  };
+}
+
+function mapCase(row: QueryResultRow): Matter {
+  return {
+    id: row.id,
+    code: row.code,
+    title: row.title,
+    tag: row.tag || row.title,
+    clientId: row.client_id ?? "",
+    client: row.client_name ?? "",
+    counterparty: row.counterparty ?? "",
+    representedParty: asParty(row.represented_party),
+    area: row.area ?? "",
+    forum: row.forum ?? "",
+    status: row.status,
+    lawyer: row.lawyer ?? "",
+    description: row.description ?? "",
+    notes: row.notes ?? "",
+    updatedAt: new Date(row.updated_at).toISOString().slice(0, 10),
+  };
+}
+
+function mapDocument(row: QueryResultRow): CaseDocument {
+  return {
+    id: row.id,
+    caseId: row.case_id,
+    originalName: row.original_name,
+    storedName: row.stored_name,
+    mime: row.mime,
+    size: Number(row.size_bytes),
+    uploadedBy: row.uploaded_by ?? undefined,
+    createdAt: new Date(row.created_at).toISOString(),
+  };
+}
+
+function mapDeadline(row: QueryResultRow): CaseDeadlineRecord {
+  return {
+    id: row.id,
+    caseId: row.case_id,
+    title: row.title,
+    dueDate: new Date(row.due_date).toISOString().slice(0, 10),
+    kind: row.kind,
+    materia: row.materia,
+    source: row.source,
+    done: Boolean(row.done),
+  };
+}
+
+function mapFinding(row: QueryResultRow): Finding {
+  return {
+    id: row.finding_key,
+    severity: row.severity,
+    title: row.title,
+    explanation: row.explanation,
+    location: row.location,
+    original: row.original,
+    proposed: row.proposed,
+    suggested: row.suggested,
+    citationIds: [],
+    status: row.status,
+  };
+}
+
+const CASE_SELECT = `
+  SELECT c.*, cl.name AS client_name
+  FROM cases c
+  LEFT JOIN clients cl ON cl.id = c.client_id AND cl.firm_id = c.firm_id
+`;
+
+/** Lanza si un upsert no tocó filas: el id ya existe en otro estudio. */
+function assertWritten(rowCount: number | null, message: string) {
+  if (!rowCount) throw new Error(message);
+}
+
+async function threadsWithMessages(rows: QueryResultRow[]): Promise<ThreadRecord[]> {
+  if (!rows.length) return [];
+  const ids = rows.map((row) => row.id);
+  const messages = await getPool().query(
+    "SELECT * FROM chat_messages WHERE thread_id = ANY($1::text[]) ORDER BY created_at ASC",
+    [ids],
+  );
+  return rows.map((thread) => ({
+    id: thread.id,
+    matterId: thread.case_id ?? "",
+    title: thread.title,
+    updatedAt: new Date(thread.updated_at).toISOString(),
+    status: thread.status,
+    firmId: thread.firm_id ?? null,
+    userId: thread.user_id ?? null,
+    messages: messages.rows
+      .filter((row) => row.thread_id === thread.id)
+      .map(
+        (row): ChatMessage => ({
+          id: row.id,
+          role: row.role,
+          content: row.content,
+          createdAt: new Date(row.created_at).toISOString(),
+          citations: row.citations ?? undefined,
+        }),
+      ),
+  }));
+}
+
+const postgresCore: Omit<
+  DataStore,
+  | "listAgents"
+  | "getAgent"
+  | "upsertAgent"
+  | "listAgentRuns"
+  | "getAgentRun"
+  | "upsertAgentRun"
+  | "countAgentRunsToday"
+  | "listAgentProposals"
+  | "getAgentProposal"
+  | "upsertAgentProposal"
+  | "claimAgentProposal"
+  | "listAgentJobs"
+  | "upsertAgentJob"
+  | "listMeetings"
+  | "getMeeting"
+  | "upsertMeeting"
+  | "listExtensionTokens"
+  | "createExtensionToken"
+  | "findExtensionTokenByHash"
+  | "revokeExtensionToken"
+  | "touchExtensionToken"
+> = {
+  async countUsers() {
+    const result = await getPool().query("SELECT COUNT(*)::int AS count FROM users");
+    return result.rows[0]?.count ?? 0;
+  },
+  async listFirmIds() {
+    const result = await getPool().query("SELECT id FROM firms ORDER BY created_at ASC");
+    return result.rows.map((row) => String(row.id));
+  },
+  async getFirm(id) {
+    const result = await getPool().query("SELECT id, name FROM firms WHERE id = $1", [id]);
+    return result.rows[0] ? { id: result.rows[0].id, name: result.rows[0].name } : null;
+  },
+  async createFirm(firm) {
+    await getPool().query("INSERT INTO firms (id, name) VALUES ($1, $2) ON CONFLICT (id) DO NOTHING", [
+      firm.id,
+      firm.name,
+    ]);
+    return firm;
+  },
+  async findUserByEmail(email) {
+    const result = await getPool().query(
+      `SELECT u.*, f.name AS firm_name FROM users u JOIN firms f ON f.id = u.firm_id WHERE lower(u.email) = lower($1)`,
+      [email.trim()],
+    );
+    return result.rows[0] ? mapUser(result.rows[0]) : null;
+  },
+  async findUserById(id) {
+    const result = await getPool().query(
+      `SELECT u.*, f.name AS firm_name FROM users u JOIN firms f ON f.id = u.firm_id WHERE u.id = $1`,
+      [id],
+    );
+    return result.rows[0] ? mapUser(result.rows[0]) : null;
+  },
+  async createUser(user) {
+    await getPool().query(
+      `INSERT INTO users (id, firm_id, email, name, role, password_hash) VALUES ($1, $2, $3, $4, $5, $6)`,
+      [user.id, user.firmId, user.email, user.name, user.role, user.passwordHash],
+    );
+    const created = await this.findUserById(user.id);
+    if (!created) throw new Error("No se pudo crear el usuario.");
+    return created;
+  },
+  async updateUserPassword(userId, passwordHash) {
+    await getPool().query("UPDATE users SET password_hash = $1 WHERE id = $2", [passwordHash, userId]);
+  },
+  async createSession(session: SessionRecord) {
+    await getPool().query(
+      `INSERT INTO sessions (id, user_id, token_hash, expires_at) VALUES ($1, $2, $3, $4)`,
+      [session.id, session.userId, session.tokenHash, session.expiresAt],
+    );
+  },
+  async findSessionByTokenHash(tokenHash) {
+    const result = await getPool().query(
+      `SELECT s.id, s.user_id, s.token_hash, s.expires_at,
+              u.id AS uid, u.firm_id, u.email, u.name, u.role, u.password_hash, f.name AS firm_name
+       FROM sessions s
+       JOIN users u ON u.id = s.user_id
+       JOIN firms f ON f.id = u.firm_id
+       WHERE s.token_hash = $1 AND s.expires_at > NOW()`,
+      [tokenHash],
+    );
+    const row = result.rows[0];
+    if (!row) return null;
+    return {
+      id: row.id,
+      userId: row.user_id,
+      tokenHash: row.token_hash,
+      expiresAt: new Date(row.expires_at).toISOString(),
+      user: mapUser({
+        id: row.uid,
+        firm_id: row.firm_id,
+        email: row.email,
+        name: row.name,
+        role: row.role,
+        password_hash: row.password_hash,
+        firm_name: row.firm_name,
+      }),
+    };
+  },
+  async deleteSessionByTokenHash(tokenHash) {
+    await getPool().query("DELETE FROM sessions WHERE token_hash = $1", [tokenHash]);
+  },
+  async deleteUserSessions(userId, exceptTokenHash) {
+    await getPool().query("DELETE FROM sessions WHERE user_id = $1 AND token_hash IS DISTINCT FROM $2", [
+      userId,
+      exceptTokenHash ?? null,
+    ]);
+  },
+
+  async listClients(firmId) {
+    const result = await getPool().query("SELECT * FROM clients WHERE firm_id = $1 ORDER BY name ASC", [firmId]);
+    return result.rows.map(mapClient);
+  },
+  async getClient(firmId, id) {
+    const result = await getPool().query("SELECT * FROM clients WHERE id = $1 AND firm_id = $2", [id, firmId]);
+    return result.rows[0] ? mapClient(result.rows[0]) : null;
+  },
+  async upsertClient(firmId, client) {
+    const result = await getPool().query(
+      `INSERT INTO clients (id, firm_id, name, tax_id, kind, contact, email, phone, notes, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, NOW())
+       ON CONFLICT (id) DO UPDATE SET
+         name = EXCLUDED.name,
+         tax_id = EXCLUDED.tax_id,
+         kind = EXCLUDED.kind,
+         contact = EXCLUDED.contact,
+         email = EXCLUDED.email,
+         phone = EXCLUDED.phone,
+         notes = EXCLUDED.notes,
+         updated_at = NOW()
+       WHERE clients.firm_id = EXCLUDED.firm_id`,
+      [client.id, firmId, client.name, client.taxId, client.kind, client.contact, client.email, client.phone, client.notes],
+    );
+    assertWritten(result.rowCount, "El cliente pertenece a otro estudio.");
+    return (await this.getClient(firmId, client.id)) ?? client;
+  },
+  async listCases(firmId) {
+    const result = await getPool().query(`${CASE_SELECT} WHERE c.firm_id = $1 ORDER BY c.updated_at DESC`, [firmId]);
+    return result.rows.map(mapCase);
+  },
+  async getCase(firmId, id) {
+    const result = await getPool().query(`${CASE_SELECT} WHERE c.id = $1 AND c.firm_id = $2`, [id, firmId]);
+    return result.rows[0] ? mapCase(result.rows[0]) : null;
+  },
+  async upsertCase(firmId, matter) {
+    const result = await getPool().query(
+      `INSERT INTO cases (
+         id, firm_id, client_id, code, title, tag, represented_party, counterparty,
+         area, forum, status, lawyer, description, notes, updated_at
+       ) VALUES (
+         $1, $2, (SELECT id FROM clients WHERE id = $3 AND firm_id = $2),
+         $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, NOW()
+       )
+       ON CONFLICT (id) DO UPDATE SET
+         client_id = EXCLUDED.client_id,
+         code = EXCLUDED.code,
+         title = EXCLUDED.title,
+         tag = EXCLUDED.tag,
+         represented_party = EXCLUDED.represented_party,
+         counterparty = EXCLUDED.counterparty,
+         area = EXCLUDED.area,
+         forum = EXCLUDED.forum,
+         status = EXCLUDED.status,
+         lawyer = EXCLUDED.lawyer,
+         description = EXCLUDED.description,
+         notes = EXCLUDED.notes,
+         updated_at = NOW()
+       WHERE cases.firm_id = EXCLUDED.firm_id`,
+      [
+        matter.id,
+        firmId,
+        matter.clientId || null,
+        matter.code,
+        matter.title,
+        matter.tag,
+        matter.representedParty,
+        matter.counterparty,
+        matter.area,
+        matter.forum,
+        matter.status,
+        matter.lawyer,
+        matter.description,
+        matter.notes,
+      ],
+    );
+    assertWritten(result.rowCount, "El caso pertenece a otro estudio.");
+    return (await this.getCase(firmId, matter.id)) ?? matter;
+  },
+
+  async listDocuments(firmId, caseId) {
+    const result = await getPool().query(
+      `SELECT d.* FROM case_documents d JOIN cases c ON c.id = d.case_id
+       WHERE c.firm_id = $1 AND ($2::text IS NULL OR d.case_id = $2)
+       ORDER BY d.created_at DESC`,
+      [firmId, caseId ?? null],
+    );
+    return result.rows.map(mapDocument);
+  },
+  async getDocument(firmId, id) {
+    const result = await getPool().query(
+      `SELECT d.* FROM case_documents d JOIN cases c ON c.id = d.case_id WHERE d.id = $1 AND c.firm_id = $2`,
+      [id, firmId],
+    );
+    return result.rows[0] ? mapDocument(result.rows[0]) : null;
+  },
+  async createDocument(firmId, doc) {
+    const result = await getPool().query(
+      `INSERT INTO case_documents (id, case_id, uploaded_by, original_name, stored_name, mime, size_bytes)
+       SELECT $1, c.id, $3, $4, $5, $6, $7 FROM cases c WHERE c.id = $2 AND c.firm_id = $8`,
+      [doc.id, doc.caseId, doc.uploadedBy ?? null, doc.originalName, doc.storedName, doc.mime, doc.size, firmId],
+    );
+    assertWritten(result.rowCount, "Caso no encontrado.");
+    return doc;
+  },
+  async listDeadlines(firmId, caseId) {
+    const result = await getPool().query(
+      `SELECT d.* FROM case_deadlines d JOIN cases c ON c.id = d.case_id
+       WHERE c.firm_id = $1 AND ($2::text IS NULL OR d.case_id = $2)
+       ORDER BY d.due_date ASC`,
+      [firmId, caseId ?? null],
+    );
+    return result.rows.map(mapDeadline);
+  },
+  async upsertDeadline(firmId, deadline) {
+    const result = await getPool().query(
+      `INSERT INTO case_deadlines (id, case_id, title, due_date, kind, materia, source, done)
+       SELECT $1, c.id, $3, $4, $5, $6, $7, $8 FROM cases c WHERE c.id = $2 AND c.firm_id = $9
+       ON CONFLICT (id) DO UPDATE SET
+         title = EXCLUDED.title,
+         due_date = EXCLUDED.due_date,
+         kind = EXCLUDED.kind,
+         materia = EXCLUDED.materia,
+         source = EXCLUDED.source,
+         done = EXCLUDED.done
+       WHERE case_deadlines.case_id = EXCLUDED.case_id`,
+      [
+        deadline.id,
+        deadline.caseId,
+        deadline.title,
+        deadline.dueDate,
+        deadline.kind,
+        deadline.materia,
+        deadline.source,
+        deadline.done,
+        firmId,
+      ],
+    );
+    assertWritten(result.rowCount, "Caso no encontrado.");
+    return deadline;
+  },
+  async listNotes(firmId, caseId) {
+    const result = await getPool().query(
+      `SELECT n.* FROM case_notes n JOIN cases c ON c.id = n.case_id
+       WHERE n.case_id = $1 AND c.firm_id = $2 ORDER BY n.created_at DESC`,
+      [caseId, firmId],
+    );
+    return result.rows.map(
+      (row): CaseNoteRecord => ({
+        id: row.id,
+        caseId: row.case_id,
+        authorId: row.author_id,
+        body: row.body,
+        createdAt: new Date(row.created_at).toISOString(),
+      }),
+    );
+  },
+  async createNote(firmId, note) {
+    const result = await getPool().query(
+      `INSERT INTO case_notes (id, case_id, author_id, body)
+       SELECT $1, c.id, $3, $4 FROM cases c WHERE c.id = $2 AND c.firm_id = $5`,
+      [note.id, note.caseId, note.authorId, note.body, firmId],
+    );
+    assertWritten(result.rowCount, "Caso no encontrado.");
+    return note;
+  },
+
+  async listThreads(scope: AccessScope) {
+    const threads = await getPool().query(
+      `SELECT * FROM chat_threads WHERE firm_id = $1 AND ($3::boolean OR user_id = $2) ORDER BY updated_at DESC`,
+      [scope.firmId, scope.userId, scope.privileged],
+    );
+    return threadsWithMessages(threads.rows);
+  },
+  async getThread(scope, id) {
+    const threads = await getPool().query(
+      `SELECT * FROM chat_threads WHERE id = $1 AND firm_id = $2 AND ($4::boolean OR user_id = $3)`,
+      [id, scope.firmId, scope.userId, scope.privileged],
+    );
+    return (await threadsWithMessages(threads.rows))[0] ?? null;
+  },
+  async ensureThread(scope, input) {
+    const result = await getPool().query(
+      `INSERT INTO chat_threads (id, firm_id, user_id, case_id, title, status, updated_at)
+       VALUES ($1, $2, $3, (SELECT id FROM cases WHERE id = $4 AND firm_id = $2), $5, 'lista', NOW())
+       ON CONFLICT (id) DO UPDATE SET updated_at = NOW()
+       WHERE chat_threads.firm_id = EXCLUDED.firm_id
+         AND ($6::boolean OR chat_threads.user_id = EXCLUDED.user_id)
+       RETURNING *`,
+      [input.id, scope.firmId, scope.userId, input.matterId || null, input.title || "Nueva conversación", scope.privileged],
+    );
+    if (!result.rows[0]) return null;
+    return (await threadsWithMessages(result.rows))[0] ?? null;
+  },
+  async appendChatMessage(threadId, message) {
+    await getPool().query(
+      `INSERT INTO chat_messages (id, thread_id, role, content, citations, created_at)
+       VALUES ($1,$2,$3,$4,$5,$6)
+       ON CONFLICT (id) DO NOTHING`,
+      [message.id, threadId, message.role, message.content, message.citations ? JSON.stringify(message.citations) : null, message.createdAt],
+    );
+    await getPool().query("UPDATE chat_threads SET updated_at = NOW() WHERE id = $1", [threadId]);
+  },
+  async updateChatMessageContent(threadId, messageId, content) {
+    const result = await getPool().query(
+      `UPDATE chat_messages SET content = $1 WHERE id = $2 AND thread_id = $3`,
+      [content, messageId, threadId],
+    );
+    return (result.rowCount ?? 0) > 0;
+  },
+
+  async saveFindings(firmId, reviewId, caseId, findings: Finding[]) {
+    for (const finding of findings) {
+      await getPool().query(
+        `INSERT INTO review_findings (
+           id, firm_id, review_id, case_id, finding_key, severity, title, explanation, location,
+           original, proposed, suggested, status
+         ) VALUES (
+           $1, $2, $3, (SELECT id FROM cases WHERE id = $4 AND firm_id = $2),
+           $5, $6, $7, $8, $9, $10, $11, $12, $13
+         )
+         ON CONFLICT (id) DO UPDATE SET
+           proposed = EXCLUDED.proposed,
+           status = EXCLUDED.status,
+           updated_at = NOW()
+         WHERE review_findings.firm_id = EXCLUDED.firm_id`,
+        [
+          `${reviewId}-${finding.id}`,
+          firmId,
+          reviewId,
+          caseId,
+          finding.id,
+          finding.severity,
+          finding.title,
+          finding.explanation,
+          finding.location,
+          finding.original,
+          finding.proposed,
+          finding.suggested ?? finding.proposed,
+          finding.status,
+        ],
+      );
+    }
+  },
+  async updateFinding(firmId, reviewId, findingKey, patch) {
+    const result = await getPool().query(
+      `UPDATE review_findings
+         SET status = COALESCE($4, status), proposed = COALESCE($5, proposed), updated_at = NOW()
+       WHERE firm_id = $1 AND review_id = $2 AND finding_key = $3`,
+      [firmId, reviewId, findingKey, patch.status ?? null, patch.proposed ?? null],
+    );
+    return (result.rowCount ?? 0) > 0;
+  },
+  async listFindings(firmId, reviewId) {
+    const result = await getPool().query(
+      "SELECT * FROM review_findings WHERE firm_id = $1 AND review_id = $2 ORDER BY created_at ASC",
+      [firmId, reviewId],
+    );
+    return result.rows.map(mapFinding);
+  },
+};
+
+function mapAgent(row: QueryResultRow): AgentRecord {
+  return {
+    id: row.id,
+    firmId: row.firm_id,
+    slug: row.slug,
+    name: row.name,
+    role: row.role,
+    mission: row.mission,
+    instructions: row.instructions,
+    allowedTools: Array.isArray(row.allowed_tools) ? row.allowed_tools : [],
+    triggers: Array.isArray(row.triggers) ? row.triggers : [],
+    autonomy: row.autonomy,
+    runDaily: Boolean(row.run_daily),
+    dailyLimit: Number(row.daily_limit),
+    modelTier: row.model_tier,
+    enabled: Boolean(row.enabled),
+    createdAt: new Date(row.created_at).toISOString(),
+    updatedAt: new Date(row.updated_at).toISOString(),
+  };
+}
+
+function mapRun(row: QueryResultRow): AgentRunRecord {
+  return {
+    id: row.id,
+    firmId: row.firm_id,
+    agentId: row.agent_id,
+    triggerType: row.trigger_type,
+    triggerPayload: row.trigger_payload ?? {},
+    status: row.status,
+    summary: row.summary,
+    trace: Array.isArray(row.trace) ? row.trace : [],
+    tokensIn: Number(row.tokens_in),
+    tokensOut: Number(row.tokens_out),
+    estimatedCostUsd: Number(row.estimated_cost_usd),
+    startedAt: new Date(row.started_at).toISOString(),
+    finishedAt: row.finished_at ? new Date(row.finished_at).toISOString() : null,
+  };
+}
+
+function mapProposal(row: QueryResultRow): AgentProposalRecord {
+  return {
+    id: row.id,
+    firmId: row.firm_id,
+    agentId: row.agent_id,
+    runId: row.run_id,
+    caseId: row.case_id,
+    clientId: row.client_id,
+    title: row.title,
+    description: row.description,
+    actionType: row.action_type,
+    payload: row.payload ?? {},
+    status: row.status,
+    reviewedBy: row.reviewed_by,
+    reviewedAt: row.reviewed_at ? new Date(row.reviewed_at).toISOString() : null,
+    createdAt: new Date(row.created_at).toISOString(),
+  };
+}
+
+export const postgresStore: DataStore = Object.assign(postgresCore, {
+  async listAgents(firmId: string) {
+    const result = await getPool().query("SELECT * FROM agents WHERE firm_id = $1 ORDER BY name ASC", [firmId]);
+    return result.rows.map(mapAgent);
+  },
+  async getAgent(firmId: string, id: string) {
+    const result = await getPool().query("SELECT * FROM agents WHERE id = $1 AND firm_id = $2", [id, firmId]);
+    return result.rows[0] ? mapAgent(result.rows[0]) : null;
+  },
+  async upsertAgent(agent: AgentRecord) {
+    const result = await getPool().query(
+      `INSERT INTO agents (
+         id, firm_id, slug, name, role, mission, instructions, allowed_tools, triggers,
+         autonomy, run_daily, daily_limit, model_tier, enabled, updated_at
+       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14, NOW())
+       ON CONFLICT (id) DO UPDATE SET
+         name = EXCLUDED.name, role = EXCLUDED.role, mission = EXCLUDED.mission,
+         instructions = EXCLUDED.instructions, allowed_tools = EXCLUDED.allowed_tools,
+         triggers = EXCLUDED.triggers, autonomy = EXCLUDED.autonomy, run_daily = EXCLUDED.run_daily,
+         daily_limit = EXCLUDED.daily_limit, model_tier = EXCLUDED.model_tier,
+         enabled = EXCLUDED.enabled, updated_at = NOW()
+       WHERE agents.firm_id = EXCLUDED.firm_id
+       RETURNING *`,
+      [
+        agent.id,
+        agent.firmId,
+        agent.slug,
+        agent.name,
+        agent.role,
+        agent.mission,
+        agent.instructions,
+        JSON.stringify(agent.allowedTools),
+        JSON.stringify(agent.triggers),
+        agent.autonomy,
+        agent.runDaily,
+        agent.dailyLimit,
+        agent.modelTier,
+        agent.enabled,
+      ],
+    );
+    assertWritten(result.rowCount, "El agente pertenece a otro estudio.");
+    return mapAgent(result.rows[0]);
+  },
+  async listAgentRuns(firmId: string, agentId?: string) {
+    const result = await getPool().query(
+      `SELECT * FROM agent_runs WHERE firm_id = $1 AND ($2::text IS NULL OR agent_id = $2)
+       ORDER BY started_at DESC LIMIT 200`,
+      [firmId, agentId ?? null],
+    );
+    return result.rows.map(mapRun);
+  },
+  async getAgentRun(firmId: string, id: string) {
+    const result = await getPool().query("SELECT * FROM agent_runs WHERE id = $1 AND firm_id = $2", [id, firmId]);
+    return result.rows[0] ? mapRun(result.rows[0]) : null;
+  },
+  async upsertAgentRun(run: AgentRunRecord) {
+    await getPool().query(
+      `INSERT INTO agent_runs (
+         id, firm_id, agent_id, trigger_type, trigger_payload, status, summary, trace,
+         tokens_in, tokens_out, estimated_cost_usd, started_at, finished_at
+       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+       ON CONFLICT (id) DO UPDATE SET
+         status = EXCLUDED.status, summary = EXCLUDED.summary, trace = EXCLUDED.trace,
+         tokens_in = EXCLUDED.tokens_in, tokens_out = EXCLUDED.tokens_out,
+         estimated_cost_usd = EXCLUDED.estimated_cost_usd, finished_at = EXCLUDED.finished_at
+       WHERE agent_runs.firm_id = EXCLUDED.firm_id`,
+      [
+        run.id,
+        run.firmId,
+        run.agentId,
+        run.triggerType,
+        JSON.stringify(run.triggerPayload),
+        run.status,
+        run.summary,
+        JSON.stringify(run.trace),
+        run.tokensIn,
+        run.tokensOut,
+        run.estimatedCostUsd,
+        run.startedAt,
+        run.finishedAt,
+      ],
+    );
+    return run;
+  },
+  async countAgentRunsToday(firmId: string, agentId: string, day: string) {
+    const result = await getPool().query(
+      `SELECT COUNT(*)::int AS count FROM agent_runs
+       WHERE firm_id = $1 AND agent_id = $2 AND (started_at AT TIME ZONE 'America/Lima')::date = $3::date`,
+      [firmId, agentId, day],
+    );
+    return result.rows[0]?.count ?? 0;
+  },
+  async listAgentProposals(firmId: string, status?: string) {
+    const result = await getPool().query(
+      `SELECT * FROM agent_proposals WHERE firm_id = $1 AND ($2::text IS NULL OR status = $2)
+       ORDER BY created_at DESC LIMIT 500`,
+      [firmId, status ?? null],
+    );
+    return result.rows.map(mapProposal);
+  },
+  async getAgentProposal(firmId: string, id: string) {
+    const result = await getPool().query("SELECT * FROM agent_proposals WHERE id = $1 AND firm_id = $2", [id, firmId]);
+    return result.rows[0] ? mapProposal(result.rows[0]) : null;
+  },
+  async upsertAgentProposal(proposal: AgentProposalRecord) {
+    const result = await getPool().query(
+      `INSERT INTO agent_proposals (
+         id, firm_id, agent_id, run_id, case_id, client_id, title, description,
+         action_type, payload, status, reviewed_by, reviewed_at, created_at
+       ) VALUES (
+         $1, $2, $3, $4,
+         (SELECT id FROM cases WHERE id = $5 AND firm_id = $2),
+         (SELECT id FROM clients WHERE id = $6 AND firm_id = $2),
+         $7, $8, $9, $10, $11, $12, $13, $14
+       )
+       ON CONFLICT (id) DO UPDATE SET
+         title = EXCLUDED.title, description = EXCLUDED.description, payload = EXCLUDED.payload,
+         status = EXCLUDED.status, reviewed_by = EXCLUDED.reviewed_by, reviewed_at = EXCLUDED.reviewed_at
+       WHERE agent_proposals.firm_id = EXCLUDED.firm_id`,
+      [
+        proposal.id,
+        proposal.firmId,
+        proposal.agentId,
+        proposal.runId,
+        proposal.caseId,
+        proposal.clientId,
+        proposal.title,
+        proposal.description,
+        proposal.actionType,
+        JSON.stringify(proposal.payload),
+        proposal.status,
+        proposal.reviewedBy,
+        proposal.reviewedAt,
+        proposal.createdAt,
+      ],
+    );
+    assertWritten(result.rowCount, "La propuesta pertenece a otro estudio.");
+    return proposal;
+  },
+  async claimAgentProposal(
+    firmId: string,
+    id: string,
+    next: { status: AgentProposalRecord["status"]; reviewedBy: string | null; reviewedAt: string },
+  ) {
+    const result = await getPool().query(
+      `UPDATE agent_proposals SET status = $3, reviewed_by = $4, reviewed_at = $5
+       WHERE id = $1 AND firm_id = $2 AND status = 'pending'
+       RETURNING *`,
+      [id, firmId, next.status, next.reviewedBy, next.reviewedAt],
+    );
+    return result.rows[0] ? mapProposal(result.rows[0]) : null;
+  },
+  async listAgentJobs(firmId: string) {
+    const result = await getPool().query("SELECT * FROM agent_jobs WHERE firm_id = $1 ORDER BY created_at DESC", [firmId]);
+    return result.rows.map(
+      (row): AgentJobRecord => ({
+        id: row.id,
+        firmId: row.firm_id,
+        parentJobId: row.parent_job_id,
+        fromAgentId: row.from_agent_id,
+        toAgentId: row.to_agent_id,
+        instructions: row.instructions,
+        status: row.status,
+        result: row.result,
+        depth: Number(row.depth),
+        createdAt: new Date(row.created_at).toISOString(),
+      }),
+    );
+  },
+  async upsertAgentJob(job: AgentJobRecord) {
+    await getPool().query(
+      `INSERT INTO agent_jobs (
+         id, firm_id, parent_job_id, from_agent_id, to_agent_id, instructions, status, result, depth
+       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+       ON CONFLICT (id) DO UPDATE SET status = EXCLUDED.status, result = EXCLUDED.result
+       WHERE agent_jobs.firm_id = EXCLUDED.firm_id`,
+      [
+        job.id,
+        job.firmId,
+        job.parentJobId,
+        job.fromAgentId,
+        job.toAgentId,
+        job.instructions,
+        job.status,
+        job.result,
+        job.depth,
+      ],
+    );
+    return job;
+  },
+  async listMeetings(scope: AccessScope) {
+    const result = await getPool().query(
+      `SELECT * FROM meetings WHERE firm_id = $1 AND ($3::boolean OR created_by = $2) ORDER BY updated_at DESC`,
+      [scope.firmId, scope.userId, scope.privileged],
+    );
+    return result.rows.map(mapMeeting);
+  },
+  async getMeeting(scope: AccessScope, id: string) {
+    const result = await getPool().query(
+      `SELECT * FROM meetings WHERE id = $1 AND firm_id = $2 AND ($4::boolean OR created_by = $3)`,
+      [id, scope.firmId, scope.userId, scope.privileged],
+    );
+    return result.rows[0] ? mapMeeting(result.rows[0]) : null;
+  },
+  async upsertMeeting(meeting: MeetingRecord) {
+    const result = await getPool().query(
+      `INSERT INTO meetings (
+         id, firm_id, case_id, client_id, title, source, meeting_url, started_at, duration_seconds,
+         transcript, summary, agreements, risks, open_questions, participants, email_draft, status,
+         created_by, created_at, updated_at
+       ) VALUES (
+         $1, $2,
+         (SELECT id FROM cases WHERE id = $3 AND firm_id = $2),
+         (SELECT id FROM clients WHERE id = $4 AND firm_id = $2),
+         $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, NOW()
+       )
+       ON CONFLICT (id) DO UPDATE SET
+         case_id = EXCLUDED.case_id, client_id = EXCLUDED.client_id, title = EXCLUDED.title,
+         source = EXCLUDED.source, meeting_url = EXCLUDED.meeting_url, started_at = EXCLUDED.started_at,
+         duration_seconds = EXCLUDED.duration_seconds, transcript = EXCLUDED.transcript,
+         summary = EXCLUDED.summary, agreements = EXCLUDED.agreements, risks = EXCLUDED.risks,
+         open_questions = EXCLUDED.open_questions, participants = EXCLUDED.participants,
+         email_draft = EXCLUDED.email_draft, status = EXCLUDED.status, updated_at = NOW()
+       WHERE meetings.firm_id = EXCLUDED.firm_id
+       RETURNING *`,
+      [
+        meeting.id,
+        meeting.firmId,
+        meeting.caseId,
+        meeting.clientId,
+        meeting.title,
+        meeting.source,
+        meeting.meetingUrl,
+        meeting.startedAt,
+        meeting.durationSeconds,
+        meeting.transcript,
+        meeting.summary,
+        JSON.stringify(meeting.agreements),
+        JSON.stringify(meeting.risks),
+        JSON.stringify(meeting.openQuestions),
+        JSON.stringify(meeting.participants),
+        meeting.emailDraft,
+        meeting.status,
+        meeting.createdBy,
+        meeting.createdAt,
+      ],
+    );
+    assertWritten(result.rowCount, "La reunión pertenece a otro estudio.");
+    return mapMeeting(result.rows[0]);
+  },
+  async listExtensionTokens(userId: string) {
+    const result = await getPool().query(
+      "SELECT * FROM extension_tokens WHERE user_id = $1 ORDER BY created_at DESC",
+      [userId],
+    );
+    return result.rows.map(mapToken);
+  },
+  async createExtensionToken(token: ExtensionTokenRecord) {
+    await getPool().query(
+      `INSERT INTO extension_tokens (id, firm_id, user_id, label, token_hash, created_at)
+       VALUES ($1,$2,$3,$4,$5,$6)`,
+      [token.id, token.firmId, token.userId, token.label, token.tokenHash, token.createdAt],
+    );
+    return token;
+  },
+  async findExtensionTokenByHash(tokenHash: string) {
+    const result = await getPool().query("SELECT * FROM extension_tokens WHERE token_hash = $1", [tokenHash]);
+    return result.rows[0] ? mapToken(result.rows[0]) : null;
+  },
+  async revokeExtensionToken(id: string, userId: string) {
+    const result = await getPool().query(
+      `UPDATE extension_tokens SET revoked_at = NOW() WHERE id = $1 AND user_id = $2 AND revoked_at IS NULL`,
+      [id, userId],
+    );
+    return (result.rowCount ?? 0) > 0;
+  },
+  async touchExtensionToken(id: string) {
+    await getPool().query("UPDATE extension_tokens SET last_used_at = NOW() WHERE id = $1", [id]);
+  },
+} satisfies Partial<DataStore>);
+
+function mapMeeting(row: QueryResultRow): MeetingRecord {
+  return {
+    id: row.id,
+    firmId: row.firm_id,
+    caseId: row.case_id,
+    clientId: row.client_id,
+    title: row.title,
+    source: row.source,
+    meetingUrl: row.meeting_url ?? "",
+    startedAt: row.started_at ? new Date(row.started_at).toISOString() : null,
+    durationSeconds: Number(row.duration_seconds ?? 0),
+    transcript: row.transcript ?? "",
+    summary: row.summary ?? "",
+    agreements: (Array.isArray(row.agreements) ? row.agreements : []) as Agreement[],
+    risks: Array.isArray(row.risks) ? row.risks.map(String) : [],
+    openQuestions: Array.isArray(row.open_questions) ? row.open_questions.map(String) : [],
+    participants: Array.isArray(row.participants) ? row.participants.map(String) : [],
+    emailDraft: row.email_draft ?? "",
+    status: row.status,
+    createdBy: row.created_by,
+    createdAt: new Date(row.created_at).toISOString(),
+    updatedAt: new Date(row.updated_at).toISOString(),
+  };
+}
+
+function mapToken(row: QueryResultRow): ExtensionTokenRecord {
+  return {
+    id: row.id,
+    firmId: row.firm_id,
+    userId: row.user_id,
+    label: row.label,
+    tokenHash: row.token_hash,
+    lastUsedAt: row.last_used_at ? new Date(row.last_used_at).toISOString() : null,
+    revokedAt: row.revoked_at ? new Date(row.revoked_at).toISOString() : null,
+    createdAt: new Date(row.created_at).toISOString(),
+  };
+}
+
+export function postgresRoleLabel(role: RoleId) {
+  return ROLE_LABELS[role];
+}

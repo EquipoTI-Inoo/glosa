@@ -40,8 +40,8 @@ export function AuthGate({ children }: { children: ReactNode }) {
         <div className="mx-auto max-w-lg px-6 py-16">
           <h1 className="text-2xl font-medium">Módulo fuera de esta vista</h1>
           <p className="mt-3 text-sm leading-6 text-ink-2">
-            El perfil {session.roleLabel} no incluye esta pantalla. Cambie de perfil en el inicio de
-            sesión para revisar el resto del estudio.
+            El perfil {session.roleLabel} no incluye esta pantalla. Si necesita acceso, pídalo al
+            administrador de su estudio.
           </p>
           <Link href="/inicio" className="mt-6 inline-block text-sm text-primary-text underline">
             Volver al inicio

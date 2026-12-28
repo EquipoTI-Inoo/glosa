@@ -30,4 +30,17 @@ describe("reviewContract", () => {
     expect(next).toContain("0.5% de la renta mensual");
     expect(next).not.toContain("80% del valor total del contrato por cada día");
   });
+
+  it("aplica el texto editado inline por el abogado", () => {
+    const findings = reviewContract(sampleContracts[0].text);
+    const penalty = findings.find((item) => item.id === "penalidad-excesiva");
+    expect(penalty).toBeTruthy();
+    const edited = {
+      ...penalty!,
+      proposed: "La penalidad diaria queda limitada a 0.25% de la renta mensual, con tope de media renta.",
+    };
+    const next = applyFinding(sampleContracts[0].text, edited);
+    expect(next).toContain("0.25% de la renta mensual");
+    expect(next).not.toContain("0.5% de la renta mensual");
+  });
 });

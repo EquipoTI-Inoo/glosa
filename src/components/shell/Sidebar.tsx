@@ -1,14 +1,17 @@
 "use client";
 
-import { useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LogOut, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { KeyRound, LogOut, MessageSquare, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { ChangePasswordDialog } from "@/components/auth/ChangePasswordDialog";
 import { AlexiaMark, Logo } from "@/components/brand/Logo";
 import { navGroups } from "@/components/shell/nav";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { canAccess } from "@/lib/auth/session";
 import { cn } from "@/lib/cn";
+import { CaseIdentity } from "@/components/cases/CaseIdentity";
+import { casePrimaryLabel } from "@/lib/cases/display";
 import { useWorkspace } from "@/lib/store/workspace";
 
 function initialsFrom(name?: string) {
@@ -29,9 +32,29 @@ export function Sidebar() {
     collapsed,
     setSidebarOpen,
     setCollapsed,
+    askBarHidden,
+    setAskBarHidden,
   } = useWorkspace();
+  const [passwordOpen, setPasswordOpen] = useState(false);
+  const closePassword = useCallback(() => setPasswordOpen(false), []);
   const expanded = !collapsed;
   const activeMatter = matters.find((m) => m.id === activeMatterId) ?? matters[0];
+  const [pendingProposals, setPendingProposals] = useState(0);
+
+  useEffect(() => {
+    function loadPending() {
+      void fetch("/api/agents/proposals?status=pending", { credentials: "include" })
+        .then(async (response) => {
+          if (!response.ok) return;
+          const data = (await response.json()) as { proposals?: unknown[] };
+          setPendingProposals(data.proposals?.length ?? 0);
+        })
+        .catch(() => undefined);
+    }
+    loadPending();
+    window.addEventListener("lexia:proposals-changed", loadPending);
+    return () => window.removeEventListener("lexia:proposals-changed", loadPending);
+  }, [pathname]);
 
   useEffect(() => {
     if (sidebarOpen) setSidebarOpen(false);
@@ -101,6 +124,11 @@ export function Sidebar() {
                           <Icon size={15} className="shrink-0 opacity-85" />
                         )}
                         {expanded && <span className="truncate">{item.label}</span>}
+                        {expanded && item.href === "/equipo-ia" && pendingProposals > 0 && (
+                          <span className="ml-auto rounded-full bg-[#6D3BE6] px-1.5 py-0.5 text-[10px] font-bold text-white">
+                            {pendingProposals}
+                          </span>
+                        )}
                       </Link>
                     </li>
                   );
@@ -114,13 +142,15 @@ export function Sidebar() {
         {expanded && activeMatter && (
           <div className="mt-2 px-1">
             <p className="px-2 pb-2 font-display text-[10.5px] font-bold uppercase tracking-[0.14em] text-white/45">
-              Expediente abierto · Ejemplo
+              Caso abierto
             </p>
             <div className="rounded-[14px] border border-white/10 bg-[#1B1626]/90 p-3.5">
               <p className="text-[11px] text-white/55">{activeMatter.area}</p>
-              <p className="mt-0.5 font-display text-[14px] font-bold text-white">{activeMatter.code}</p>
+              <div className="mt-1">
+                <CaseIdentity matter={activeMatter} dark compact />
+              </div>
               <label className="mt-2.5 block">
-                <span className="sr-only">Cambiar expediente activo</span>
+                <span className="sr-only">Cambiar caso activo</span>
                 <select
                   value={activeMatterId}
                   onChange={(event) => setActiveMatterId(event.target.value)}
@@ -128,7 +158,7 @@ export function Sidebar() {
                 >
                   {matters.map((matter) => (
                     <option key={matter.id} value={matter.id}>
-                      {matter.code} · {matter.title}
+                      {casePrimaryLabel(matter)} · {matter.representedParty}
                     </option>
                   ))}
                 </select>
@@ -158,6 +188,20 @@ export function Sidebar() {
             )}
           </div>
         )}
+        {expanded && session && (
+          <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-[12px] text-white/60">
+            <button type="button" onClick={() => setPasswordOpen(true)} className="inline-flex items-center gap-1 transition hover:text-white">
+              <KeyRound size={13} />
+              Cambiar contraseña
+            </button>
+            {askBarHidden && (
+              <button type="button" onClick={() => setAskBarHidden(false)} className="inline-flex items-center gap-1 transition hover:text-white">
+                <MessageSquare size={13} />
+                Mostrar barra de Alexia
+              </button>
+            )}
+          </div>
+        )}
         {expanded ? (
           <div className="mt-3.5 flex items-center justify-between pt-1 text-[12px] text-white/60">
             <Link href="/" className="transition hover:text-white">
@@ -166,8 +210,7 @@ export function Sidebar() {
             <button
               type="button"
               onClick={() => {
-                logout();
-                router.replace("/login");
+                void logout().then(() => router.replace("/login"));
               }}
               className="inline-flex items-center gap-1 transition hover:text-white"
             >
@@ -179,8 +222,7 @@ export function Sidebar() {
           <button
             type="button"
             onClick={() => {
-              logout();
-              router.replace("/login");
+              void logout().then(() => router.replace("/login"));
             }}
             className="mt-3 flex w-full justify-center rounded-[10px] p-1.5 text-white/60 hover:bg-white/10 hover:text-white"
             aria-label="Cerrar sesión"
@@ -194,6 +236,7 @@ export function Sidebar() {
 
   return (
     <>
+      <ChangePasswordDialog open={passwordOpen} onClose={closePassword} />
       <aside
         className={cn(
           "no-print hidden shrink-0 lg:block",

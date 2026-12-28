@@ -8,8 +8,10 @@ import {
   FileSearch,
   FolderOpen,
   Gavel,
+  Users,
   LayoutDashboard,
   Library,
+  Bot,
   MessageSquare,
   NotebookPen,
   Scale,
@@ -22,12 +24,14 @@ export const navGroups = [
     label: "Asistente",
     items: [
       { href: "/chat", label: "Alexia · Conversación", icon: MessageSquare, isAlexia: true },
+      { href: "/equipo-ia", label: "Equipo IA", icon: Bot },
     ],
   },
   {
     label: "Tu espacio",
     items: [
       { href: "/inicio", label: "Inicio y expedientes", icon: LayoutDashboard },
+      { href: "/clientes", label: "Clientes", icon: Users },
       { href: "/casos", label: "Casos", icon: FolderOpen },
       { href: "/revisor", label: "Revisor y redline", icon: Scale },
       { href: "/jurisprudencia", label: "Jurisprudencia y normas", icon: BookOpen },

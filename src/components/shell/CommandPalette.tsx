@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { allNavItems } from "@/components/shell/nav";
+import { casePrimaryLabel } from "@/lib/cases/display";
 import { useWorkspace } from "@/lib/store/workspace";
 
 const actions = [
@@ -48,7 +49,7 @@ export function CommandPalette() {
     const q = query.trim().toLowerCase();
     const matterItems = matters.map((matter) => ({
       id: matter.id,
-      label: `${matter.code} · ${matter.title}`,
+      label: `${casePrimaryLabel(matter)} · ${matter.representedParty} · ${matter.code}`,
       matterId: matter.id,
     }));
     const all = [

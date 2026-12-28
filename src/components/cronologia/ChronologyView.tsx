@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { downloadText } from "@/lib/modules/timesheet";
 import { useOps } from "@/lib/store/ops";
+import { CaseIdentity } from "@/components/cases/CaseIdentity";
+import { caseTag } from "@/lib/cases/display";
 import { useWorkspace } from "@/lib/store/workspace";
 
 export function ChronologyView() {
@@ -20,7 +22,7 @@ export function ChronologyView() {
     const lines = items.map(
       (item) => `${item.date} | ${item.folio} | ${item.source} | ${item.title} | ${item.summary}`,
     );
-    downloadText(`cronologia-${activeMatter.code}.txt`, lines.join("\n"), "text/plain;charset=utf-8");
+    downloadText(`cronologia-${caseTag(activeMatter)}.txt`, lines.join("\n"), "text/plain;charset=utf-8");
   }
 
   return (
@@ -29,7 +31,9 @@ export function ChronologyView() {
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="font-serif text-3xl">Cronología del expediente</h1>
-            <p className="cite mt-1 text-tinta">{activeMatter.code}</p>
+            <div className="mt-1">
+              <CaseIdentity matter={activeMatter} />
+            </div>
           </div>
           <button type="button" className="rounded-md border border-border px-3 py-2 text-sm" onClick={exportChronology}>
             Exportar cronología

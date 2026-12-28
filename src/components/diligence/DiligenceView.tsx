@@ -36,7 +36,7 @@ export function DiligenceView() {
   async function onUpload(file: File) {
     const form = new FormData();
     form.set("file", file);
-    const response = await fetch("/api/extract", { method: "POST", body: form });
+    const response = await fetch("/api/extract", { method: "POST", body: form, credentials: "include" });
     const data = await response.json();
     if (!response.ok) return;
     const doc = { id: `up-${Date.now()}`, matterId: activeMatter.id, name: file.name, text: data.text as string };

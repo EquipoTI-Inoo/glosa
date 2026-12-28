@@ -8,6 +8,8 @@ export type ChatTurn = {
 export type AgentRequest = {
   message: string;
   matterId?: string;
+  clientId?: string;
+  screen?: string;
   history?: ChatTurn[];
   attachments?: AttachmentMeta[];
   approved?: boolean;

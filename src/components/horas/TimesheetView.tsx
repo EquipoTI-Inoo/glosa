@@ -82,7 +82,7 @@ export function TimesheetView() {
           <select value={matterId} onChange={(event) => setMatterId(event.target.value)} className="mt-1 w-full rounded-md border border-border px-3 py-2">
             {matters.map((matter) => (
               <option key={matter.id} value={matter.id}>
-                {matter.code} · {matter.client}
+                {matter.tag || matter.title} · {matter.client}
               </option>
             ))}
           </select>

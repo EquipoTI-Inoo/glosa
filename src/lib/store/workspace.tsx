@@ -4,11 +4,14 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useSyncExternalStore,
   type ReactNode,
 } from "react";
+import { normalizeMatter } from "@/lib/cases/display";
 import { seedCaseItems } from "@/lib/data/case-items";
+import { clients as seedClients } from "@/lib/data/clients";
 import { matters as seedCases } from "@/lib/data/matters";
 import { seedConversations } from "@/lib/data/seed-conversations";
 import type {
@@ -16,17 +19,19 @@ import type {
   CaseItem,
   ChatMessage,
   Citation,
+  Client,
   Conversation,
   Matter,
 } from "@/lib/types";
 
-const STORAGE_KEY = "glosa.workspace.v1";
+const STORAGE_KEY = "lexia.workspace.v2";
 
 type Theme = "light" | "dark";
 
 type Persisted = {
   conversations: Conversation[];
   cases: Matter[];
+  clients: Client[];
   caseItems: CaseItem[];
   activeMatterId: string;
   activeConversationId: string;
@@ -39,6 +44,8 @@ type Ephemeral = {
   collapsed: boolean;
   commandOpen: boolean;
   pendingPrompt: string | null;
+  alexiaOpen: boolean;
+  askBarHidden: boolean;
 };
 
 type Snapshot = Persisted & Ephemeral;
@@ -46,6 +53,7 @@ type Snapshot = Persisted & Ephemeral;
 const serverSnapshot: Snapshot = {
   conversations: seedConversations,
   cases: seedCases,
+  clients: seedClients,
   caseItems: seedCaseItems,
   activeMatterId: seedCases[0].id,
   activeConversationId: seedConversations[0].id,
@@ -55,6 +63,8 @@ const serverSnapshot: Snapshot = {
   collapsed: false,
   commandOpen: false,
   pendingPrompt: null,
+  alexiaOpen: false,
+  askBarHidden: false,
 };
 
 let snapshot: Snapshot = serverSnapshot;
@@ -72,6 +82,7 @@ function persist(next: Snapshot) {
     JSON.stringify({
       conversations: next.conversations,
       cases: next.cases,
+      clients: next.clients,
       caseItems: next.caseItems,
       activeMatterId: next.activeMatterId,
       activeConversationId: next.activeConversationId,
@@ -85,12 +96,10 @@ function hydrate() {
   if (hydrated || typeof window === "undefined") return;
   hydrated = true;
   const storedTheme = localStorage.getItem("glosa.theme");
-  const theme: Theme =
-    storedTheme === "dark" || storedTheme === "light"
-      ? storedTheme
-      : "light";
+  const theme: Theme = storedTheme === "dark" || storedTheme === "light" ? storedTheme : "light";
   let conversations = seedConversations;
   let cases = seedCases;
+  let clients = seedClients;
   let caseItems = seedCaseItems;
   let activeMatterId = seedCases[0].id;
   let activeConversationId = seedConversations[0].id;
@@ -99,7 +108,8 @@ function hydrate() {
     try {
       const parsed = JSON.parse(raw) as Partial<Persisted>;
       if (parsed.conversations?.length) conversations = parsed.conversations;
-      if (parsed.cases?.length) cases = parsed.cases;
+      if (parsed.cases?.length) cases = parsed.cases.map((item) => normalizeMatter(item));
+      if (parsed.clients?.length) clients = parsed.clients;
       if (parsed.caseItems?.length) caseItems = parsed.caseItems;
       if (parsed.activeMatterId) activeMatterId = parsed.activeMatterId;
       if (parsed.activeConversationId) activeConversationId = parsed.activeConversationId;
@@ -111,12 +121,17 @@ function hydrate() {
     ...snapshot,
     conversations,
     cases,
+    clients,
     caseItems,
     activeMatterId,
     activeConversationId,
     theme,
   };
   document.documentElement.classList.toggle("dark", theme === "dark");
+  snapshot = {
+    ...snapshot,
+    askBarHidden: localStorage.getItem("lexia.askbar.hidden") === "1",
+  };
 }
 
 function subscribe(listener: () => void) {
@@ -145,11 +160,56 @@ function uid(prefix: string) {
   return `${prefix}-${Math.random().toString(36).slice(2, 9)}`;
 }
 
+async function syncFromServer() {
+  try {
+    const [clientsRes, casesRes] = await Promise.all([
+      fetch("/api/clients", { credentials: "include" }),
+      fetch("/api/cases", { credentials: "include" }),
+    ]);
+    if (!clientsRes.ok || !casesRes.ok) return;
+    const clientsData = (await clientsRes.json()) as { clients?: Client[] };
+    const casesData = (await casesRes.json()) as { cases?: Matter[] };
+    const current = getSnapshot();
+    update({
+      clients: clientsData.clients?.length ? clientsData.clients : current.clients,
+      cases: casesData.cases?.length ? casesData.cases.map((item) => normalizeMatter(item)) : current.cases,
+    });
+  } catch {
+    /* fallback local */
+  }
+}
+
+export type SaveResult = { ok: boolean; error?: string };
+
+async function persistRemote<T>(url: string, method: "POST" | "PATCH", body: unknown) {
+  try {
+    const response = await fetch(url, {
+      method,
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify(body),
+    });
+    const data = (await response.json().catch(() => null)) as (T & { error?: string }) | null;
+    if (!response.ok) {
+      const error = data?.error || `No se pudo guardar en el servidor (error ${response.status}).`;
+      console.warn(`[LexIA] ${error}`);
+      return { ok: false, error, data: null };
+    }
+    return { ok: true, data };
+  } catch {
+    const error = "No hay conexión con el servidor; el cambio quedó solo en este navegador.";
+    console.warn(`[LexIA] ${error}`);
+    return { ok: false, error, data: null };
+  }
+}
+
 type WorkspaceContextValue = Snapshot & {
   matters: Matter[];
   cases: Matter[];
+  clients: Client[];
   caseItems: CaseItem[];
-  saveCase: (matter: Matter) => void;
+  saveCase: (matter: Matter) => Promise<SaveResult>;
+  saveClient: (client: Client) => Promise<SaveResult>;
   saveCaseItem: (item: CaseItem) => void;
   moveCaseItem: (itemId: string, caseId: string) => void;
   setActiveMatterId: (id: string) => void;
@@ -161,6 +221,8 @@ type WorkspaceContextValue = Snapshot & {
   setCollapsed: (collapsed: boolean) => void;
   setCommandOpen: (open: boolean) => void;
   setPendingPrompt: (prompt: string | null) => void;
+  setAlexiaOpen: (open: boolean) => void;
+  setAskBarHidden: (hidden: boolean) => void;
   activeMatter: Matter;
   activeConversation: Conversation;
   createConversation: (title?: string) => string;
@@ -173,6 +235,10 @@ const WorkspaceContext = createContext<WorkspaceContextValue | null>(null);
 
 export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const state = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+
+  useEffect(() => {
+    void syncFromServer();
+  }, []);
 
   const activeMatter = state.cases.find((matter) => matter.id === state.activeMatterId) ?? state.cases[0] ?? seedCases[0];
   const activeConversation =
@@ -256,13 +322,54 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       ...state,
       matters: state.cases,
       cases: state.cases,
+      clients: state.clients,
       caseItems: state.caseItems,
-      saveCase: (matter) => {
+      saveCase: async (matter) => {
         const current = getSnapshot();
-        const exists = current.cases.some((item) => item.id === matter.id);
+        const next = normalizeMatter(matter);
+        const exists = current.cases.some((item) => item.id === next.id);
         update({
-          cases: exists ? current.cases.map((item) => (item.id === matter.id ? matter : item)) : [matter, ...current.cases],
+          cases: exists ? current.cases.map((item) => (item.id === next.id ? next : item)) : [next, ...current.cases],
         });
+        const result = await persistRemote<{ case?: Matter }>(exists ? `/api/cases/${next.id}` : "/api/cases", exists ? "PATCH" : "POST", next);
+        const saved = result.data?.case;
+        if (result.ok && saved) {
+          // El servidor asigna el id definitivo: se reemplaza el provisional local.
+          const after = getSnapshot();
+          update({
+            cases: after.cases.map((item) => (item.id === next.id ? normalizeMatter(saved) : item)),
+            activeMatterId: after.activeMatterId === next.id ? saved.id : after.activeMatterId,
+            conversations: after.conversations.map((conversation) =>
+              conversation.matterId === next.id ? { ...conversation, matterId: saved.id } : conversation,
+            ),
+          });
+        }
+        return { ok: result.ok, error: result.error };
+      },
+      saveClient: async (client) => {
+        const current = getSnapshot();
+        const exists = current.clients.some((item) => item.id === client.id);
+        update({
+          clients: exists
+            ? current.clients.map((item) => (item.id === client.id ? client : item))
+            : [client, ...current.clients],
+        });
+        const result = await persistRemote<{ client?: Client }>(
+          exists ? `/api/clients/${client.id}` : "/api/clients",
+          exists ? "PATCH" : "POST",
+          client,
+        );
+        const saved = result.data?.client;
+        if (result.ok && saved) {
+          const after = getSnapshot();
+          update({
+            clients: after.clients.map((item) => (item.id === client.id ? saved : item)),
+            cases: after.cases.map((item) =>
+              item.clientId === client.id ? { ...item, clientId: saved.id, client: saved.name } : item,
+            ),
+          });
+        }
+        return { ok: result.ok, error: result.error };
       },
       saveCaseItem: (item) => {
         const current = getSnapshot();
@@ -288,6 +395,13 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       setCollapsed: (collapsed) => update({ collapsed }),
       setCommandOpen: (open) => update({ commandOpen: open }),
       setPendingPrompt: (prompt) => update({ pendingPrompt: prompt }),
+      setAlexiaOpen: (open) => update({ alexiaOpen: open }),
+      setAskBarHidden: (hidden) => {
+        if (typeof window !== "undefined") {
+          localStorage.setItem("lexia.askbar.hidden", hidden ? "1" : "0");
+        }
+        update({ askBarHidden: hidden, alexiaOpen: hidden ? false : getSnapshot().alexiaOpen });
+      },
       activeMatter,
       activeConversation,
       createConversation,

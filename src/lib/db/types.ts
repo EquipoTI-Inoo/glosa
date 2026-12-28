@@ -1,0 +1,162 @@
+import type { CaseDocument, ChatMessage, Client, Conversation, Finding, Matter } from "@/lib/types";
+import type { RoleId } from "@/lib/auth/session";
+import type {
+  AgentJobRecord,
+  AgentProposalRecord,
+  AgentProposalStatus,
+  AgentRecord,
+  AgentRunRecord,
+} from "@/lib/agents/types";
+import type { ExtensionTokenRecord, MeetingRecord } from "@/lib/meetings/types";
+
+export type FirmRecord = {
+  id: string;
+  name: string;
+};
+
+export type UserRecord = {
+  id: string;
+  firmId: string;
+  email: string;
+  name: string;
+  role: RoleId;
+  passwordHash: string;
+  firmName: string;
+};
+
+export type SessionRecord = {
+  id: string;
+  userId: string;
+  tokenHash: string;
+  expiresAt: string;
+};
+
+export type CaseDeadlineRecord = {
+  id: string;
+  caseId: string;
+  title: string;
+  dueDate: string;
+  kind: string;
+  materia: string;
+  source: string;
+  done: boolean;
+};
+
+export type CaseNoteRecord = {
+  id: string;
+  caseId: string;
+  authorId: string | null;
+  body: string;
+  createdAt: string;
+};
+
+/**
+ * Quién consulta. Todo acceso a datos va acotado al estudio (`firmId`).
+ * `privileged` (admin/socio) puede ver hilos y reuniones de otros usuarios del
+ * mismo estudio; el resto solo los suyos.
+ */
+export type AccessScope = {
+  firmId: string;
+  userId: string;
+  privileged: boolean;
+};
+
+export type ThreadRecord = Conversation & {
+  firmId: string | null;
+  userId: string | null;
+};
+
+export type ReviewFindingPatch = {
+  status?: Finding["status"];
+  proposed?: string;
+};
+
+export type DataStore = {
+  // Usuarios, estudios y sesiones
+  countUsers(): Promise<number>;
+  listFirmIds(): Promise<string[]>;
+  getFirm(id: string): Promise<FirmRecord | null>;
+  createFirm(firm: FirmRecord): Promise<FirmRecord>;
+  findUserByEmail(email: string): Promise<UserRecord | null>;
+  findUserById(id: string): Promise<UserRecord | null>;
+  createUser(user: Omit<UserRecord, "firmName">): Promise<UserRecord>;
+  updateUserPassword(userId: string, passwordHash: string): Promise<void>;
+  createSession(session: SessionRecord): Promise<void>;
+  findSessionByTokenHash(tokenHash: string): Promise<(SessionRecord & { user: UserRecord }) | null>;
+  deleteSessionByTokenHash(tokenHash: string): Promise<void>;
+  deleteUserSessions(userId: string, exceptTokenHash?: string): Promise<void>;
+
+  // Clientes y casos
+  listClients(firmId: string): Promise<Client[]>;
+  getClient(firmId: string, id: string): Promise<Client | null>;
+  upsertClient(firmId: string, client: Client): Promise<Client>;
+  listCases(firmId: string): Promise<Matter[]>;
+  getCase(firmId: string, id: string): Promise<Matter | null>;
+  upsertCase(firmId: string, matter: Matter): Promise<Matter>;
+
+  // Documentos, plazos y notas (acotados vía el caso)
+  listDocuments(firmId: string, caseId?: string): Promise<CaseDocument[]>;
+  getDocument(firmId: string, id: string): Promise<CaseDocument | null>;
+  createDocument(firmId: string, doc: CaseDocument): Promise<CaseDocument>;
+  listDeadlines(firmId: string, caseId?: string): Promise<CaseDeadlineRecord[]>;
+  upsertDeadline(firmId: string, deadline: CaseDeadlineRecord): Promise<CaseDeadlineRecord>;
+  listNotes(firmId: string, caseId: string): Promise<CaseNoteRecord[]>;
+  createNote(firmId: string, note: CaseNoteRecord): Promise<CaseNoteRecord>;
+
+  // Chat
+  listThreads(scope: AccessScope): Promise<ThreadRecord[]>;
+  getThread(scope: AccessScope, id: string): Promise<ThreadRecord | null>;
+  /**
+   * Crea el hilo si no existe. Si existe y pertenece al usuario, solo actualiza
+   * `updatedAt` (no borra mensajes ni cambia el título). Devuelve null si el id
+   * ya pertenece a otro estudio o a otro usuario.
+   */
+  ensureThread(
+    scope: AccessScope,
+    thread: { id: string; matterId: string | null; title: string },
+  ): Promise<ThreadRecord | null>;
+  appendChatMessage(threadId: string, message: ChatMessage): Promise<void>;
+  /** Cambia solo el contenido de un mensaje existente. Devuelve false si no existe. */
+  updateChatMessageContent(threadId: string, messageId: string, content: string): Promise<boolean>;
+
+  // Revisor
+  saveFindings(firmId: string, reviewId: string, caseId: string | null, findings: Finding[]): Promise<void>;
+  updateFinding(firmId: string, reviewId: string, findingKey: string, patch: ReviewFindingPatch): Promise<boolean>;
+  listFindings(firmId: string, reviewId: string): Promise<Finding[]>;
+
+  // Agentes
+  listAgents(firmId: string): Promise<AgentRecord[]>;
+  getAgent(firmId: string, id: string): Promise<AgentRecord | null>;
+  upsertAgent(agent: AgentRecord): Promise<AgentRecord>;
+  listAgentRuns(firmId: string, agentId?: string): Promise<AgentRunRecord[]>;
+  getAgentRun(firmId: string, id: string): Promise<AgentRunRecord | null>;
+  upsertAgentRun(run: AgentRunRecord): Promise<AgentRunRecord>;
+  countAgentRunsToday(firmId: string, agentId: string, day: string): Promise<number>;
+  listAgentProposals(firmId: string, status?: string): Promise<AgentProposalRecord[]>;
+  getAgentProposal(firmId: string, id: string): Promise<AgentProposalRecord | null>;
+  upsertAgentProposal(proposal: AgentProposalRecord): Promise<AgentProposalRecord>;
+  /**
+   * Reclama atómicamente una propuesta pendiente y la pasa a `next`.
+   * Devuelve null si no existe o ya no estaba en `pending`.
+   */
+  claimAgentProposal(
+    firmId: string,
+    id: string,
+    next: { status: AgentProposalStatus; reviewedBy: string | null; reviewedAt: string },
+  ): Promise<AgentProposalRecord | null>;
+  listAgentJobs(firmId: string): Promise<AgentJobRecord[]>;
+  upsertAgentJob(job: AgentJobRecord): Promise<AgentJobRecord>;
+
+  // Reuniones
+  listMeetings(scope: AccessScope): Promise<MeetingRecord[]>;
+  getMeeting(scope: AccessScope, id: string): Promise<MeetingRecord | null>;
+  /** Inserta o actualiza; nunca pisa una reunión de otro estudio. */
+  upsertMeeting(meeting: MeetingRecord): Promise<MeetingRecord>;
+
+  // Tokens de la extensión
+  listExtensionTokens(userId: string): Promise<ExtensionTokenRecord[]>;
+  createExtensionToken(token: ExtensionTokenRecord): Promise<ExtensionTokenRecord>;
+  findExtensionTokenByHash(tokenHash: string): Promise<ExtensionTokenRecord | null>;
+  revokeExtensionToken(id: string, userId: string): Promise<boolean>;
+  touchExtensionToken(id: string): Promise<void>;
+};

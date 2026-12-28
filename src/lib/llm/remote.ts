@@ -2,6 +2,7 @@ import { citationsFromIds } from "@/lib/citations";
 import { getLegalSourceAdapter } from "@/lib/sources/adapter";
 import type { AgentRequest, AgentResult } from "@/lib/llm/types";
 import { planAgent, runMockAgent } from "@/lib/llm/mock-agent";
+import { LLM_TIMEOUT_MS, callAnthropicMessages, sonnetModel } from "@/lib/llm/anthropic";
 
 function retrievedContext(request: AgentRequest) {
   const hits = getLegalSourceAdapter()
@@ -39,6 +40,7 @@ async function callOpenAI(request: AgentRequest): Promise<AgentResult> {
   const { hits, attachments, sources } = retrievedContext(request);
   const response = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
+    signal: AbortSignal.timeout(LLM_TIMEOUT_MS),
     headers: {
       Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
       "Content-Type": "application/json",
@@ -50,7 +52,7 @@ async function callOpenAI(request: AgentRequest): Promise<AgentResult> {
         { role: "system", content: systemPrompt() },
         {
           role: "user",
-          content: `Consulta:\n${request.message}\n\nFuentes recuperadas:\n${sources}\n\nAdjuntos:\n${attachments || "(ninguno)"}`,
+          content: `Consulta:\n${request.message}\n\nPantalla: ${request.screen || "(no indicada)"}\nCaso: ${request.matterId || "(ninguno)"}\nCliente: ${request.clientId || "(ninguno)"}\n\nFuentes recuperadas:\n${sources}\n\nAdjuntos:\n${attachments || "(ninguno)"}`,
         },
       ],
     }),
@@ -76,33 +78,19 @@ async function callOpenAI(request: AgentRequest): Promise<AgentResult> {
 
 async function callAnthropic(request: AgentRequest): Promise<AgentResult> {
   const { hits, attachments, sources } = retrievedContext(request);
-  const response = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: {
-      "x-api-key": process.env.ANTHROPIC_API_KEY ?? "",
-      "anthropic-version": "2023-06-01",
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      model: process.env.ANTHROPIC_MODEL || "claude-sonnet-4-5",
-      max_tokens: 1200,
-      temperature: 0.2,
-      system: systemPrompt(),
-      messages: [
-        {
-          role: "user",
-          content: `Consulta:\n${request.message}\n\nFuentes recuperadas:\n${sources}\n\nAdjuntos:\n${attachments || "(ninguno)"}`,
-        },
-      ],
-    }),
+  const data = await callAnthropicMessages({
+    model: sonnetModel(),
+    maxTokens: 1200,
+    temperature: 0.2,
+    system: systemPrompt(),
+    messages: [
+      {
+        role: "user",
+        content: `Consulta:\n${request.message}\n\nPantalla: ${request.screen || "(no indicada)"}\nCaso: ${request.matterId || "(ninguno)"}\nCliente: ${request.clientId || "(ninguno)"}\n\nFuentes recuperadas:\n${sources}\n\nAdjuntos:\n${attachments || "(ninguno)"}`,
+      },
+    ],
   });
-  if (!response.ok) {
-    throw new Error(`Anthropic respondió ${response.status}`);
-  }
-  const data = (await response.json()) as {
-    content?: { type: string; text?: string }[];
-  };
-  const content = data.content?.find((block) => block.type === "text")?.text?.trim();
+  const content = data.text.trim();
   if (!content) throw new Error("Anthropic no devolvió texto");
   return {
     provider: "anthropic",
@@ -121,8 +109,8 @@ export function resolveProvider(): "mock" | "openai" | "anthropic" {
   if (configured === "openai" && process.env.OPENAI_API_KEY) return "openai";
   if (configured === "anthropic" && process.env.ANTHROPIC_API_KEY) return "anthropic";
   if (configured === "auto") {
-    if (process.env.OPENAI_API_KEY) return "openai";
     if (process.env.ANTHROPIC_API_KEY) return "anthropic";
+    if (process.env.OPENAI_API_KEY) return "openai";
   }
   return "mock";
 }
