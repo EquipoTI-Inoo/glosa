@@ -1,7 +1,7 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { ENTITY_LOGO_KEYS } from "@/components/public/EntityLogoMark";
+import { ENTITY_LOGO_KEYS, entityLogoNeedsLabel } from "@/components/public/EntityLogoMark";
 import { FEATURED_ENTITIES, MODULES } from "@/lib/public/content";
 
 const ROOT = path.resolve(__dirname, "..");
@@ -76,8 +76,53 @@ describe("tiras de la portada", () => {
     }
     const home = read("src/components/public/home/HomeView.tsx");
     expect(home).toContain("<EntityLogoMark");
+    expect(home).toContain("entityLogoNeedsLabel");
     expect(home).toContain(
       "Entidades del directorio jurídico peruano de LexIA ({DIRECTORY_COUNT_LABEL}), como referencia temática; no implica integración con sus sistemas.",
     );
+  });
+
+  it("usa logotipos oficiales estáticos y conserva los 20 archivos de entidades", () => {
+    const mark = read("src/components/public/EntityLogoMark.tsx");
+    expect(mark).toContain("<img");
+    expect(mark).toContain('src={logo.src}');
+    expect(mark).not.toContain("<svg");
+    expect(ENTITY_LOGO_KEYS).toHaveLength(20);
+    expect(entityLogoNeedsLabel("Corte Suprema")).toBe(true);
+    expect(entityLogoNeedsLabel("Tribunal Fiscal")).toBe(true);
+    expect(entityLogoNeedsLabel("ANPD")).toBe(true);
+    expect(entityLogoNeedsLabel("SUNAT")).toBe(false);
+
+    const expected = [
+      "poder-judicial.png",
+      "corte-suprema.png",
+      "tribunal-constitucional.png",
+      "congreso-de-la-republica.png",
+      "sunat.svg",
+      "tribunal-fiscal.png",
+      "indecopi.png",
+      "osce.png",
+      "oece.png",
+      "smv.png",
+      "sbs.svg",
+      "sunarp.png",
+      "sunafil.png",
+      "oefa.png",
+      "minjusdh.png",
+      "anpd.png",
+      "contraloria.png",
+      "defensoria-del-pueblo.png",
+      "jne.png",
+      "bcrp.png",
+    ];
+    const dir = path.join(ROOT, "public/logos/entidades");
+    const files = readdirSync(dir);
+    expect(files.sort()).toEqual([...expected].sort());
+    for (const file of expected) {
+      const full = path.join(dir, file);
+      expect(existsSync(full), file).toBe(true);
+      expect(statSync(full).size, file).toBeGreaterThan(0);
+      expect(mark).toContain(`/logos/entidades/${file}`);
+    }
   });
 });

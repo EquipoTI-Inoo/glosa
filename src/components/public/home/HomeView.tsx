@@ -30,7 +30,7 @@ import {
 } from "lucide-react";
 import { AlexiaAvatar } from "@/components/alexia/AlexiaAvatar";
 import { AlexiaHeroDemo } from "@/components/public/AlexiaHeroDemo";
-import { EntityLogoMark } from "@/components/public/EntityLogoMark";
+import { EntityLogoMark, entityLogoNeedsLabel } from "@/components/public/EntityLogoMark";
 import { AgentStepper } from "@/components/public/AgentStepper";
 import { BlogCard } from "@/components/public/BlogCard";
 import { CountUp } from "@/components/public/CountUp";
@@ -109,7 +109,7 @@ const MODULE_ICONS: Record<(typeof MODULES)[number], LucideIcon> = {
   "Alexia · Conversación": MessageSquareText,
   "Revisor y redline": FileSearch,
   Redactor: PenLine,
-  "Equipo IA": Bot,
+  "Equipo IA": Users,
   "Radar de plazos": CalendarClock,
   "Jurisprudencia y normas": Scale,
   "Asistente documental": FileText,
@@ -197,24 +197,25 @@ export function HomeView() {
             Todo tu trabajo jurídico, en una sola plataforma
           </p>
         </Container>
-        <div className="marquee mt-5">
-          <ul className="marquee-track" aria-label="Módulos de LexIA">
-            {[...MODULES, ...MODULES].map((m, i) => {
-              const Icon = MODULE_ICONS[m];
-              return (
-                <li
-                  key={`${m}-${i}`}
-                  aria-hidden={i >= MODULES.length || undefined}
-                  className="inline-flex shrink-0 items-center gap-2 rounded-[12px] border pub-line bg-[var(--p-card)] px-3 py-2 font-display text-[14px] font-bold pub-ink"
-                >
-                  <span className="grid h-6 w-6 place-items-center rounded-[8px] pub-chip">
-                    <Icon size={13} aria-hidden="true" />
-                  </span>
-                  {m}
-                </li>
-              );
-            })}
-          </ul>
+        <div className="border-y pub-line py-3.5">
+          <div className="marquee mt-5">
+            <ul className="marquee-track" aria-label="Módulos de LexIA">
+              {[...MODULES, ...MODULES].map((m, i) => {
+                const Icon = MODULE_ICONS[m];
+                return (
+                  <li
+                    key={`${m}-${i}`}
+                    aria-hidden={i >= MODULES.length || undefined}
+                    className="group inline-flex shrink-0 items-center gap-2.5 px-2 font-display text-[14px] font-semibold tracking-[-0.01em] pub-ink-2 transition-colors duration-200 hover:text-[var(--p-ink)]"
+                  >
+                    <Icon size={15} strokeWidth={1.6} aria-hidden="true" className="shrink-0 opacity-55 transition-all duration-200 group-hover:opacity-100 group-hover:text-[var(--p-accent)]" />
+                    {m}
+                    <span aria-hidden="true" className="ml-3 h-3.5 w-px bg-[var(--p-line)]" />
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
         </div>
         <div className="marquee mt-3">
           <ul className="marquee-track is-reverse" aria-label="Entidades del directorio de referencia">
@@ -222,10 +223,10 @@ export function HomeView() {
               <li
                 key={`${e.short}-${i}`}
                 aria-hidden={i >= FEATURED_ENTITIES.length || undefined}
-                className="entity-chip inline-flex shrink-0 items-center gap-2 rounded-[12px] border pub-line bg-[var(--p-card)] px-2.5 py-1.5 font-display text-[13px] font-bold pub-ink-2 transition hover:border-[color:var(--p-accent)] hover:text-[var(--p-ink)]"
+                className="entity-chip group inline-flex h-[72px] shrink-0 items-center gap-2.5 rounded-[14px] border border-transparent bg-transparent px-3 py-2 font-display text-[13px] font-bold text-[#3B3448] transition-all duration-300 hover:border-[color:var(--p-line)] hover:bg-[rgba(27,22,38,0.035)] dark:border-black/5 dark:bg-[#E9E2D8] dark:text-[#3B3448] dark:hover:border-[color:var(--p-accent)] dark:hover:bg-[#F3EEE8]"
               >
-                <EntityLogoMark short={e.short} />
-                {e.short}
+                <EntityLogoMark short={e.short} decorative />
+                {entityLogoNeedsLabel(e.short) ? e.short : <span className="sr-only">{e.short}</span>}
               </li>
             ))}
           </ul>
@@ -472,8 +473,8 @@ export function HomeView() {
             </p>
             <ul className="mt-6 flex flex-wrap gap-2" aria-label="Entidades de referencia del directorio">
               {COVERAGE_CHIPS.map((c) => (
-                <li key={c.short} className="entity-chip inline-flex items-center gap-1.5 rounded-[10px] border pub-line bg-[var(--p-card)] px-2 py-1 font-display text-[13px] font-bold pub-ink">
-                  <EntityLogoMark short={c.mark} className="[&_svg]:h-6 [&_svg]:w-6" />
+                <li key={c.short} className="entity-chip group inline-flex items-center gap-1.5 rounded-[10px] border border-transparent bg-transparent px-2 py-1 font-display text-[13px] font-bold text-[#3B3448] transition-all duration-300 hover:border-[color:var(--p-line)] hover:bg-[rgba(27,22,38,0.035)] dark:border-black/5 dark:bg-[#E9E2D8] dark:text-[#3B3448] dark:hover:border-[color:var(--p-accent)] dark:hover:bg-[#F3EEE8]">
+                  <EntityLogoMark short={c.mark} size="chip" decorative />
                   {c.short}
                 </li>
               ))}
