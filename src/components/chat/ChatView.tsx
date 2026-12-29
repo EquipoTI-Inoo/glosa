@@ -577,12 +577,12 @@ export function ChatView({ variant = "page" }: { variant?: "page" | "drawer" }) 
                       )}
                     >
                       <div className="flex items-start gap-2">
-                        <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-[12px] bg-[#7C4DF0] font-mono text-[11px] text-white">
+                        <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-[12px] bg-[#7C4DF0] font-mono text-[12px] text-white">
                           {idx + 1}
                         </span>
                         <span className="text-[13px] font-medium leading-snug text-ink">{citation.title}</span>
                       </div>
-                      <p className="mt-1.5 text-[11.5px] text-ink-3">{citation.locator}</p>
+                      <p className="mt-1.5 text-[12px] text-ink-3">{citation.locator}</p>
                       <p className="mt-1.5 line-clamp-3 text-[12px] leading-[1.5] text-ink-2">{citation.excerpt}</p>
                     </button>
                   );

@@ -409,7 +409,7 @@ export function MeetingsView() {
                     <button type="button" className="block w-full border-b border-border px-3 py-2 text-left hover:bg-surface-2" onClick={() => openMeeting(meeting)}>
                       <p className="text-sm font-medium">{meeting.title}</p>
                       {matter ? <CaseIdentity matter={matter} compact /> : <p className="text-xs text-ink-3">Sin caso</p>}
-                      <p className="mt-1 text-[11px] text-ink-3">
+                      <p className="mt-1 text-[12px] text-ink-3">
                         {meeting.source === "chrome_meet"
                           ? "Google Meet"
                           : meeting.source === "chrome_zoom"

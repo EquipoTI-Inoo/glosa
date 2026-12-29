@@ -102,8 +102,8 @@ export function AlexiaDrawer() {
               type="button"
               className={
                 conversation.id === activeConversation.id
-                  ? "shrink-0 rounded-full bg-[#F1ECF4] px-2.5 py-1 text-[11px] font-medium text-[#5B2BC4]"
-                  : "shrink-0 rounded-full border border-border px-2.5 py-1 text-[11px] text-ink-2"
+                  ? "shrink-0 rounded-full bg-[#F1ECF4] px-2.5 py-1 text-[12px] font-medium text-[#5B2BC4]"
+                  : "shrink-0 rounded-full border border-border px-2.5 py-1 text-[12px] text-ink-2"
               }
               onClick={() => setActiveConversationId(conversation.id)}
             >
@@ -116,7 +116,7 @@ export function AlexiaDrawer() {
             <button
               key={suggestion}
               type="button"
-              className="rounded-full border border-border px-2.5 py-1 text-[11px] hover:bg-surface-2"
+              className="rounded-full border border-border px-2.5 py-1 text-[12px] hover:bg-surface-2"
               onClick={() => setPendingPrompt(suggestion)}
             >
               {suggestion}

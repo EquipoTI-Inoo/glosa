@@ -42,7 +42,7 @@ const fieldClass = "mt-1 w-full rounded-md border border-border bg-surface px-2.
 
 function ToneBadge({ tone }: { tone: EventTone }) {
   return (
-    <span className={cn("inline-flex items-center gap-1 rounded-[8px] px-1.5 py-0.5 text-[11px] font-medium", TONE[tone].chip)}>
+    <span className={cn("inline-flex items-center gap-1 rounded-[8px] px-1.5 py-0.5 text-[12px] font-medium", TONE[tone].chip)}>
       {TONE[tone].label}
     </span>
   );
@@ -320,7 +320,7 @@ export function AgendaView() {
             <button
               type="button"
               onClick={downloadIcs}
-              className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-sm text-ink hover:bg-surface-2"
+              className="inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm text-ink-2 hover:bg-surface-2 hover:text-ink"
               title="Compatible con Google Calendar y Outlook"
             >
               <Download className="h-4 w-4" aria-hidden="true" />
@@ -421,7 +421,7 @@ export function AgendaView() {
 
             <div className="grid grid-cols-7 gap-1 pb-1" aria-hidden="true">
               {WEEKDAYS_SHORT.map((day) => (
-                <div key={day} className="px-1 text-center text-[11.5px] font-medium text-ink-3 sm:text-left">
+                <div key={day} className="px-1 text-center text-[12px] font-medium text-ink-3 sm:text-left">
                   {day}
                 </div>
               ))}
@@ -474,20 +474,20 @@ export function AgendaView() {
                       {events.slice(0, 2).map((ev) => (
                         <span
                           key={ev.id}
-                          className={cn("truncate rounded-[6px] px-1.5 py-0.5 text-[11px] leading-tight", TONE[eventTone(ev, today)].chip)}
+                          className={cn("truncate rounded-[6px] px-1.5 py-0.5 text-[12px] leading-tight", TONE[eventTone(ev, today)].chip)}
                         >
                           {ev.time ? `${ev.time} ` : ""}
                           {ev.title}
                         </span>
                       ))}
-                      {events.length > 2 && <span className="px-1 text-[11px] text-ink-3">+{events.length - 2} más</span>}
+                      {events.length > 2 && <span className="px-1 text-[12px] text-ink-3">+{events.length - 2} más</span>}
                     </span>
                   </button>
                 );
               })}
             </div>
 
-            <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 px-1 text-[11.5px] text-ink-2" aria-label="Leyenda">
+            <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 px-1 text-[12px] text-ink-2" aria-label="Leyenda">
               {LEGEND.map((tone) => (
                 <li key={tone} className="inline-flex items-center gap-1.5">
                   <span className={cn("h-2 w-2 rounded-full", TONE[tone].dot)} aria-hidden="true" />

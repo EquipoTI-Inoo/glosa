@@ -11,7 +11,7 @@ export function DemoBadge({ title = "Contenido de demostración" }: { title?: st
   return (
     <span
       title={title}
-      className="rounded-[8px] bg-risk-medium-soft px-2 py-0.5 text-[11.5px] font-medium text-risk-medium"
+      className="rounded-[8px] bg-risk-medium-soft px-2 py-0.5 text-[12px] font-medium text-risk-medium"
     >
       Demo
     </span>
@@ -21,16 +21,19 @@ export function DemoBadge({ title = "Contenido de demostración" }: { title?: st
 /**
  * Encabezado uniforme de vista: título (sentence case), badge opcional,
  * una línea de descripción como máximo y acciones alineadas a la derecha.
+ * Lo que no quepa en esa línea va en `help`, plegado en «Cómo funciona».
  */
 export function PageHeader({
   title,
   description,
+  help,
   badge,
   actions,
   className,
 }: {
   title: ReactNode;
   description?: ReactNode;
+  help?: ReactNode;
   badge?: ReactNode;
   actions?: ReactNode;
   className?: string;
@@ -43,6 +46,14 @@ export function PageHeader({
           {badge}
         </div>
         {description ? <p className="mt-1 max-w-2xl text-sm text-ink-2">{description}</p> : null}
+        {help ? (
+          <details className="group mt-1.5 max-w-2xl text-[13px] text-ink-2">
+            <summary className="w-fit cursor-pointer rounded-[6px] text-ink-3 marker:text-ink-3 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+              Cómo funciona
+            </summary>
+            <div className="mt-1.5 leading-relaxed">{help}</div>
+          </details>
+        ) : null}
       </div>
       {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
     </header>

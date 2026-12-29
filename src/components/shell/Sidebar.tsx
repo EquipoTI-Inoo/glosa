@@ -1,16 +1,42 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { KeyRound, LogOut, MessageSquare, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
+import { ChevronRight, KeyRound, LogOut, MessageSquare, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import { ChangePasswordDialog } from "@/components/auth/ChangePasswordDialog";
 import { AlexiaMark, Logo } from "@/components/brand/Logo";
-import { navGroups } from "@/components/shell/nav";
+import { navGroups, navGroupsOpenByDefault } from "@/components/shell/nav";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { canAccess } from "@/lib/auth/session";
 import { cn } from "@/lib/cn";
 import { useWorkspace } from "@/lib/store/workspace";
+
+const NAV_OPEN_KEY = "lexia.nav.groups";
+const NAV_OPEN_EVENT = "lexia:nav-groups";
+
+function readNavGroups() {
+  try {
+    return localStorage.getItem(NAV_OPEN_KEY) || "{}";
+  } catch {
+    return "{}";
+  }
+}
+
+function subscribeNavGroups(onChange: () => void) {
+  window.addEventListener(NAV_OPEN_EVENT, onChange);
+  window.addEventListener("storage", onChange);
+  return () => {
+    window.removeEventListener(NAV_OPEN_EVENT, onChange);
+    window.removeEventListener("storage", onChange);
+  };
+}
+
+function isActiveHref(pathname: string, href: string) {
+  return href === "/inicio"
+    ? pathname === "/inicio" || pathname === "/"
+    : pathname === href || pathname.startsWith(`${href}/`);
+}
 
 function initialsFrom(name?: string) {
   if (!name) return "AR";
@@ -34,6 +60,25 @@ export function Sidebar() {
   const closePassword = useCallback(() => setPasswordOpen(false), []);
   const expanded = !collapsed;
   const [pendingProposals, setPendingProposals] = useState(0);
+  // Grupos plegables: se recuerda la elección; el grupo de la página activa siempre se ve abierto.
+  const savedGroups = useSyncExternalStore(subscribeNavGroups, readNavGroups, () => "{}");
+  const openGroups = useMemo(() => {
+    try {
+      const parsed = JSON.parse(savedGroups) as unknown;
+      return parsed && typeof parsed === "object" ? (parsed as Record<string, boolean>) : {};
+    } catch {
+      return {};
+    }
+  }, [savedGroups]);
+
+  function toggleGroup(label: string, open: boolean) {
+    try {
+      localStorage.setItem(NAV_OPEN_KEY, JSON.stringify({ ...openGroups, [label]: !open }));
+    } catch {
+      /* sin almacenamiento */
+    }
+    window.dispatchEvent(new Event(NAV_OPEN_EVENT));
+  }
 
   useEffect(() => {
     function loadPending() {
@@ -57,12 +102,6 @@ export function Sidebar() {
 
   const content = (
     <div className="relative flex h-full flex-col overflow-hidden bg-[#120E1B] text-white">
-      {/* Subtle warm/violet bottom ambient glow (v6 AGG) */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -bottom-24 -left-20 h-64 w-64 rounded-full opacity-35 blur-3xl"
-        style={{ background: "radial-gradient(circle, #7C4DF0 0%, #F49AB6 55%, transparent 75%)" }}
-      />
 
       {/* Brand header */}
       <div className="relative z-10 flex h-[60px] shrink-0 items-center justify-between px-5">
@@ -92,31 +131,49 @@ export function Sidebar() {
         {navGroups.map((group) => {
           const allowed = group.items.filter((item) => !session || canAccess(session.role, item.href));
           if (!allowed.length) return null;
+          const hasActive = allowed.some((item) => isActiveHref(pathname, item.href));
+          const collapsible = expanded && group.label !== "";
+          const chosen = openGroups[group.label] ?? navGroupsOpenByDefault.includes(group.label);
+          const open = !collapsible || hasActive || chosen;
+          const listId = `nav-grupo-${group.label || "principal"}`.toLowerCase().replace(/\s+/g, "-");
           return (
-            <div key={group.label} className="mb-4">
-              {expanded && (
-                <p className="px-3 pb-1.5 pt-1 font-display text-[12px] font-semibold text-white/50">
+            <div key={group.label || "principal"} className="mb-3">
+              {collapsible && (
+                <button
+                  type="button"
+                  onClick={() => toggleGroup(group.label, open)}
+                  disabled={hasActive}
+                  aria-expanded={open}
+                  aria-controls={listId}
+                  className="flex w-full items-center justify-between rounded-[8px] px-3 pb-1.5 pt-1 text-left font-display text-[12px] font-semibold text-white/50 transition hover:text-white/80 disabled:cursor-default disabled:hover:text-white/50"
+                >
                   {group.label}
-                </p>
+                  {!hasActive && (
+                    <ChevronRight
+                      size={13}
+                      aria-hidden="true"
+                      className={cn("transition-transform", open && "rotate-90")}
+                    />
+                  )}
+                </button>
               )}
-              <ul className="space-y-1">
+              {open && (
+              <ul id={listId} className="space-y-0.5">
                 {allowed.map((item) => {
                   const Icon = item.icon;
-                  const active =
-                    item.href === "/inicio"
-                      ? pathname === "/inicio" || pathname === "/"
-                      : pathname === item.href || pathname.startsWith(`${item.href}/`);
+                  const active = isActiveHref(pathname, item.href);
                   const isAlexia = "isAlexia" in item && item.isAlexia;
                   return (
                     <li key={item.href}>
                       <Link
                         href={item.href}
                         title={collapsed ? item.label : undefined}
+                        aria-current={active ? "page" : undefined}
                         className={cn(
-                          "flex items-center gap-2.5 rounded-[12px] px-3 py-2 text-[13.5px] transition",
+                          "relative flex items-center gap-2.5 rounded-[10px] px-3 py-2 text-[13.5px] transition",
                           active
-                            ? "border border-[#B98AF0]/30 bg-gradient-to-r from-[#7C4DF0]/25 via-[#251C33] to-[#251C33] font-medium text-white"
-                            : "border border-transparent text-white/70 hover:bg-white/[0.06] hover:text-white",
+                            ? "bg-white/10 font-medium text-white before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-full before:bg-[#B98AF0]"
+                            : "text-white/70 hover:bg-white/[0.06] hover:text-white",
                           collapsed && "justify-center px-2",
                         )}
                       >
@@ -127,7 +184,10 @@ export function Sidebar() {
                         )}
                         {expanded && <span className="truncate">{item.label}</span>}
                         {expanded && item.href === "/equipo-ia" && pendingProposals > 0 && (
-                          <span className="ml-auto rounded-full bg-[#6D3BE6] px-1.5 py-0.5 text-[10px] font-bold text-white">
+                          <span
+                            className="ml-auto rounded-full bg-[#6D3BE6] px-1.5 py-0.5 text-[12px] font-semibold leading-none text-white"
+                            aria-label={`${pendingProposals} propuestas pendientes`}
+                          >
                             {pendingProposals}
                           </span>
                         )}
@@ -136,6 +196,7 @@ export function Sidebar() {
                   );
                 })}
               </ul>
+              )}
             </div>
           );
         })}
@@ -154,7 +215,7 @@ export function Sidebar() {
             {expanded && (
               <div className="min-w-0">
                 <p className="truncate font-display text-[13px] font-bold text-white">{session.name}</p>
-                <p className="truncate text-[11.5px] text-white/60">
+                <p className="truncate text-[12px] text-white/60">
                   {session.roleLabel} · {session.firm}
                 </p>
               </div>

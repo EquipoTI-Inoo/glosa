@@ -322,7 +322,7 @@ export function RevisorView() {
                   <button type="button" className="w-full text-left" onClick={() => setActiveId(finding.id)}>
                     <span
                       className={cn(
-                        "inline-block rounded-[12px] px-2 py-0.5 text-[11px] font-semibold",
+                        "inline-block rounded-[12px] px-2 py-0.5 text-[12px] font-semibold",
                         finding.severity === "alto" && "bg-alto-soft text-alto",
                         finding.severity === "medio" && "bg-medio-soft text-medio",
                         finding.severity === "bajo" && "bg-bajo-soft text-bajo",
@@ -339,7 +339,7 @@ export function RevisorView() {
                       <button
                         key={citation.id}
                         type="button"
-                        className="rounded bg-tinta-subtle px-1.5 py-0.5 text-[11px] text-tinta"
+                        className="rounded bg-tinta-subtle px-1.5 py-0.5 text-[12px] text-tinta"
                         onClick={() => setSource(citation)}
                       >
                         [{index + 1}] {citation.locator}

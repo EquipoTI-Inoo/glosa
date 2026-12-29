@@ -28,7 +28,7 @@ export function ChronologyView() {
 
   return (
     <div className="grid min-w-0 lg:h-full lg:grid-cols-[1.3fr_0.7fr] lg:overflow-hidden">
-      <section className="min-h-0 px-4 py-5 lg:overflow-y-auto lg:px-8 lg:py-6">
+      <section className="min-w-0 min-h-0 px-4 py-5 lg:overflow-y-auto lg:px-8 lg:py-6">
         <PageHeader
           title="Cronología"
           actions={
@@ -50,7 +50,7 @@ export function ChronologyView() {
               </option>
             ))}
           </select>
-          <span className="font-mono text-[11px] text-ink-3">{activeMatter.code}</span>
+          <span className="font-mono text-[12px] text-ink-3">{activeMatter.code}</span>
         </label>
 
         <ol className="mt-5 space-y-0">

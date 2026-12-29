@@ -143,7 +143,8 @@ export function UsersView() {
     <Page>
       <PageHeader
         title="Equipo y accesos"
-        description={`Miembros y roles de ${session?.firm ?? "tu estudio"}. Al desactivar una cuenta o cambiar su clave se cierran sus sesiones activas y tokens de extensión.`}
+        description={`Miembros y roles de ${session?.firm ?? "tu estudio"}.`}
+        help="Al desactivar una cuenta o cambiar su clave se cierran sus sesiones activas y sus tokens de la extensión de Chrome."
         actions={
           <button
             type="button"

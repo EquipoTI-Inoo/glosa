@@ -71,7 +71,8 @@ export function DeadlinesView() {
     <Page>
       <PageHeader
         title="Radar de plazos"
-        description={`Vencimientos procesales y contractuales (días hábiles excluyen fines de semana y feriados nacionales del Perú). Cuenta regresiva al ${formatLongDate(TODAY)}.`}
+        description={`Vencimientos procesales y contractuales al ${formatLongDate(TODAY)}.`}
+        help="Los días hábiles excluyen sábados, domingos y feriados nacionales del Perú. La cuenta regresiva se calcula con la fecha de Lima."
       />
 
       {actionError && <p className="mt-3 text-sm text-alto">{actionError}</p>}

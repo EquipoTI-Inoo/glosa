@@ -365,7 +365,8 @@ function IdeaGallery({ onStart }: { onStart: (idea: StudioIdea) => void }) {
       <PageHeader
         className="mt-3"
         title="Crear agente"
-        description="Elige una idea parecida a lo que necesitas. Después le das su cara, su trato y lo que debe saber, y lo pruebas antes de activarlo."
+        description="Elige una idea parecida a lo que necesitas."
+        help="Después le das su cara, su trato y lo que debe saber, y lo pruebas antes de activarlo."
         actions={
           <button type="button" className={btn.soft} onClick={() => onStart(blankIdea())}>
             Empezar de cero
@@ -740,7 +741,7 @@ export function AgentStudio({ agentId }: { agentId?: string }) {
                   />
                   <span className="min-w-0 flex-1 text-sm">
                     {meta.title}
-                    <span className="block font-mono text-[11.5px] text-ink-3">{id}</span>
+                    <span className="block font-mono text-[12px] text-ink-3">{id}</span>
                   </span>
                   {sensitive ? <Badge tone="warn">Siempre pide aprobación</Badge> : null}
                 </label>
@@ -1230,7 +1231,7 @@ export function AgentStudio({ agentId }: { agentId?: string }) {
                       onChange={(event) => set({ runDaily: event.target.checked })}
                     />
                     {DAILY_ROUND_HOUR}
-                    <span className="font-mono text-[11.5px] text-ink-3">daily_round</span>
+                    <span className="font-mono text-[12px] text-ink-3">daily_round</span>
                   </label>
                   <fieldset className="mt-4 min-w-0">
                     <legend className="mb-1.5 text-sm font-medium">También cuando</legend>
@@ -1247,7 +1248,7 @@ export function AgentStudio({ agentId }: { agentId?: string }) {
                           />
                           <span className="min-w-0">
                             {label}
-                            <span className="block font-mono text-[11.5px] text-ink-3">{key}</span>
+                            <span className="block font-mono text-[12px] text-ink-3">{key}</span>
                           </span>
                         </label>
                       ))}
@@ -1292,7 +1293,7 @@ export function AgentStudio({ agentId }: { agentId?: string }) {
                           {TIERS[key].label}
                         </span>
                         <span className="mt-1 text-[13px] text-ink-2">{TIERS[key].about}</span>
-                        {ai.models ? <span className="mt-1 font-mono text-[11.5px] text-ink-3">{ai.models[key]}</span> : null}
+                        {ai.models ? <span className="mt-1 font-mono text-[12px] text-ink-3">{ai.models[key]}</span> : null}
                       </label>
                     ))}
                   </div>

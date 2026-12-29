@@ -166,7 +166,7 @@ export function DocAssistantView() {
                     setDocTitle(sample.title);
                     setDocText(sample.text);
                   }}
-                  className="rounded border border-border bg-surface-2 px-2 py-1 text-[11px] text-ink-2 hover:text-ink"
+                  className="rounded border border-border bg-surface-2 px-2 py-1 text-[12px] text-ink-2 hover:text-ink"
                 >
                   Cargar: {sample.title.split("—")[1]?.trim() ?? sample.title}
                 </button>
@@ -196,15 +196,15 @@ export function DocAssistantView() {
           <section className="space-y-4">
             <div className="grid grid-cols-3 gap-3">
               <article className="rounded-[12px] border border-border bg-card p-3">
-                <p className="text-[11px] text-ink-2">Palabras</p>
+                <p className="text-[12px] text-ink-2">Palabras</p>
                 <p className="mt-1 font-serif text-2xl tabular-nums">{analysis.wordCount}</p>
               </article>
               <article className="rounded-[12px] border border-border bg-card p-3">
-                <p className="text-[11px] text-ink-2">Lectura estimada</p>
+                <p className="text-[12px] text-ink-2">Lectura estimada</p>
                 <p className="mt-1 font-serif text-2xl tabular-nums">{analysis.wordCount === 0 ? "—" : analysis.readingMinutes + " min"}</p>
               </article>
               <article className="rounded-[12px] border border-border bg-card p-3">
-                <p className="text-[11px] text-ink-2">Normas detectadas</p>
+                <p className="text-[12px] text-ink-2">Normas detectadas</p>
                 <p className="mt-1 font-serif text-2xl tabular-nums">{analysis.norms.length}</p>
               </article>
             </div>
@@ -314,7 +314,7 @@ export function DocAssistantView() {
             <section className="rounded-[12px] border border-border bg-card p-4">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="text-sm font-medium">Versión A (Base)</h2>
-                <label className="cursor-pointer rounded border border-border bg-surface px-2 py-1 text-[11px] text-ink hover:bg-surface-2">
+                <label className="cursor-pointer rounded border border-border bg-surface px-2 py-1 text-[12px] text-ink hover:bg-surface-2">
                   Cargar archivo
                   <input
                     type="file"
@@ -339,7 +339,7 @@ export function DocAssistantView() {
             <section className="rounded-[12px] border border-border bg-card p-4">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="text-sm font-medium">Versión B (Propuesta)</h2>
-                <label className="cursor-pointer rounded border border-border bg-surface px-2 py-1 text-[11px] text-ink hover:bg-surface-2">
+                <label className="cursor-pointer rounded border border-border bg-surface px-2 py-1 text-[12px] text-ink hover:bg-surface-2">
                   Cargar archivo
                   <input
                     type="file"
