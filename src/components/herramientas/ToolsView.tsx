@@ -229,7 +229,7 @@ export function ToolsView() {
               <article key={entry.id} className="rounded-[12px] border border-border bg-card p-4">
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="font-serif text-lg text-ink">{entry.term}</h2>
-                  <span className="rounded bg-tinta-subtle px-2 py-0.5 text-[11px] text-tinta">
+                  <span className="rounded bg-tinta-subtle px-2 py-0.5 text-[12px] text-tinta">
                     {entry.area}
                   </span>
                 </div>
@@ -241,7 +241,7 @@ export function ToolsView() {
                       key={rel}
                       type="button"
                       onClick={() => setDictQuery(rel)}
-                      className="rounded border border-border bg-surface-2 px-2 py-0.5 text-[11px] text-ink-2 hover:text-ink"
+                      className="rounded border border-border bg-surface-2 px-2 py-0.5 text-[12px] text-ink-2 hover:text-ink"
                     >
                       {rel}
                     </button>
@@ -274,7 +274,7 @@ export function ToolsView() {
                 Inglés → Español jurídico
               </button>
             </div>
-            <span className="text-[11px] text-ink-3">
+            <span className="text-[12px] text-ink-3">
               Motor de demostración basado en glosario técnico jurídico (revisar antes de emitir)
             </span>
           </div>
@@ -312,12 +312,12 @@ export function ToolsView() {
 
               {translation.matchedTerms.length > 0 && (
                 <div className="mt-3">
-                  <p className="text-[11px] font-medium text-ink-2">Términos técnicos aplicados:</p>
+                  <p className="text-[12px] font-medium text-ink-2">Términos técnicos aplicados:</p>
                   <div className="mt-1.5 flex flex-wrap gap-1.5">
                     {translation.matchedTerms.map((pair, idx) => (
                       <span
                         key={idx}
-                        className="rounded bg-tinta-subtle px-2 py-0.5 text-[11px] text-tinta"
+                        className="rounded bg-tinta-subtle px-2 py-0.5 text-[12px] text-tinta"
                       >
                         {pair.source} → {pair.target}
                       </span>
@@ -473,7 +473,7 @@ export function ToolsView() {
                   key={cmd.label}
                   type="button"
                   onClick={() => insertVoiceCommand(cmd.text)}
-                  className="rounded border border-border bg-surface-2 px-2 py-1 text-[11px] text-ink hover:bg-surface-3"
+                  className="rounded border border-border bg-surface-2 px-2 py-1 text-[12px] text-ink hover:bg-surface-3"
                 >
                   {cmd.label}
                 </button>

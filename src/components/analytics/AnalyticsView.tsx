@@ -120,22 +120,22 @@ export function AnalyticsView() {
         <article className="rounded-[12px] border border-border bg-card p-4">
           <p className="text-xs text-ink-2">Documentos analizados</p>
           <p className="mt-1 font-serif text-3xl tabular-nums text-ink">{stats.total}</p>
-          <p className="mt-1 text-[11px] text-ink-3">{stats.judicialCount} con sentido de fallo</p>
+          <p className="mt-1 text-[12px] text-ink-3">{stats.judicialCount} con sentido de fallo</p>
         </article>
         <article className="rounded-[12px] border border-border bg-card p-4">
           <p className="text-xs text-ink-2">Tasa fundada</p>
           <p className="mt-1 font-serif text-3xl tabular-nums text-risk-low">{stats.fundadoPct}%</p>
-          <p className="mt-1 text-[11px] text-ink-3">+{stats.fundadoEnPartePct}% fundada en parte</p>
+          <p className="mt-1 text-[12px] text-ink-3">+{stats.fundadoEnPartePct}% fundada en parte</p>
         </article>
         <article className="rounded-[12px] border border-border bg-card p-4">
           <p className="text-xs text-ink-2">Tasa infundada</p>
           <p className="mt-1 font-serif text-3xl tabular-nums text-risk-high">{stats.infundadoPct}%</p>
-          <p className="mt-1 text-[11px] text-ink-3">Sobre resoluciones con fallo</p>
+          <p className="mt-1 text-[12px] text-ink-3">Sobre resoluciones con fallo</p>
         </article>
         <article className="rounded-[12px] border border-border bg-card p-4">
           <p className="text-xs text-ink-2">Órgano predominante</p>
           <p className="mt-1 font-serif text-xl leading-snug text-ink">{stats.topEntity}</p>
-          <p className="mt-1 text-[11px] text-ink-3">Mayor volumen en la selección</p>
+          <p className="mt-1 text-[12px] text-ink-3">Mayor volumen en la selección</p>
         </article>
       </div>
 
@@ -185,7 +185,7 @@ export function AnalyticsView() {
               const favH = Math.round((row.fundado / maxYearTotal) * 120);
               return (
                 <div key={row.year} className="flex flex-1 min-w-[44px] flex-col items-center gap-1.5">
-                  <span className="text-[11px] tabular-nums text-ink-2">{row.total}</span>
+                  <span className="text-[12px] tabular-nums text-ink-2">{row.total}</span>
                   <div className="flex w-full max-w-[42px] items-end justify-center gap-1" style={{ height: 124 }}>
                     <div
                       title={`Total ${row.year}: ${row.total}`}
@@ -203,7 +203,7 @@ export function AnalyticsView() {
               );
             })}
           </div>
-          <div className="mt-2 flex items-center gap-4 text-[11px] text-ink-2">
+          <div className="mt-2 flex items-center gap-4 text-[12px] text-ink-2">
             <span className="inline-flex items-center gap-1.5">
               <span className="h-2.5 w-2.5 rounded-sm bg-tinta" /> Total registros
             </span>

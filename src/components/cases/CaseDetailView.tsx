@@ -264,7 +264,7 @@ export function CaseDetailView({ caseId }: { caseId: string }) {
         <h2 className="text-sm font-medium">Notas y alertas del expediente ({caseNotes.length})</h2>
         {caseNotes.length === 0 ? (
           <p className="mt-2 text-sm text-ink-2">
-            Aún no hay notas registradas por agentes del Equipo IA ni recortes de la extensión Chrome.
+            Aún no hay notas de agentes ni recortes de la extensión.
           </p>
         ) : (
           <ul className="mt-3 space-y-2">
@@ -280,15 +280,19 @@ export function CaseDetailView({ caseId }: { caseId: string }) {
         )}
       </section>
 
-      <div className="mt-6 space-y-4">
-        {groups.map((group) => {
-          const rows = items.filter((item) => item.kind === group.kind);
-          return (
-            <section key={group.kind} className="rounded-[12px] border border-border bg-card">
-              <h2 className="border-b border-border px-4 py-2 text-sm font-medium">{group.label}</h2>
-              {rows.length === 0 ? (
-                <p className="px-4 py-3 text-sm text-ink-2">Sin elementos.</p>
-              ) : (
+      {(() => {
+        // Solo se dibujan las secciones con contenido; las vacías quedan en una línea.
+        const filled = groups
+          .map((group) => ({ group, rows: items.filter((item) => item.kind === group.kind) }))
+          .filter(({ rows }) => rows.length > 0);
+        const empty = groups.filter((group) => !items.some((item) => item.kind === group.kind));
+        return (
+          <div className="mt-6 space-y-4">
+            {filled.map(({ group, rows }) => (
+              <section key={group.kind} className="rounded-[12px] border border-border bg-card">
+                <h2 className="border-b border-border px-4 py-2 text-sm font-medium">
+                  {group.label} <span className="font-normal text-ink-3">({rows.length})</span>
+                </h2>
                 <ul>
                   {rows.map((item) => (
                     <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3 last:border-0">
@@ -322,11 +326,18 @@ export function CaseDetailView({ caseId }: { caseId: string }) {
                     </li>
                   ))}
                 </ul>
-              )}
-            </section>
-          );
-        })}
-      </div>
+              </section>
+            ))}
+            {empty.length > 0 && (
+              <p className="rounded-[12px] border border-dashed border-border px-4 py-3 text-sm text-ink-2">
+                {filled.length === 0
+                  ? "Aún no hay piezas en este caso. Guarda aquí escritos, jurisprudencia o conversaciones desde el chat, el redactor o el revisor."
+                  : `Sin elementos aún: ${empty.map((group) => group.label).join(" · ")}.`}
+              </p>
+            )}
+          </div>
+        );
+      })()}
 
       {open && (
         <div className="mt-6 h-[70vh] overflow-hidden rounded-[12px] border border-border">

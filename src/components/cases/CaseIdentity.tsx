@@ -6,8 +6,8 @@ export function PartyBadge({ party, dark = false }: { party: Matter["represented
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-[8px] px-2 py-0.5 text-[11px] font-semibold",
-        dark ? "bg-white/10 text-white/90" : "bg-[#F1ECF4] text-[#5B2BC4]",
+        "inline-flex items-center rounded-[8px] px-2 py-0.5 text-[12px] font-medium",
+        dark ? "bg-white/10 text-white/90" : "bg-surface-2 text-ink-2",
       )}
     >
       {party}
@@ -28,7 +28,7 @@ export function CaseIdentity({
     <span className={cn("inline-flex min-w-0 flex-wrap items-center gap-1.5", compact && "max-w-full")}>
       <span className={cn("min-w-0 max-w-full break-words font-medium", dark ? "text-white" : "text-ink")}>{casePrimaryLabel(matter)}</span>
       <PartyBadge party={matter.representedParty} dark={dark} />
-      <span className={cn("font-mono text-[11px]", dark ? "text-white/55" : "text-ink-3")}>{matter.code}</span>
+      <span className={cn("font-mono text-[12px]", dark ? "text-white/55" : "text-ink-3")}>{matter.code}</span>
       {!compact && matter.title !== caseTag(matter) ? (
         <span className={cn("truncate text-[12px]", dark ? "text-white/55" : "text-ink-3")}>{matter.title}</span>
       ) : null}

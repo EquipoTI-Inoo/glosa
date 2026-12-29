@@ -11,51 +11,72 @@ import {
   Users,
   LayoutDashboard,
   Library,
-  Bot,
   MessageSquare,
   NotebookPen,
+  Orbit,
   Scale,
   ShieldCheck,
   Wrench,
 } from "lucide-react";
 import { features } from "@/lib/features";
 
+/**
+ * Navegación agrupada por tipo de trabajo. El primer grupo (sin título) va
+ * siempre visible; el resto se pliega en la barra lateral, y el grupo de la
+ * página activa se abre solo. Todas las rutas siguen en ⌘K.
+ */
 export const navGroups = [
   {
-    label: "Asistente",
+    label: "",
     items: [
-      { href: "/chat", label: "Alexia · Conversación", icon: MessageSquare, isAlexia: true },
-      { href: "/equipo-ia", label: "Equipo IA", icon: Bot },
+      { href: "/inicio", label: "Inicio", icon: LayoutDashboard },
+      { href: "/chat", label: "Alexia", icon: MessageSquare, isAlexia: true },
+      { href: "/equipo-ia", label: "Equipo IA", icon: Orbit },
     ],
   },
   {
-    label: "Tu espacio",
+    label: "Expedientes",
     items: [
-      { href: "/inicio", label: "Inicio", icon: LayoutDashboard },
       { href: "/clientes", label: "Clientes", icon: Users },
       { href: "/casos", label: "Casos", icon: FolderOpen },
-      { href: "/revisor", label: "Revisor y redline", icon: Scale },
-      { href: "/jurisprudencia", label: "Jurisprudencia y normas", icon: BookOpen },
+    ],
+  },
+  {
+    label: "Agenda y plazos",
+    items: [
       { href: "/agenda", label: "Agenda", icon: CalendarDays },
-      { href: "/reuniones", label: "Notas y reuniones", icon: NotebookPen },
       { href: "/plazos", label: "Radar de plazos", icon: CalendarClock },
-      { href: "/usuarios", label: "Equipo y accesos", icon: ShieldCheck },
+      { href: "/reuniones", label: "Notas y reuniones", icon: NotebookPen },
+      { href: "/cronologia", label: "Cronología", icon: Gavel },
     ],
   },
   {
     label: "Documentos",
     items: [
       { href: "/redactor", label: "Redactor", icon: FilePenLine },
+      { href: "/revisor", label: "Revisor y redline", icon: Scale },
       { href: "/asistente-documental", label: "Asistente documental", icon: FileSearch },
-      { href: "/biblioteca", label: "Biblioteca virtual", icon: BookMarked },
-      { href: "/analytics", label: "Analytics", icon: BarChart3 },
-      { href: "/herramientas", label: "Herramientas", icon: Wrench },
-      { href: "/cronologia", label: "Cronología", icon: Gavel },
-      { href: "/fuentes", label: "Fuentes", icon: Library },
       ...(features.dueDiligence ? [{ href: "/due-diligence", label: "Due diligence", icon: Scale }] : []),
       ...(features.playbook ? [{ href: "/playbook", label: "Playbook", icon: Scale }] : []),
     ],
   },
+  {
+    label: "Investigación",
+    items: [
+      { href: "/jurisprudencia", label: "Jurisprudencia y normas", icon: BookOpen },
+      { href: "/biblioteca", label: "Biblioteca virtual", icon: BookMarked },
+      { href: "/fuentes", label: "Fuentes", icon: Library },
+      { href: "/analytics", label: "Analytics", icon: BarChart3 },
+      { href: "/herramientas", label: "Herramientas", icon: Wrench },
+    ],
+  },
+  {
+    label: "Administración",
+    items: [{ href: "/usuarios", label: "Equipo y accesos", icon: ShieldCheck }],
+  },
 ] as const;
+
+/** Grupos abiertos por defecto (el resto se abre al pulsarlo o al estar en una de sus páginas). */
+export const navGroupsOpenByDefault: readonly string[] = ["Expedientes", "Documentos"];
 
 export const allNavItems = navGroups.flatMap((group) => [...group.items]);

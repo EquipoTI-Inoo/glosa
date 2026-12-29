@@ -107,13 +107,10 @@ export function JurisprudenciaView() {
   return (
     <Page>
       <PageHeader
-        title={
-          <>
-            Jurisprudencia <span className="v6-grad">y normas</span>
-          </>
-        }
+        title="Jurisprudencia y normas"
         badge={<DemoBadge />}
-        description="Corpus de demostración: las fichas y números de expediente son ilustrativos. «Ver ficha y referencia» muestra el extracto y un acceso al buscador del portal oficial para verificar."
+        description="Corpus de demostración: fichas y números ilustrativos."
+        help="«Ver ficha y referencia» muestra el extracto y un acceso al buscador del portal oficial para verificar la resolución."
       />
 
       <div className="mt-4">
@@ -216,7 +213,7 @@ export function JurisprudenciaView() {
                 key={example}
                 type="button"
                 onClick={() => setQuery(example)}
-                className="rounded border border-border bg-surface-2 px-2 py-0.5 text-[11px] text-ink hover:bg-surface-3"
+                className="rounded border border-border bg-surface-2 px-2 py-0.5 text-[12px] text-ink hover:bg-surface-3"
               >
                 {example}
               </button>

@@ -1,279 +1,290 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import {
-  ArrowRight,
-  ArrowUpRight,
-  BarChart3,
-  BookMarked,
-  CalendarDays,
-  FileSearch,
-  Wrench,
-} from "lucide-react";
+import { CalendarClock, ChevronRight, CircleAlert, ClipboardCheck, Users2 } from "lucide-react";
 import { AlexiaMark } from "@/components/brand/Logo";
 import { brand } from "@/lib/brand";
+import { useAuth } from "@/lib/auth/AuthProvider";
 import { useOps } from "@/lib/store/ops";
-import { CaseIdentity } from "@/components/cases/CaseIdentity";
-import { casePrimaryLabel } from "@/lib/cases/display";
+import { caseTag } from "@/lib/cases/display";
 import { useWorkspace } from "@/lib/store/workspace";
+import { buildAgendaEvents } from "@/lib/modules/agenda";
 import { shortDate } from "@/lib/modules/calendar";
 import { sentence } from "@/lib/text";
-import { limaToday } from "@/lib/time";
+import { daysBetween, limaToday, LIMA_TIME_ZONE } from "@/lib/time";
+import type { Matter } from "@/lib/types";
+
+const RECENT_LIMIT = 5;
+const DEADLINE_LIMIT = 5;
+/** Un plazo pendiente entra en «Para atender hoy» si vence en 3 días o menos. */
+const URGENT_DAYS = 3;
+
+function greeting(now: Date) {
+  const hour = Number(
+    new Intl.DateTimeFormat("en-US", { hour: "numeric", hour12: false, timeZone: LIMA_TIME_ZONE }).format(now),
+  );
+  return hour < 12 ? "Buenos días" : hour < 19 ? "Buenas tardes" : "Buenas noches";
+}
+
+function longToday(now: Date) {
+  const text = now.toLocaleDateString("es-PE", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    timeZone: LIMA_TIME_ZONE,
+  });
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+function plural(n: number, one: string, many: string) {
+  return n === 1 ? one : many;
+}
+
+function whenLabel(days: number, iso: string) {
+  if (days < 0) return `Venció el ${shortDate(iso)}`;
+  if (days === 0) return "Vence hoy";
+  if (days === 1) return "Vence mañana";
+  return `En ${days} días · ${shortDate(iso)}`;
+}
+
+/** Los más recientes por updatedAt; si no hay fechas, primero los activos. */
+function recentMatters(matters: Matter[]) {
+  const statusRank: Record<Matter["status"], number> = { activo: 0, "en espera": 1, cerrado: 2 };
+  return [...matters]
+    .sort((a, b) => {
+      const byDate = (b.updatedAt || "").localeCompare(a.updatedAt || "");
+      return byDate !== 0 ? byDate : statusRank[a.status] - statusRank[b.status];
+    })
+    .slice(0, RECENT_LIMIT);
+}
 
 export function DashboardView() {
-  const router = useRouter();
+  const { session } = useAuth();
   const { matters, activeMatter, setActiveMatterId, conversations } = useWorkspace();
-  const { deadlines } = useOps();
-  const [prompt, setPrompt] = useState("");
-
+  const { deadlines, milestones, customEvents } = useOps();
+  const [now] = useState(() => new Date());
   const [today] = useState(() => limaToday());
-  // Solo plazos pendientes desde hoy (America/Lima); si no hay, se muestran los más recientes.
-  const sorted = [...deadlines].sort((a, b) => a.dueDate.localeCompare(b.dueDate));
-  const pending = sorted.filter((item) => !item.done && item.dueDate >= today);
-  const upcomingDeadlines = (pending.length ? pending : sorted).slice(0, 3);
+  const [pendingProposals, setPendingProposals] = useState(0);
 
-  function askAlexia(event: FormEvent) {
-    event.preventDefault();
-    const q = prompt.trim();
-    if (q) {
-      router.push(`/chat?q=${encodeURIComponent(q)}`);
-    } else {
-      router.push("/chat");
-    }
-  }
+  useEffect(() => {
+    let alive = true;
+    void fetch("/api/agents/proposals?status=pending", { credentials: "include" })
+      .then(async (response) => {
+        if (!response.ok) return;
+        const data = (await response.json()) as { proposals?: unknown[] };
+        if (alive) setPendingProposals(data.proposals?.length ?? 0);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const matterById = useMemo(() => new Map(matters.map((m) => [m.id, m])), [matters]);
+  const recent = useMemo(() => recentMatters(matters), [matters]);
+
+  const open = deadlines.filter((d) => !d.done);
+  const overdue = open.filter((d) => d.dueDate < today);
+  const upcoming = open
+    .filter((d) => d.dueDate >= today)
+    .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+  const urgent = upcoming.filter((d) => daysBetween(today, d.dueDate) <= URGENT_DAYS);
+  const nextDeadlines = upcoming.slice(0, DEADLINE_LIMIT);
+  const todayEvents = buildAgendaEvents([], milestones, customEvents).filter(
+    (event) => event.date === today && !event.done,
+  );
+
+  // Lista de «Para atender hoy»: solo lo que pide acción; no se dibuja si está vacía.
+  const attention = [
+    overdue.length > 0 && {
+      key: "vencidos",
+      href: "/plazos",
+      icon: CircleAlert,
+      tone: "text-alto",
+      text: `${overdue.length} ${plural(overdue.length, "plazo vencido sin marcar como cumplido", "plazos vencidos sin marcar como cumplidos")}`,
+    },
+    urgent.length > 0 && {
+      key: "urgentes",
+      href: "/plazos",
+      icon: CalendarClock,
+      tone: "text-medio",
+      text: `${urgent.length} ${plural(urgent.length, "plazo vence", "plazos vencen")} en los próximos ${URGENT_DAYS} días`,
+    },
+    todayEvents.length > 0 && {
+      key: "agenda",
+      href: "/agenda",
+      icon: ClipboardCheck,
+      tone: "text-ink-2",
+      text: `${todayEvents.length} ${plural(todayEvents.length, "evento hoy en la agenda", "eventos hoy en la agenda")}`,
+    },
+    pendingProposals > 0 && {
+      key: "propuestas",
+      href: "/equipo-ia",
+      icon: Users2,
+      tone: "text-primary-text",
+      text: `${pendingProposals} ${plural(pendingProposals, "propuesta del Equipo IA espera", "propuestas del Equipo IA esperan")} tu decisión`,
+    },
+  ].filter(Boolean) as { key: string; href: string; icon: typeof CircleAlert; tone: string; text: string }[];
+
+  const firstName = session?.name?.trim().split(/\s+/)[0];
+  const urgentCount = overdue.length + urgent.length;
+  const status = [
+    urgentCount > 0 && `${urgentCount} ${plural(urgentCount, "plazo pide", "plazos piden")} atención`,
+    pendingProposals > 0 &&
+      `${pendingProposals} ${plural(pendingProposals, "propuesta espera", "propuestas esperan")} tu decisión`,
+  ].filter(Boolean) as string[];
+  const brief = `${longToday(now)}. ${status.length ? `${sentence(status.join(" y "))}.` : "Todo está al día."}`;
 
   return (
     <div className="mx-auto w-full max-w-[1240px] space-y-5 px-4 py-5 lg:px-8 lg:py-6">
-      {/* Hero banner — v6 AGG warm sunset city rounded 22px */}
-      <section className="relative overflow-hidden rounded-[22px] bg-[#120E1B] p-6 text-white sm:p-8">
+      {/* Banda de bienvenida compacta (v6 noche + foto, sin degradados en el texto) */}
+      <section className="relative overflow-hidden rounded-[18px] bg-[#120E1B] px-5 py-5 text-white sm:px-6">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-cover bg-center"
+          className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-60"
           style={{ backgroundImage: "url('/fotos/hero-ciudad-atardecer.jpg')" }}
         />
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0"
-          style={{
-            background:
-              "linear-gradient(100deg, rgba(18,14,27,0.88) 0%, rgba(27,22,38,0.68) 55%, rgba(37,28,51,0.52) 100%)",
-          }}
+          style={{ background: "linear-gradient(100deg, rgba(18,14,27,0.94) 0%, rgba(18,14,27,0.82) 60%, rgba(27,22,38,0.7) 100%)" }}
         />
-
-        <div className="relative z-10 max-w-[780px]">
-          <h1 className="font-display text-[28px] font-extrabold leading-[1.08] tracking-[-0.035em] text-white sm:text-[38px]">
-            ¿Qué expediente quieres <span className="v6-grad">revisar hoy?</span>
-          </h1>
-
-          {/* Ask Alexia rounded dark glass bar */}
-          <form
-            onSubmit={askAlexia}
-            className="mt-5 flex flex-col gap-2 rounded-[16px] border border-white/15 bg-[#120E1B]/70 p-2 backdrop-blur-md sm:flex-row sm:items-center"
-          >
-            <div className="flex min-w-0 flex-1 items-center gap-3 px-2 py-1">
+        <div className="relative z-10 flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
+          <div className="flex min-w-0 items-start gap-3">
+            <span className="mt-1 hidden shrink-0 sm:block">
               <AlexiaMark size="sm" />
-              <input
-                type="text"
-                value={prompt}
-                onChange={(e) => setPrompt(e.target.value)}
-                placeholder={`Pregunta a Alexia sobre ${casePrimaryLabel(activeMatter)} o cualquier normativa…`}
-                aria-label="Pregunta a Alexia"
-                className="w-full min-w-0 bg-transparent text-[14px] text-white placeholder:text-white/55 outline-none"
-              />
+            </span>
+            <div className="min-w-0">
+              <h1 className="font-display text-[22px] font-semibold leading-tight tracking-[-0.02em] sm:text-[26px]">
+                {greeting(now)}
+                {firstName ? `, ${firstName}` : ""}
+              </h1>
+              <p className="mt-1 text-[14px] text-white/75">{brief}</p>
             </div>
-            <button type="submit" className="v6-btn-white shrink-0 !py-2.5 !pl-4 !pr-2.5">
-              <span>Preguntar</span>
-              <span
-                className="inline-grid h-7 w-7 place-items-center rounded-[8px] text-[#1B1626]"
-                style={{ background: "linear-gradient(100deg, #FFC49A 0%, #F49AB6 48%, #B98AF0 100%)" }}
-              >
-                <ArrowUpRight size={14} />
-              </span>
-            </button>
-          </form>
-
-          {/* 3 quick action glass pills */}
-          <div className="mt-4 flex flex-wrap gap-2">
-            <Link
-              href="/revisor"
-              className="rounded-[12px] border border-white/18 bg-white/[0.08] px-3.5 py-2 text-[13px] font-medium text-white/95 backdrop-blur-sm transition hover:bg-white/[0.15]"
-            >
-              Revisar contrato
-            </Link>
-            <Link
-              href="/jurisprudencia"
-              className="rounded-[12px] border border-white/18 bg-white/[0.08] px-3.5 py-2 text-[13px] font-medium text-white/95 backdrop-blur-sm transition hover:bg-white/[0.15]"
-            >
-              Buscar jurisprudencia
-            </Link>
-            <Link
-              href={`/casos/${activeMatter.id}`}
-              className="rounded-[12px] border border-white/18 bg-white/[0.08] px-3.5 py-2 text-[13px] font-medium text-white/95 backdrop-blur-sm transition hover:bg-white/[0.15]"
-            >
-              Continuar con {casePrimaryLabel(activeMatter)}
-            </Link>
           </div>
+          <nav aria-label="Accesos principales" className="flex flex-wrap gap-2">
+            {[
+              { href: "/redactor", label: "Redactar escrito" },
+              { href: "/revisor", label: "Revisar contrato" },
+              { href: "/jurisprudencia", label: "Buscar jurisprudencia" },
+            ].map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="rounded-[10px] border border-white/20 bg-white/[0.06] px-3 py-2 text-[13px] font-medium text-white/95 transition hover:bg-white/[0.14] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              >
+                {item.label}
+              </Link>
+            ))}
+          </nav>
         </div>
       </section>
 
-      {/* Main 2-column grid: Expedientes recientes + Próximos hitos */}
-      <div className="grid gap-6 lg:grid-cols-[1.8fr_1fr]">
-        {/* Expedientes recientes */}
-        <section className="v6-card overflow-hidden">
-          <div className="flex items-center justify-between border-b border-border px-6 py-4">
-            <h2 className="font-display text-[17px] font-bold text-ink">Expedientes recientes</h2>
-            <Link
-              href="/casos"
-              className="inline-flex items-center gap-1 font-display text-[13px] font-bold text-primary-text transition hover:underline"
-            >
-              Ver casos <ArrowRight size={13} />
-            </Link>
-          </div>
-          <div className="hidden overflow-x-auto md:block">
-            <table className="w-full text-left text-[13.5px]">
-              <thead>
-                <tr className="border-b border-border text-[12px] font-semibold text-ink-3">
-                  <th className="px-4 py-3">Caso</th>
-                  <th className="hidden px-3 py-3 md:table-cell">Materia</th>
-                  <th className="px-4 py-3 text-right">Estado</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {matters.map((matter) => {
-                  const isCurrent = matter.id === activeMatter.id;
-                  const badgeStyle =
-                    matter.status === "en espera"
-                      ? "bg-[#FDF0E6] text-[#9A5B13]"
-                      : matter.status === "activo"
-                        ? "bg-[#F1ECF4] text-[#5B2BC4]"
-                        : "bg-surface-2 text-ink-3";
-                  const dotStyle =
-                    matter.status === "en espera"
-                      ? "bg-[#D97A36]"
-                      : matter.status === "activo"
-                        ? "bg-[#6D3BE6]"
-                        : "bg-ink-3";
-                  return (
-                    <tr
-                      key={matter.id}
-                      onClick={() => setActiveMatterId(matter.id)}
-                      className={
-                        isCurrent
-                          ? "cursor-pointer bg-primary-subtle/40 transition hover:bg-primary-subtle/70"
-                          : "cursor-pointer transition hover:bg-surface-2/50"
-                      }
-                    >
-                      <td className="px-4 py-3.5 align-top">
-                        <Link href={`/casos/${matter.id}`} className="hover:underline">
-                          <CaseIdentity matter={matter} compact />
-                        </Link>
-                      </td>
-                      <td className="hidden px-3 py-3.5 align-top text-ink-2 md:table-cell">
-                        {matter.area}
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-3.5 text-right align-top">
-                        <span className={`inline-flex items-center gap-1.5 rounded-[8px] px-2.5 py-1 text-[12px] font-semibold ${badgeStyle}`}>
-                          <span className={`h-1.5 w-1.5 rounded-full ${dotStyle}`} />
-                          {sentence(matter.status)}
-                        </span>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-          <ul className="divide-y divide-border md:hidden">
-            {matters.map((matter) => (
-              <li key={matter.id} className="min-w-0 px-4 py-3">
-                <Link href={"/casos/" + matter.id} className="block min-w-0 break-words hover:underline" onClick={() => setActiveMatterId(matter.id)}>
-                  <CaseIdentity matter={matter} compact />
-                </Link>
-                <p className="mt-1 text-xs text-ink-2">{matter.area}</p>
-                <p className="mt-1 text-xs font-semibold">{sentence(matter.status)}</p>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        {/* Próximos hitos */}
-        <section className="v6-card flex flex-col overflow-hidden">
-          <div className="flex items-center justify-between border-b border-border px-6 py-4">
-            <h2 className="font-display text-[17px] font-bold text-ink">Próximos hitos</h2>
-            <Link href="/agenda" className="text-[12.5px] font-medium text-ink-3 hover:text-ink">
-              Ver agenda →
-            </Link>
-          </div>
-          <div className="space-y-3 p-5">
-            {upcomingDeadlines.map((item) => {
-              const high = item.kind === "procesal" && !item.done;
+      {attention.length > 0 && (
+        <section className="v6-card overflow-hidden" aria-labelledby="atender-hoy">
+          <h2 id="atender-hoy" className="border-b border-border px-5 py-3.5 font-display text-[16px] font-semibold text-ink">
+            Para atender hoy
+          </h2>
+          <ul className="divide-y divide-border">
+            {attention.map((item) => {
+              const Icon = item.icon;
               return (
-                <div
-                  key={item.id}
-                  className={`rounded-[12px] border-l-[3px] bg-background/60 px-4 py-3 ${high ? "border-l-[#F49AB6]" : "border-l-[#B98AF0]"}`}
-                >
-                  <p className="font-display text-[12px] font-semibold text-primary-text">
-                    {high ? "Prioridad alta" : "Seguimiento"} · {shortDate(item.dueDate)}
-                  </p>
-                  <p className="mt-1 font-display text-[14px] font-bold text-ink">{item.title}</p>
-                  <p className="mt-0.5 text-[12.5px] text-ink-2">
-                    {item.materia} · {item.source}
-                  </p>
-                </div>
+                <li key={item.key}>
+                  <Link href={item.href} className="flex min-h-12 items-center gap-3 px-5 py-2.5 text-[14px] text-ink transition hover:bg-surface-2/60">
+                    <Icon size={17} aria-hidden="true" className={`shrink-0 ${item.tone}`} />
+                    <span className="min-w-0 flex-1">{item.text}</span>
+                    <ChevronRight size={16} aria-hidden="true" className="shrink-0 text-ink-3" />
+                  </Link>
+                </li>
               );
             })}
-            {conversations[0] && (
-              <div className="rounded-[12px] border border-border px-4 py-3">
-                <p className="text-[12px] font-medium text-ink-3">Última conversación con Alexia</p>
-                <Link
-                  href="/chat"
-                  className="mt-1 block font-display text-[13.5px] font-bold text-ink hover:text-primary-text"
-                >
-                  {conversations[0].title}
-                </Link>
-              </div>
-            )}
+          </ul>
+        </section>
+      )}
+
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <section className="v6-card min-w-0 overflow-hidden" aria-labelledby="expedientes-recientes">
+          <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-3.5">
+            <h2 id="expedientes-recientes" className="font-display text-[16px] font-semibold text-ink">
+              Expedientes recientes
+            </h2>
+            <Link href="/casos" className="text-[13px] font-medium text-primary-text hover:underline">
+              Ver casos
+            </Link>
           </div>
+          {recent.length === 0 ? (
+            <p className="px-5 py-6 text-[14px] text-ink-2">Aún no hay casos. Crea el primero desde Casos.</p>
+          ) : (
+            <ul className="divide-y divide-border">
+              {recent.map((matter) => {
+                const current = matter.id === activeMatter.id;
+                return (
+                  <li key={matter.id}>
+                    <Link
+                      href={`/casos/${matter.id}`}
+                      onClick={() => setActiveMatterId(matter.id)}
+                      aria-current={current ? "true" : undefined}
+                      className="flex min-w-0 items-center gap-3 px-5 py-3 transition hover:bg-surface-2/60"
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[14px] font-medium text-ink">{caseTag(matter)}</span>
+                        <span className="block truncate text-[13px] text-ink-3">
+                          {[matter.client || "Sin cliente", matter.area].filter(Boolean).join(" · ")}
+                        </span>
+                      </span>
+                      <span className={`shrink-0 text-[13px] ${matter.status === "en espera" ? "text-medio" : "text-ink-3"}`}>
+                        {sentence(matter.status)}
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+
+        <section className="v6-card min-w-0 overflow-hidden" aria-labelledby="proximos-plazos">
+          <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-3.5">
+            <h2 id="proximos-plazos" className="font-display text-[16px] font-semibold text-ink">
+              Próximos plazos
+            </h2>
+            <Link href="/plazos" className="text-[13px] font-medium text-primary-text hover:underline">
+              Ver radar
+            </Link>
+          </div>
+          {nextDeadlines.length === 0 ? (
+            <p className="px-5 py-6 text-[14px] text-ink-2">No hay plazos pendientes por delante.</p>
+          ) : (
+            <ul className="divide-y divide-border">
+              {nextDeadlines.map((item) => {
+                const days = daysBetween(today, item.dueDate);
+                const matter = matterById.get(item.matterId);
+                return (
+                  <li key={item.id} className="px-5 py-3">
+                    <p className="text-[14px] font-medium text-ink">{item.title}</p>
+                    <p className="mt-0.5 text-[13px] text-ink-3">
+                      <span className={days <= URGENT_DAYS ? "font-medium text-medio" : undefined}>{whenLabel(days, item.dueDate)}</span>
+                      {matter ? ` · ${caseTag(matter)}` : ""}
+                    </p>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </section>
       </div>
 
-      {/* Módulos especializados (Tirant features) */}
-      <section className="v6-card overflow-hidden">
-        <div className="flex items-center justify-between border-b border-border px-6 py-4">
-          <h2 className="font-display text-[17px] font-bold text-ink">Módulos</h2>
-        </div>
-        <div className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-5">
-          {[
-            { href: "/asistente-documental", label: "Asistente documental", desc: "Resumen, extracción y comparador", icon: FileSearch },
-            { href: "/biblioteca", label: "Biblioteca virtual", desc: "Obras, compendios y citas", icon: BookMarked },
-            { href: "/analytics", label: "Analytics", desc: "Tendencias y órganos", icon: BarChart3 },
-            { href: "/herramientas", label: "Herramientas", desc: "Diccionario, UIT y traductor", icon: Wrench },
-            { href: "/agenda", label: "Agenda", desc: "Calendario y exportación .ics", icon: CalendarDays },
-          ].map((mod) => {
-            const Icon = mod.icon;
-            return (
-              <Link
-                key={mod.href}
-                href={mod.href}
-                className="group flex flex-col justify-between rounded-[14px] border border-border bg-background/50 p-4 transition hover:border-[#6D3BE6]/35 hover:bg-primary-subtle/50"
-              >
-                <div className="flex items-center justify-between text-primary-text">
-                  <Icon size={17} />
-                  <ArrowUpRight size={14} className="opacity-55 transition group-hover:opacity-100" />
-                </div>
-                <div className="mt-3">
-                  <p className="font-display text-[13.5px] font-bold text-ink">{mod.label}</p>
-                  <p className="mt-0.5 text-[12px] text-ink-3">{mod.desc}</p>
-                </div>
-              </Link>
-            );
-          })}
-        </div>
-      </section>
-
-      <p className="text-[12px] text-ink-3">{brand.disclaimer}</p>
+      <footer className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 text-[12px] text-ink-3">
+        {conversations[0] ? (
+          <Link href="/chat" className="min-w-0 truncate hover:text-ink hover:underline">
+            Última conversación: {conversations[0].title}
+          </Link>
+        ) : (
+          <span />
+        )}
+        <p>{brand.disclaimer.split(". ")[0]}. La decisión final es del abogado.</p>
+      </footer>
     </div>
   );
 }

@@ -179,7 +179,7 @@ export function LibraryView() {
                         : "border-border bg-card hover:bg-surface-2"
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-2 text-[11px]">
+                    <div className="flex items-center justify-between gap-2 text-[12px]">
                       <span className="rounded bg-tinta-subtle px-2 py-0.5 font-medium text-tinta">
                         {work.category}
                       </span>
@@ -189,7 +189,7 @@ export function LibraryView() {
                       {work.title}
                     </p>
                     <p className="mt-1 text-xs text-ink-2">{work.author}</p>
-                    <p className="mt-1 text-[11px] text-ink-3">{work.materia} · {work.edition}</p>
+                    <p className="mt-1 text-[12px] text-ink-3">{work.materia} · {work.edition}</p>
                   </button>
                 </li>
               );
@@ -312,7 +312,7 @@ export function LibraryView() {
                       type="button"
                       onClick={() => setCiteStyle(style)}
                       aria-pressed={citeStyle === style}
-                      className={`rounded px-2 py-0.5 text-[11px] ${
+                      className={`rounded px-2 py-0.5 text-[12px] ${
                         citeStyle === style
                           ? "bg-primary text-primary-fg"
                           : "border border-border bg-card text-ink-2"
@@ -324,7 +324,7 @@ export function LibraryView() {
                   <button
                     type="button"
                     onClick={copyBibliographic}
-                    className="inline-flex items-center gap-1 rounded border border-border bg-card px-2 py-0.5 text-[11px] text-ink hover:bg-surface-3"
+                    className="inline-flex items-center gap-1 rounded border border-border bg-card px-2 py-0.5 text-[12px] text-ink hover:bg-surface-3"
                   >
                     <Copy className="h-3 w-3" aria-hidden="true" />
                     {copiedCite ? "Copiada" : "Copiar"}
@@ -363,7 +363,7 @@ export function LibraryView() {
                 {chapterNotes.map((n) => (
                   <li key={n.id} className="rounded border border-border bg-surface-2 px-3 py-2 text-xs text-ink">
                     <p>{n.text}</p>
-                    <p className="mt-1 text-[11px] text-ink-3">{n.createdAt}</p>
+                    <p className="mt-1 text-[12px] text-ink-3">{n.createdAt}</p>
                   </li>
                 ))}
               </ul>
