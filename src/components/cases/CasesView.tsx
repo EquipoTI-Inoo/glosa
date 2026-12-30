@@ -216,7 +216,7 @@ export function CasesView() {
               <Link
                 href={`/casos/${item.id}`}
                 onClick={() => setActiveMatterId(item.id)}
-                className="block min-w-0 max-w-full overflow-hidden rounded-[12px] border border-border bg-card p-4 hover:bg-surface-2"
+                className="block h-full min-w-0 max-w-full overflow-hidden rounded-[12px] border border-border bg-card p-4 hover:bg-surface-2"
               >
                 <CaseIdentity matter={item} />
                 {item.title !== (item.tag || item.title) ? (
