@@ -1,9 +1,9 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowUpRight, Check, Eye, EyeOff } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Check, Eye, EyeOff, ShieldCheck } from "lucide-react";
 import { AlexiaMark, Logo } from "@/components/brand/Logo";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { brand } from "@/lib/brand";
@@ -21,6 +21,10 @@ export function LoginView() {
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Segundo paso (2FA): tras validar la contraseña el servidor pide un código antes de abrir la sesión.
+  const [twoFactor, setTwoFactor] = useState<{ destination: string } | null>(null);
+  const [code, setCode] = useState("");
+  const codeField = useRef<HTMLInputElement>(null);
   // Solo en modo demo de desarrollo (LEXIA_DEMO_MODE=true y NODE_ENV distinto de production).
   const [demo, setDemo] = useState<DemoInfo | null>(null);
 
@@ -56,7 +60,14 @@ export function LoginView() {
         credentials: "include",
         body: JSON.stringify({ email: email.trim(), password }),
       });
-      const data = (await response.json()) as { error?: string; session?: typeof session };
+      const data = (await response.json()) as { error?: string; session?: typeof session; twoFactorRequired?: boolean };
+      if (response.ok && data.twoFactorRequired) {
+        setPassword("");
+        setCode("");
+        setTwoFactor({ destination });
+        window.setTimeout(() => codeField.current?.focus(), 0);
+        return;
+      }
       if (!response.ok || !data.session) {
         setError(data.error || "No se pudo iniciar sesión. Revisa el correo y la contraseña.");
         return;
@@ -73,6 +84,40 @@ export function LoginView() {
   function onSubmit(event: FormEvent) {
     event.preventDefault();
     void authenticate("/inicio");
+  }
+
+  async function onSubmitCode(event: FormEvent) {
+    event.preventDefault();
+    if (!twoFactor) return;
+    if (!code.trim()) {
+      setError("Ingresa el código de 6 dígitos de tu app o un código de recuperación.");
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const response = await fetch("/api/auth/two-factor", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ code: code.trim() }),
+      });
+      const data = (await response.json().catch(() => ({}))) as { error?: string; session?: typeof session };
+      if (!response.ok || !data.session) {
+        setError(data.error || "No se pudo verificar el código.");
+        setCode("");
+        // El desafío caducó o se agotaron los intentos: vuelve al primer paso.
+        if (response.status === 401 && /vuelve a ingresar/i.test(data.error ?? "")) setTwoFactor(null);
+        else codeField.current?.focus();
+        return;
+      }
+      login(data.session);
+      router.replace(twoFactor.destination);
+    } catch {
+      setError("No hay conexión con el servidor de autenticación.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -128,6 +173,65 @@ export function LoginView() {
       </section>
 
       <section className="flex items-center justify-center bg-[#F6F1EC] px-5 py-10 sm:px-10">
+        {twoFactor ? (
+          <form onSubmit={(event) => void onSubmitCode(event)} noValidate className="w-full max-w-[420px]">
+            <span className="v6-eyebrow">Verificación en dos pasos</span>
+            <h2 className="mt-4 flex items-center gap-2.5 font-display text-[28px] font-extrabold leading-[1.1] tracking-[-0.035em] text-[#111D36]">
+              <ShieldCheck size={26} aria-hidden="true" className="text-[#C2A15A]" />
+              Ingresa tu código
+            </h2>
+            <p className="mt-2.5 text-[14px] leading-[1.55] text-[#434B5B]">
+              Abre tu app de autenticación (Google Authenticator, Authy…) y escribe el código de 6 dígitos de LexIA.
+              Si no tienes el teléfono, usa uno de tus códigos de recuperación.
+            </p>
+            <div className="mt-7 space-y-4">
+              <div>
+                <label htmlFor="codigo-2fa" className="block text-[12.5px] font-semibold text-[#111D36]">
+                  Código de verificación
+                </label>
+                <input
+                  id="codigo-2fa"
+                  ref={codeField}
+                  value={code}
+                  onChange={(event) => setCode(event.target.value)}
+                  inputMode="text"
+                  autoComplete="one-time-code"
+                  autoCapitalize="characters"
+                  spellCheck={false}
+                  maxLength={32}
+                  placeholder="123456"
+                  aria-invalid={Boolean(error) || undefined}
+                  aria-describedby={error ? "login-error" : undefined}
+                  className="mt-1.5 h-12 w-full rounded-[12px] border border-[#111D36]/12 bg-white px-4 font-mono text-[16px] tracking-[0.2em] text-[#111D36] outline-none focus:border-[#1B2F5B]"
+                />
+              </div>
+              {error && (
+                <p id="login-error" role="alert" className="text-[13px] text-[#B42336]">
+                  {error}
+                </p>
+              )}
+              <button type="submit" className="v6-btn-violet w-full !py-3.5" disabled={busy}>
+                <span>{busy ? "Verificando…" : "Verificar y entrar"}</span>
+                <span className="inline-grid h-6 w-6 place-items-center rounded-[7px] bg-white/20">
+                  <ArrowUpRight size={14} aria-hidden="true" />
+                </span>
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  setTwoFactor(null);
+                  setCode("");
+                  setError(null);
+                }}
+                className="flex h-12 w-full items-center justify-center gap-2 rounded-[12px] border border-[#111D36]/12 bg-white font-display text-[14px] font-bold text-[#111D36] transition hover:bg-[#EFE8E1]"
+              >
+                <ArrowLeft size={15} aria-hidden="true" />
+                Volver
+              </button>
+            </div>
+          </form>
+        ) : (
         <form onSubmit={onSubmit} className="w-full max-w-[420px]">
           <span className="v6-eyebrow">Acceso al estudio</span>
           <h2 className="mt-4 font-display text-[32px] font-extrabold leading-[1.1] tracking-[-0.035em] text-[#111D36]">
@@ -203,7 +307,7 @@ export function LoginView() {
             </div>
             )}
 
-            {error && <p className="text-[13px] text-[#B42336]">{error}</p>}
+            {error && <p role="alert" className="text-[13px] text-[#B42336]">{error}</p>}
 
             <button type="submit" className="v6-btn-violet w-full !py-3.5" disabled={busy}>
               <span>{busy ? "Ingresando…" : "Entrar a la plataforma"}</span>
@@ -232,6 +336,7 @@ export function LoginView() {
             </p>
           )}
         </form>
+        )}
       </section>
     </main>
   );

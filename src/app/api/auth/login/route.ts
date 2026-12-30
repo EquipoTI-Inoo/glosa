@@ -3,6 +3,7 @@ import { MAX_PASSWORD_LENGTH } from "@/lib/auth/password";
 import { authenticate, createLoginSession, sessionCookieOptions } from "@/lib/auth/server";
 import { loginEmailLimiter, loginKey, loginLimiter } from "@/lib/auth/rate-limit";
 import { SESSION_COOKIE } from "@/lib/auth/session";
+import { LOGIN_CHALLENGE_COOKIE, challengeCookieOptions, issueLoginChallenge } from "@/lib/auth/two-factor";
 import { errorResponse, jsonError, verifySameOrigin } from "@/lib/http";
 import { readJson } from "@/lib/validation";
 
@@ -44,8 +45,14 @@ export async function POST(request: Request) {
     if (!user) return jsonError("Correo o contraseña incorrectos.", 401);
     loginLimiter.reset(key);
     loginEmailLimiter.reset(emailKey);
-    const { token, session } = await createLoginSession(user);
     const cookieStore = await cookies();
+    if (user.twoFactorEnabled) {
+      // Contraseña correcta, pero sin sesión todavía: se pide el segundo paso en /api/auth/two-factor.
+      const challenge = await issueLoginChallenge(user.id);
+      cookieStore.set(LOGIN_CHALLENGE_COOKIE, challenge, challengeCookieOptions());
+      return Response.json({ twoFactorRequired: true }, { headers: { "Cache-Control": "no-store" } });
+    }
+    const { token, session } = await createLoginSession(user);
     cookieStore.set(SESSION_COOKIE, token, sessionCookieOptions());
     return Response.json({ session });
   } catch (error) {

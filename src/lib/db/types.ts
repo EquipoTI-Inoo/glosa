@@ -25,6 +25,10 @@ export type UserRecord = {
   firmName: string;
   active?: boolean;
   createdAt?: string;
+  /** Cargo visible en el perfil (no es el rol de permisos). */
+  jobTitle?: string | null;
+  /** Verificación en dos pasos activa (el secreto nunca viaja en este registro). */
+  twoFactorEnabled?: boolean;
 };
 
 export type PublicUserRecord = Omit<UserRecord, "passwordHash">;
@@ -39,6 +43,28 @@ export type SessionRecord = {
   id: string;
   userId: string;
   tokenHash: string;
+  expiresAt: string;
+};
+
+/** Estado TOTP del usuario. Los secretos van cifrados (AES-256-GCM). */
+export type UserTotpState = {
+  secretEnc: string | null;
+  enabledAt: string | null;
+  lastStep: number | null;
+  pendingSecretEnc: string | null;
+  pendingCreatedAt: string | null;
+};
+
+export type RecoveryCodeRecord = {
+  id: string;
+  codeHash: string;
+};
+
+export type LoginChallengeRecord = {
+  id: string;
+  userId: string;
+  tokenHash: string;
+  attempts: number;
   expiresAt: string;
 };
 
@@ -99,6 +125,33 @@ export type DataStore = {
   deleteSessionByTokenHash(tokenHash: string): Promise<void>;
   deleteUserSessions(userId: string, exceptTokenHash?: string): Promise<void>;
   pruneExpiredSessions(): Promise<number>;
+
+  // Perfil propio y verificación en dos pasos
+  /** Nombre y cargo del propio usuario. Nunca toca rol ni estado. */
+  updateUserProfile(userId: string, patch: { name: string; jobTitle: string | null }): Promise<UserRecord | null>;
+  /** Cambia el correo (ya normalizado). Devuelve "conflict" si otro usuario lo usa (sin distinguir mayúsculas). */
+  updateUserEmail(userId: string, email: string): Promise<"ok" | "conflict" | "not_found">;
+  getUserTotp(userId: string): Promise<UserTotpState | null>;
+  /** Guarda (o borra con null) el secreto pendiente de confirmar. */
+  setUserTotpPending(userId: string, pendingSecretEnc: string | null): Promise<void>;
+  /** Activa el TOTP con el secreto confirmado y reemplaza los códigos de recuperación. */
+  enableUserTotp(userId: string, secretEnc: string, lastStep: number, codes: RecoveryCodeRecord[]): Promise<void>;
+  /** Desactiva el TOTP y borra secreto, pendiente y códigos de recuperación. */
+  disableUserTotp(userId: string): Promise<void>;
+  /** Anti-replay: registra el paso solo si es posterior al último aceptado. Devuelve false si ya se usó. */
+  claimTotpStep(userId: string, step: number): Promise<boolean>;
+  replaceRecoveryCodes(userId: string, codes: RecoveryCodeRecord[]): Promise<void>;
+  /** Marca como usado un código vigente. Devuelve false si no existe o ya se usó. */
+  consumeRecoveryCode(userId: string, codeHash: string): Promise<boolean>;
+  countRecoveryCodes(userId: string): Promise<number>;
+  createLoginChallenge(challenge: LoginChallengeRecord): Promise<void>;
+  /** Solo desafíos vigentes. */
+  findLoginChallenge(tokenHash: string): Promise<LoginChallengeRecord | null>;
+  /** Suma un intento y devuelve el total. */
+  incrementLoginChallengeAttempts(id: string): Promise<number>;
+  deleteLoginChallenge(id: string): Promise<void>;
+  /** Borra los desafíos del usuario y los vencidos de cualquiera. */
+  deleteUserLoginChallenges(userId: string): Promise<void>;
 
   // Clientes y casos
   listClients(firmId: string): Promise<Client[]>;

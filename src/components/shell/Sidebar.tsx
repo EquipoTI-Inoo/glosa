@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ChevronRight, KeyRound, LogOut, MessageSquare, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
+import { ChevronRight, KeyRound, LogOut, MessageSquare, PanelLeftClose, PanelLeftOpen, UserRound, X } from "lucide-react";
 import { ChangePasswordDialog } from "@/components/auth/ChangePasswordDialog";
 import { AlexiaMark, Logo } from "@/components/brand/Logo";
 import { navGroups, navGroupsOpenByDefault } from "@/components/shell/nav";
@@ -224,6 +224,10 @@ export function Sidebar() {
         )}
         {expanded && session && (
           <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-[12px] text-white/60">
+            <Link href="/perfil" aria-label="Mi perfil" aria-current={pathname === "/perfil" ? "page" : undefined} className="inline-flex items-center gap-1 transition hover:text-white">
+              <UserRound size={13} aria-hidden="true" />
+              Mi perfil
+            </Link>
             <button type="button" onClick={() => setPasswordOpen(true)} className="inline-flex items-center gap-1 transition hover:text-white">
               <KeyRound size={13} />
               Cambiar contraseña
