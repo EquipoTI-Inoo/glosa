@@ -8,11 +8,14 @@ import { CaseIdentity } from "@/components/cases/CaseIdentity";
 import { AgentFace } from "@/components/equipo/AgentAvatar";
 import { AgentTrace } from "@/components/equipo/AgentTrace";
 import { Badge, ErrorNote, Panel, btn, card, input, plural, when } from "@/components/equipo/kit";
+import { AgentTemplates } from "@/components/equipo/AgentTemplates";
+import { LoadError, SkeletonCards, type LoadStatus } from "@/components/ui/LoadState";
 import { Page, PageHeader } from "@/components/ui/PageHeader";
 import { sentence } from "@/lib/text";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { canManageUsers, canOperateAgents } from "@/lib/auth/session";
 import { ACTION_TOOLS, DAILY_ROUND_HOUR, EVENT_TRIGGERS, LEVELS, READ_TOOLS, TIERS, isActionTool, isReadTool } from "@/lib/agents/studio";
+import type { AgentsPayload, AiInfo } from "@/lib/agents/overview";
 import type { AgentLook, AgentProposalRecord, AgentRecord, AgentRunRecord } from "@/lib/agents/types";
 import { useOps } from "@/lib/store/ops";
 import { useWorkspace } from "@/lib/store/workspace";
@@ -20,7 +23,6 @@ import { cn } from "@/lib/cn";
 
 type Tab = "agentes" | "propuestas" | "ejecuciones";
 type DirectoryEntry = { id: string; name: string; slug: string; look: AgentLook; archived: boolean };
-type AiInfo = { available: boolean; models: Record<string, string> | null };
 type RunResult =
   | { skipped: true; reason: string }
   | { skipped: false; run: AgentRunRecord; proposals: AgentProposalRecord[]; observed: number };
@@ -127,7 +129,11 @@ function ProposalCard({
 
 // ---------- Vista ----------
 
-export function EquipoIaView() {
+/**
+ * `initial`: agentes traídos en el servidor (null si no se pudieron traer).
+ * `waitForServer`: armazón mientras el servidor los resuelve; no pide nada a la API.
+ */
+export function EquipoIaView({ initial = null, waitForServer = false }: { initial?: AgentsPayload | null; waitForServer?: boolean } = {}) {
   const { session } = useAuth();
   const { refreshDeadlines } = useOps();
   const router = useRouter();
@@ -139,49 +145,73 @@ export function EquipoIaView() {
 
   const [tab, setTab] = useState<Tab>("agentes");
   const [detailTab, setDetailTab] = useState<"actividad" | "propuestas">("actividad");
-  const [agents, setAgents] = useState<AgentRecord[]>([]);
+  const [agents, setAgents] = useState<AgentRecord[]>(initial?.agents ?? []);
   const [proposals, setProposals] = useState<AgentProposalRecord[]>([]);
   const [runs, setRuns] = useState<AgentRunRecord[]>([]);
   const [directory, setDirectory] = useState<DirectoryEntry[]>([]);
-  const [ai, setAi] = useState<AiInfo | null>(null);
-  const [loaded, setLoaded] = useState(false);
+  const [ai, setAi] = useState<AiInfo | null>(initial?.ai ?? null);
+  // «Cargando» y «vacío» son distintos: el vacío solo se muestra con la respuesta confirmada.
+  const [status, setStatus] = useState<LoadStatus>(initial ? "ready" : "loading");
+  const loaded = status !== "loading";
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [confirmArchive, setConfirmArchive] = useState(false);
 
-  const load = useCallback(async (keepError = false) => {
-    try {
-      const [agentsRes, proposalsRes, runsRes] = await Promise.all([
-        fetch("/api/agents", { credentials: "include" }),
-        fetch("/api/agents/proposals", { credentials: "include" }),
-        fetch("/api/agents/runs", { credentials: "include" }),
-      ]);
-      if (!agentsRes.ok || !proposalsRes.ok || !runsRes.ok) {
-        setError("No se pudo cargar el equipo de IA.");
-        return;
-      }
-      const agentsData = (await agentsRes.json()) as { agents: AgentRecord[]; ai?: AiInfo };
-      const proposalsData = (await proposalsRes.json()) as { proposals: AgentProposalRecord[] };
-      const runsData = (await runsRes.json()) as { runs: AgentRunRecord[]; agents?: DirectoryEntry[] };
-      setAgents(agentsData.agents);
-      setAi(agentsData.ai ?? null);
-      setProposals(proposalsData.proposals);
-      setRuns(runsData.runs);
-      setDirectory(runsData.agents ?? []);
-      if (!keepError) setError(null);
-      window.dispatchEvent(new Event("lexia:proposals-changed"));
-    } catch {
-      setError("No hay conexión con el servidor. Inténtalo de nuevo.");
-    } finally {
-      setLoaded(true);
-    }
+  // Agentes y actividad se piden en paralelo y se pintan por separado: las propuestas
+  // y ejecuciones no retrasan las tarjetas.
+  const loadAgents = useCallback(async () => {
+    const response = await fetch("/api/agents", { credentials: "include" });
+    if (!response.ok) throw new Error(await readError(response, "No se pudieron cargar los agentes."));
+    const data = (await response.json()) as AgentsPayload;
+    setAgents(data.agents);
+    setAi(data.ai ?? null);
+    setStatus("ready");
   }, []);
 
+  const loadActivity = useCallback(async () => {
+    const [proposalsRes, runsRes] = await Promise.all([
+      fetch("/api/agents/proposals", { credentials: "include" }),
+      fetch("/api/agents/runs", { credentials: "include" }),
+    ]);
+    if (!proposalsRes.ok || !runsRes.ok) throw new Error("No se pudieron cargar las propuestas y ejecuciones.");
+    const proposalsData = (await proposalsRes.json()) as { proposals: AgentProposalRecord[] };
+    const runsData = (await runsRes.json()) as { runs: AgentRunRecord[]; agents?: DirectoryEntry[] };
+    setProposals(proposalsData.proposals);
+    setRuns(runsData.runs);
+    setDirectory(runsData.agents ?? []);
+    window.dispatchEvent(new Event("lexia:proposals-changed"));
+  }, []);
+
+  const load = useCallback(
+    async (keepError = false, withAgents = true) => {
+      const [agentsResult, activityResult] = await Promise.allSettled([withAgents ? loadAgents() : Promise.resolve(), loadActivity()]);
+      if (agentsResult.status === "rejected") {
+        // Sin lista confirmada: estado de error con «Reintentar» (nunca el estado vacío).
+        setStatus((current) => (current === "ready" ? current : "error"));
+      }
+      const failed = [agentsResult, activityResult].find((result) => result.status === "rejected");
+      if (failed) {
+        const reason = (failed as PromiseRejectedResult).reason;
+        setError(reason instanceof TypeError ? "No hay conexión con el servidor. Inténtalo de nuevo." : reason instanceof Error ? reason.message : "No se pudo cargar el equipo de IA.");
+      } else if (!keepError) setError(null);
+    },
+    [loadAgents, loadActivity],
+  );
+
+  const retry = () => {
+    setStatus("loading");
+    setError(null);
+    void load();
+  };
+
   useEffect(() => {
-    // Carga inicial: setState ocurre después del await, no de forma síncrona en el efecto.
-    void Promise.resolve().then(() => load());
-  }, [load]);
+    if (waitForServer) return;
+    // Si los agentes vinieron del servidor, solo falta la actividad.
+    void Promise.resolve().then(() => load(false, !initial));
+    // Solo al montar.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   /** Ejecuta una acción contra la API mostrando el error del servidor o de red. */
   async function act<T>(id: string, request: () => Promise<Response>, fallback: string): Promise<T | null> {
@@ -600,11 +630,22 @@ export function EquipoIaView() {
               </button>
             </p>
           ) : null}
+          {status === "loading" ? <SkeletonCards count={3} label="Cargando agentes…" /> : null}
+          {status === "error" ? <LoadError message="No se pudieron cargar tus agentes." onRetry={retry} /> : null}
+          {status === "ready" && !agents.length ? (
+            <div className={cn(card, "mb-4 p-5")}>
+              <p className="font-display font-bold">Aún no tienes agentes propios</p>
+              <p className="mt-1 text-sm text-ink-2">
+                {canManage ? "Empieza con una de las plantillas de abajo o crea uno desde cero." : "Un socio o administrador puede activar una de estas plantillas para el estudio."}
+              </p>
+            </div>
+          ) : null}
+          {status === "ready" && agents.length ? (
           <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
             {agents.map((agent) => {
               const last = lastRun(agent);
               return (
-                <li key={agent.id} className={cn(card, "flex flex-col p-5")}>
+                <li key={agent.id} data-agent-card className={cn(card, "flex flex-col p-5")}>
                   <div className="flex items-center gap-3">
                     <AgentFace agent={agent} size={48} off={!agent.enabled} busy={working(agent)} />
                     <div className="min-w-0">
@@ -676,9 +717,8 @@ export function EquipoIaView() {
               </li>
             ) : null}
           </ul>
-          {loaded && !agents.length && !canManage ? (
-            <p className={cn(card, "p-5 text-sm text-ink-3")}>Tu estudio todavía no tiene agentes activos.</p>
           ) : null}
+          <AgentTemplates canManage={canManage} inUse={agents.map((agent) => agent.name)} />
         </div>
       )}
 

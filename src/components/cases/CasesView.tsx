@@ -7,7 +7,8 @@ import { CaseIdentity } from "@/components/cases/CaseIdentity";
 import { Page, PageHeader } from "@/components/ui/PageHeader";
 import { caseSearchHaystack } from "@/lib/cases/display";
 import { sentence } from "@/lib/text";
-import { useWorkspace } from "@/lib/store/workspace";
+import { syncFromServer, useWorkspace, workspaceSync } from "@/lib/store/workspace";
+import { LoadError, SkeletonRows } from "@/components/ui/LoadState";
 import { compactErrors, hasErrors, requiredText, type FieldErrors } from "@/lib/forms/validate";
 import type { Matter, MatterStatus, RepresentedParty } from "@/lib/types";
 
@@ -15,6 +16,7 @@ const statuses: Array<"todos" | MatterStatus> = ["todos", "activo", "en espera",
 
 export function CasesView() {
   const { cases, clients, caseItems, saveCase, setActiveMatterId } = useWorkspace();
+  const workspaceStatus = workspaceSync.useStatus();
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<(typeof statuses)[number]>("todos");
   const [clientId, setClientId] = useState("todos");
@@ -197,6 +199,15 @@ export function CasesView() {
         </form>
       )}
 
+      {!cases.length ? (
+        workspaceStatus === "loading" ? (
+          <SkeletonRows className="mt-5" count={3} label="Cargando casos…" />
+        ) : workspaceStatus === "error" ? (
+          <LoadError className="mt-5" message="No se pudieron cargar los casos." onRetry={() => { workspaceSync.set("loading"); void syncFromServer(); }} />
+        ) : (
+          <p className="mt-5 rounded-[12px] border border-dashed border-border px-4 py-6 text-center text-sm text-ink-3">Aún no hay casos registrados.</p>
+        )
+      ) : null}
       <ul className="mt-5 grid min-w-0 gap-3 md:grid-cols-2 xl:grid-cols-3">
         {visible.map((item) => {
           const count = caseItems.filter((entry) => entry.caseId === item.id).length;

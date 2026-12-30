@@ -5,12 +5,14 @@ import { useMemo, useState } from "react";
 import { CaseIdentity } from "@/components/cases/CaseIdentity";
 import { Page, PageHeader } from "@/components/ui/PageHeader";
 import { clientSearchHaystack } from "@/lib/cases/display";
-import { useWorkspace } from "@/lib/store/workspace";
+import { syncFromServer, useWorkspace, workspaceSync } from "@/lib/store/workspace";
+import { LoadError, SkeletonRows } from "@/components/ui/LoadState";
 import { compactErrors, emailError, hasErrors, phoneError, requiredText, taxIdError, type FieldErrors } from "@/lib/forms/validate";
 import type { Client, ClientKind } from "@/lib/types";
 
 export function ClientsView() {
   const { clients, cases, saveClient } = useWorkspace();
+  const workspaceStatus = workspaceSync.useStatus();
   const [query, setQuery] = useState("");
   const [creating, setCreating] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -140,6 +142,15 @@ export function ClientsView() {
         </form>
       )}
 
+      {!clients.length ? (
+        workspaceStatus === "loading" ? (
+          <SkeletonRows className="mt-5" count={3} label="Cargando clientes…" />
+        ) : workspaceStatus === "error" ? (
+          <LoadError className="mt-5" message="No se pudieron cargar los clientes." onRetry={() => { workspaceSync.set("loading"); void syncFromServer(); }} />
+        ) : (
+          <p className="mt-5 rounded-[12px] border border-dashed border-border px-4 py-6 text-center text-sm text-ink-3">Aún no hay clientes registrados.</p>
+        )
+      ) : null}
       <ul className="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         {visible.map((client) => {
           const linked = cases.filter((matter) => matter.clientId === client.id);

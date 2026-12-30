@@ -425,7 +425,7 @@ function BackLink({ onLeave }: { onLeave?: (event: MouseEvent) => void }) {
 
 // ---------- Constructor ----------
 
-export function AgentStudio({ agentId }: { agentId?: string }) {
+export function AgentStudio({ agentId, template }: { agentId?: string; template?: string }) {
   const router = useRouter();
   const { session } = useAuth();
   const canManage = session ? canManageUsers(session.role) : false;
@@ -435,10 +435,12 @@ export function AgentStudio({ agentId }: { agentId?: string }) {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [agent, setAgent] = useState<AgentRecord | null>(null);
   const [ai, setAi] = useState<AiInfo>({ available: false, models: null });
-  const [started, setStarted] = useState(editing);
-  const [v, setV] = useState<Draft>(() => fromIdea(blankIdea()));
+  // «Usar plantilla» desde Equipo IA abre el constructor ya con la plantilla elegida (no crea nada hasta guardar).
+  const preset = editing ? undefined : IDEAS.find((idea) => idea.key === template);
+  const [started, setStarted] = useState(editing || Boolean(preset));
+  const [v, setV] = useState<Draft>(() => fromIdea(preset ?? blankIdea()));
   const [step, setStep] = useState<StepKey>("identidad");
-  const [clean, setClean] = useState("");
+  const [clean, setClean] = useState(() => (preset ? JSON.stringify(fromIdea(preset)) : ""));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [wait, setWait] = useState<"" | "preview" | "trial" | "doc">("");

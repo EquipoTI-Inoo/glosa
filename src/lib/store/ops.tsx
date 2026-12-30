@@ -9,6 +9,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
+import { createSyncTracker } from "@/lib/store/sync-status";
 import { onAuthReset, useAuth } from "@/lib/auth/AuthProvider";
 import { readSession } from "@/lib/auth/session";
 import type { CaseDeadlineRecord } from "@/lib/db/types";
@@ -51,12 +52,15 @@ function currentScopeKey(): string {
   return session ? `${STORAGE_PREFIX}:${session.firmId}:${session.id}` : `${STORAGE_PREFIX}:anon`;
 }
 
+export const opsSync = createSyncTracker();
+
 function emit() {
   listeners.forEach((listener) => listener());
 }
 
 export function resetOpsCache() {
   hydratedScope = null;
+  opsSync.set("loading");
   snapshot = emptyOps;
   emit();
 }
@@ -129,16 +133,21 @@ function toUiDeadline(record: CaseDeadlineRecord): Deadline {
   };
 }
 
-async function syncDeadlinesFromServer() {
+export async function syncDeadlinesFromServer() {
   try {
     const response = await fetch("/api/deadlines", { credentials: "include" });
-    if (!response.ok) return;
+    if (!response.ok) {
+      if (opsSync.get() !== "ready") opsSync.set("error");
+      return;
+    }
     const data = (await response.json()) as { deadlines?: CaseDeadlineRecord[] };
     if (Array.isArray(data.deadlines)) {
       update({ deadlines: data.deadlines.map(toUiDeadline) });
     }
+    opsSync.set("ready");
   } catch {
     /* sin conexión */
+    if (opsSync.get() !== "ready") opsSync.set("error");
   }
 }
 

@@ -20,7 +20,8 @@ import {
 } from "@/lib/modules/calendar";
 import { cn } from "@/lib/cn";
 import { casePrimaryLabel } from "@/lib/cases/display";
-import { useOps } from "@/lib/store/ops";
+import { opsSync, syncDeadlinesFromServer, useOps } from "@/lib/store/ops";
+import { LoadError } from "@/components/ui/LoadState";
 import { useWorkspace } from "@/lib/store/workspace";
 import { addDays, limaToday } from "@/lib/time";
 import { compactErrors, dateError, hasErrors, isTime, requiredText, type FieldErrors } from "@/lib/forms/validate";
@@ -94,6 +95,7 @@ function EventItem({
 export function AgendaView() {
   const { matters } = useWorkspace();
   const { deadlines, milestones, customEvents, setCustomEvents, createDeadline } = useOps();
+  const syncStatus = opsSync.useStatus();
   const [today] = useState(() => limaToday());
   const [view, setView] = useState<ViewMode>("calendario");
   const [month, setMonth] = useState<MonthRef>(() => monthOf(today));
@@ -541,9 +543,17 @@ export function AgendaView() {
       ) : (
         <div className="mt-4 grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
           <section className="min-w-0" aria-label="Lista de eventos">
-            {visibleEvents.length === 0 ? (
-              <p className="rounded-[12px] border border-dashed border-border px-4 py-6 text-center text-sm text-ink-3">
-                No hay eventos con estos filtros.
+            {visibleEvents.length === 0 && !deadlines.length && syncStatus === "error" ? (
+              <LoadError
+                message="No se pudieron cargar los plazos de la agenda."
+                onRetry={() => {
+                  opsSync.set("loading");
+                  void syncDeadlinesFromServer();
+                }}
+              />
+            ) : visibleEvents.length === 0 ? (
+              <p className="rounded-[12px] border border-dashed border-border px-4 py-6 text-center text-sm text-ink-3" role={!deadlines.length && syncStatus === "loading" ? "status" : undefined}>
+                {!deadlines.length && syncStatus === "loading" ? "Cargando agenda…" : "No hay eventos con estos filtros."}
               </p>
             ) : (
               <ul className="space-y-2">

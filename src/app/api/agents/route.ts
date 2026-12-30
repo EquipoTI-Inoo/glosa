@@ -1,29 +1,17 @@
-import { canSeeAgent, newAgentFrom, sourceRecords } from "@/lib/agents/access";
-import { modelFor } from "@/lib/agents/engine";
+import { newAgentFrom, sourceRecords } from "@/lib/agents/access";
+import { visibleAgents } from "@/lib/agents/overview";
 import { parseAgentInput, studioProblem } from "@/lib/agents/input";
 import { forbidden, requireSession } from "@/lib/auth/server";
 import { canManageUsers } from "@/lib/auth/session";
 import { getStore } from "@/lib/db";
 import { errorResponse, jsonError } from "@/lib/http";
-import { resolveLlmProvider } from "@/lib/llm/config";
 import { readJson } from "@/lib/validation";
 
 export async function GET() {
   const auth = await requireSession();
   if (auth.error) return auth.error;
   try {
-    const agents = (await getStore().listAgents(auth.session.firmId)).filter((agent) => canSeeAgent(agent, auth.session));
-    // Para la interfaz: si el ensayo con IA está disponible y con qué modelos trabaja cada capacidad.
-    const available = resolveLlmProvider() !== "mock";
-    return Response.json({
-      agents,
-      ai: {
-        available,
-        models: available
-          ? { haiku: modelFor("haiku").model, sonnet: modelFor("sonnet").model, opus: modelFor("opus").model }
-          : null,
-      },
-    });
+    return Response.json(await visibleAgents(auth.session));
   } catch (error) {
     return errorResponse(error, "No se pudieron cargar los agentes.");
   }
