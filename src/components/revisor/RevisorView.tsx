@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { readSession } from "@/lib/auth/session";
 import { citationsFromIds } from "@/lib/citations";
 import { sampleContracts } from "@/lib/data/sample-contracts";
 import { applyFinding, canApplyAutomatically, reviewContract, severityLabel } from "@/lib/review/engine";
 import { cn } from "@/lib/cn";
-import { Check, History, RotateCcw, ScanSearch, Upload, X } from "lucide-react";
+import { Check, GripVertical, History, RotateCcw, ScanSearch, Upload, X } from "lucide-react";
 import { IconButton, iconControlClass } from "@/components/ui/IconButton";
 import { ExamplesMenu } from "@/components/revisor/ExamplesMenu";
 import { SaveToCase } from "@/components/cases/SaveToCase";
@@ -50,6 +50,15 @@ function Diff({ original, proposed, action }: { original: string; proposed: stri
   );
 }
 
+const SPLIT_KEY = "lexia:revisor-split";
+const SPLIT_DEFAULT = 50;
+const SPLIT_MIN = 30;
+const SPLIT_MAX = 72;
+
+function clampSplit(value: number) {
+  return Math.min(SPLIT_MAX, Math.max(SPLIT_MIN, Math.round(value)));
+}
+
 function historyStorageKey() {
   const session = typeof window !== "undefined" ? readSession() : null;
   return session ? `${HISTORY_KEY}:${session.firmId}:${session.id}` : HISTORY_KEY;
@@ -69,6 +78,35 @@ export function RevisorView() {
   const [historyOpen, setHistoryOpen] = useState(false);
   const historySeq = useRef(0);
   const [applyNote, setApplyNote] = useState<string | null>(null);
+  // Porcentaje del ancho que ocupa el editor en escritorio; el resto es para los hallazgos.
+  const [split, setSplit] = useState(SPLIT_DEFAULT);
+  const [dragging, setDragging] = useState(false);
+  const splitRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    try {
+      const stored = Number(localStorage.getItem(SPLIT_KEY));
+      if (Number.isFinite(stored) && stored > 0) setSplit(clampSplit(stored));
+    } catch {
+      /* preferencia opcional */
+    }
+  }, []);
+
+  function commitSplit(value: number) {
+    const next = clampSplit(value);
+    setSplit(next);
+    try {
+      localStorage.setItem(SPLIT_KEY, String(next));
+    } catch {
+      /* preferencia opcional */
+    }
+  }
+
+  function splitFromPointer(clientX: number) {
+    const rect = splitRef.current?.getBoundingClientRect();
+    if (!rect || rect.width === 0) return split;
+    return clampSplit(((clientX - rect.left) / rect.width) * 100);
+  }
 
   useEffect(() => {
     const handle = window.setTimeout(() => {
@@ -253,7 +291,7 @@ export function RevisorView() {
           }}
         />
         <IconButton label="Revisar contrato" variant="primary" icon={<ScanSearch />} text="Revisar" onClick={() => void analyze()} />
-        <SaveToCase kind="escrito" title="Contrato revisado" body={text} href="/revisor" />
+        <SaveToCase kind="escrito" title="Contrato revisado" body={text} href="/revisor" linkContext />
         </div>
       </div>
       {error && <p className="px-4 py-2 text-sm text-alto">{error}</p>}
@@ -289,8 +327,12 @@ export function RevisorView() {
         </section>
       )}
       {applyNote && <p className="px-4 py-2 text-sm text-medio" role="status">{applyNote}</p>}
-      <div className="grid min-h-0 flex-1 overflow-y-auto lg:grid-cols-2 lg:overflow-hidden">
-        <section className="flex min-h-[46vh] flex-col border-b border-line lg:min-h-0 lg:border-b-0 lg:border-r">
+      <div
+        ref={splitRef}
+        className={cn("flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden", dragging && "select-none lg:cursor-col-resize")}
+        style={{ "--revisor-split": `${split}%` } as CSSProperties}
+      >
+        <section className="flex min-h-[46vh] min-w-0 flex-col border-b border-line lg:min-h-0 lg:w-[var(--revisor-split)] lg:shrink-0 lg:border-b-0">
           <div className="border-b border-line px-4 py-2 text-xs text-ink-2">
             Documento · {openCount} hallazgos abiertos
             {active ? ` · pasaje: ${active.location}` : ""}
@@ -302,10 +344,61 @@ export function RevisorView() {
               title="Contrato revisado"
               initialText={text}
               onChange={({ text: next }) => setText(next)}
+              allowExpand
             />
           </div>
         </section>
-        <section className="min-h-[46vh] overflow-y-auto p-4 lg:min-h-0">
+        <div
+          role="separator"
+          tabIndex={0}
+          aria-orientation="vertical"
+          aria-label="Ajustar espacio entre documento y hallazgos"
+          aria-valuenow={split}
+          aria-valuemin={SPLIT_MIN}
+          aria-valuemax={SPLIT_MAX}
+          aria-valuetext={`Documento ${split} %, hallazgos ${100 - split} %`}
+          title="Arrastra para ajustar · doble clic: 50/50"
+          className={cn(
+            "group relative hidden w-3 shrink-0 cursor-col-resize touch-none items-center justify-center border-x border-line bg-surface-2/60 outline-none before:absolute before:inset-y-0 before:-left-1.5 before:-right-1.5 before:content-[''] transition-colors hover:bg-[var(--dorado)]/30 focus-visible:bg-[var(--dorado)]/40 lg:flex",
+            dragging && "bg-[var(--dorado)]/40",
+          )}
+          onPointerDown={(event) => {
+            if (event.button !== 0) return;
+            event.preventDefault();
+            event.currentTarget.setPointerCapture(event.pointerId);
+            setDragging(true);
+          }}
+          onPointerMove={(event) => {
+            if (!dragging) return;
+            setSplit(splitFromPointer(event.clientX));
+          }}
+          onPointerUp={(event) => {
+            if (!dragging) return;
+            setDragging(false);
+            event.currentTarget.releasePointerCapture(event.pointerId);
+            commitSplit(splitFromPointer(event.clientX));
+          }}
+          onPointerCancel={() => {
+            setDragging(false);
+            commitSplit(split);
+          }}
+          onDoubleClick={() => commitSplit(SPLIT_DEFAULT)}
+          onKeyDown={(event) => {
+            const step = event.shiftKey ? 10 : 2;
+            let next: number | null = null;
+            if (event.key === "ArrowLeft" || event.key === "ArrowDown") next = split - step;
+            else if (event.key === "ArrowRight" || event.key === "ArrowUp") next = split + step;
+            else if (event.key === "Home") next = SPLIT_MIN;
+            else if (event.key === "End") next = SPLIT_MAX;
+            else if (event.key === "Enter") next = SPLIT_DEFAULT;
+            if (next === null) return;
+            event.preventDefault();
+            commitSplit(next);
+          }}
+        >
+          <GripVertical className="h-3 w-3 shrink-0 text-ink-3 group-hover:text-ink" aria-hidden="true" />
+        </div>
+        <section className="min-h-[46vh] min-w-0 overflow-y-auto p-4 lg:min-h-0 lg:flex-1">
           <div className="flex items-center justify-between border-b border-border pb-2.5">
             <h2 className="text-[15px] font-medium text-ink">Hallazgos detectados</h2>
             <span className="text-[12px] text-ink-3">{findings.length} observaciones</span>

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { ArrowRight, Copy, Paperclip, Send, SquarePen } from "lucide-react";
 import { AlexiaAvatar } from "@/components/alexia/AlexiaAvatar";
-import { CaseIdentity } from "@/components/cases/CaseIdentity";
+import { CaseContextSelect } from "@/components/cases/CaseContextSelect";
 import { SaveToCase } from "@/components/cases/SaveToCase";
 import { SourceSelector } from "@/components/sources/SourceSelector";
 import { selectedSourceNames, useSourceSelection } from "@/lib/sources/selection";
@@ -320,11 +320,7 @@ export function ChatView({ variant = "page" }: { variant?: "page" | "drawer" }) 
             </div>
           </div>
           {variant === "page" ? (
-            contextMatter ? (
-              <CaseIdentity matter={contextMatter} compact />
-            ) : (
-              <span className="rounded-full border border-line px-2.5 py-1 text-[12px] text-ink-2">Sin expediente</span>
-            )
+            <CaseContextSelect allowNone />
           ) : null}
         </div>
 

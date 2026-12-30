@@ -1,7 +1,6 @@
 "use client";
 
 import { Menu, MessageSquare, Moon, Search, Sun } from "lucide-react";
-import { casePrimaryLabel } from "@/lib/cases/display";
 import { usePathname } from "next/navigation";
 import { shouldHideAskBar } from "@/lib/alexia/suggestions";
 import { useWorkspace } from "@/lib/store/workspace";
@@ -15,10 +14,6 @@ export function Topbar() {
     askBarHidden,
     setAskBarHidden,
     setAlexiaOpen,
-    cases,
-    contextMatter,
-    setActiveMatterId,
-    clearActiveMatter,
   } = useWorkspace();
   const pathname = usePathname();
   // En móvil la barra flotante ya abre a Alexia: no se duplica el botón en la cabecera.
@@ -48,27 +43,7 @@ export function Topbar() {
         </kbd>
       </button>
 
-      <label className="ml-auto hidden min-w-0 items-center gap-1.5 text-[12px] text-ink-2 sm:flex">
-        <span className="shrink-0">Expediente</span>
-        <select
-          aria-label="Expediente en contexto"
-          value={contextMatter?.id ?? ""}
-          onChange={(event) => {
-            if (event.target.value) setActiveMatterId(event.target.value);
-            else clearActiveMatter();
-          }}
-          className="h-9 max-w-[220px] truncate rounded-[12px] border border-border bg-card px-2 text-[12px] text-ink"
-        >
-          <option value="">Sin expediente</option>
-          {cases.map((matter) => (
-            <option key={matter.id} value={matter.id}>
-              {casePrimaryLabel(matter)} · {matter.representedParty}
-            </option>
-          ))}
-        </select>
-      </label>
-
-      <div className="ml-auto flex shrink-0 items-center gap-2 md:ml-0">
+      <div className="ml-auto flex shrink-0 items-center gap-2">
         {askBarHidden && (
           <button
             type="button"

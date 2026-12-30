@@ -115,6 +115,8 @@ export function WordEditor({
   const [words, setWords] = useState(0);
   const [exportError, setExportError] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
+  const expandButtonRef = useRef<HTMLButtonElement | null>(null);
+  const wasExpanded = useRef(false);
   const saveTimer = useRef<number | null>(null);
 
   const startHtml = useMemo(() => {
@@ -187,6 +189,18 @@ export function WordEditor({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [editor, storageKey]);
+
+  // Al cerrar la vista amplia (botón, fondo o Escape), el foco vuelve al botón «Ampliar editor».
+  useEffect(() => {
+    if (expanded) {
+      wasExpanded.current = true;
+      return;
+    }
+    if (wasExpanded.current) {
+      wasExpanded.current = false;
+      expandButtonRef.current?.focus();
+    }
+  }, [expanded]);
 
   useEffect(() => {
     if (!expanded) return;
@@ -429,6 +443,7 @@ export function WordEditor({
           </label>
           {allowExpand && !expanded && (
             <button
+              ref={expandButtonRef}
               type="button"
               className="inline-flex h-9 min-w-9 items-center justify-center rounded-md border border-border text-xs text-ink hover:bg-surface-2 sm:h-7 sm:min-w-7"
               title="Ampliar editor"
