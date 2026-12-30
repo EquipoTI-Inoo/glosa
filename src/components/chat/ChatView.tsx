@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { ArrowRight, Paperclip, Send } from "lucide-react";
+import { ArrowRight, Copy, Paperclip, Send, SquarePen } from "lucide-react";
 import { AlexiaAvatar } from "@/components/alexia/AlexiaAvatar";
 import { CaseIdentity } from "@/components/cases/CaseIdentity";
 import { SaveToCase } from "@/components/cases/SaveToCase";
@@ -394,7 +394,7 @@ export function ChatView({ variant = "page" }: { variant?: "page" | "drawer" }) 
                   <div className="mt-3 flex flex-wrap gap-2">
                     <button
                       type="button"
-                      className="rounded-md border border-line px-3 py-1.5 text-xs"
+                      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-line bg-surface hover:bg-surface-2 sm:h-8 sm:w-8 " aria-label="Editar borrador" title="Editar borrador"
                       onClick={() => {
                         // El editor parte siempre del contenido actual del mensaje, no de una copia local antigua.
                         clearEditorDraft(`chat-${message.id}`);
@@ -402,15 +402,15 @@ export function ChatView({ variant = "page" }: { variant?: "page" | "drawer" }) 
                         setEditedDraftText(message.content);
                       }}
                     >
-                      Editar borrador
-                    </button>
+<SquarePen className="h-4 w-4" aria-hidden="true" />
+</button>
                     <button
                       type="button"
-                      className="rounded-md border border-line px-3 py-1.5 text-xs"
+                      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-line bg-surface hover:bg-surface-2 sm:h-8 sm:w-8 " aria-label="Copiar respuesta" title="Copiar respuesta"
                       onClick={() => void navigator.clipboard.writeText(message.content)}
                     >
-                      Copiar
-                    </button>
+<Copy className="h-4 w-4" aria-hidden="true" />
+</button>
                     <SaveToCase kind="escrito" title="Borrador del chat" body={message.content} href="/chat" />
                   </div>
                 )}

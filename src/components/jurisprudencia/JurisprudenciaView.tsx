@@ -7,6 +7,8 @@ import { inferDocType, inferOutcome, materias } from "@/lib/data/jurisprudence";
 import { computeJurisprudenceFacets, yearsAvailable } from "@/lib/search/jurisprudence";
 import { getLegalSourceAdapter } from "@/lib/sources/adapter";
 import { selectedSourceNames, useSourceSelection } from "@/lib/sources/selection";
+import { Check, Copy, FileText } from "lucide-react";
+import { IconButton } from "@/components/ui/IconButton";
 import { SaveToCase } from "@/components/cases/SaveToCase";
 import { SourceSelector } from "@/components/sources/SourceSelector";
 import { DemoBadge, Page, PageHeader } from "@/components/ui/PageHeader";
@@ -213,7 +215,7 @@ export function JurisprudenciaView() {
                 key={example}
                 type="button"
                 onClick={() => setQuery(example)}
-                className="rounded border border-border bg-surface-2 px-2 py-0.5 text-[12px] text-ink hover:bg-surface-3"
+                className="inline-flex min-h-9 items-center rounded border border-border bg-surface-2 px-2 py-0.5 text-[12px] text-ink hover:bg-surface-3 sm:min-h-0"
               >
                 {example}
               </button>
@@ -372,24 +374,17 @@ export function JurisprudenciaView() {
                   </p>
 
                   <div className="mt-3 flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => openSource(record)}
-                      className="rounded-md border border-border bg-surface px-2.5 py-1 text-xs text-ink hover:bg-surface-2"
-                    >
-                      Ver ficha y referencia
-                    </button>
-                    <button
-                      type="button"
+                    <IconButton label="Ver ficha y referencia" icon={<FileText />} onClick={() => openSource(record)} />
+                    <IconButton
+                      label={copied === record.id ? "Cita copiada" : "Copiar cita"}
+                      icon={copied === record.id ? <Check /> : <Copy />}
+                      variant={copied === record.id ? "active" : "default"}
                       onClick={() => copyCite(record)}
-                      className="rounded-md border border-border bg-surface px-2.5 py-1 text-xs text-ink hover:bg-surface-2"
-                    >
-                      {copied === record.id ? "Cita copiada" : "Copiar cita"}
-                    </button>
+                    />
                     <button
                       type="button"
                       onClick={() => sendToChat(record)}
-                      className="rounded-md bg-primary px-2.5 py-1 text-xs text-primary-fg hover:opacity-95"
+                      className="inline-flex h-9 items-center rounded-md bg-primary px-3 text-xs text-primary-fg hover:opacity-95 sm:h-8"
                     >
                       Analizar en chat
                     </button>

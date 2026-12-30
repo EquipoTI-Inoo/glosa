@@ -333,15 +333,15 @@ export function EquipoIaView() {
           actions={
             <>
               {canManage ? (
-                <Link className={btn.soft} href={`/equipo-ia/${encodeURIComponent(agent.id)}/editar`}>
+                <Link className={cn(btn.soft, "min-w-9 justify-center px-2")} title="Editar agente" href={`/equipo-ia/${encodeURIComponent(agent.id)}/editar`}>
                   <Pencil size={15} aria-hidden />
-                  Editar
+                  <span className="sr-only">Editar</span>
                 </Link>
               ) : null}
               {canManage ? (
-                <button type="button" className={btn.soft} disabled={busyId === agent.id} onClick={() => void power(agent)}>
+                <button type="button" className={cn(btn.soft, "min-w-9 justify-center px-2")} title={agent.enabled ? "Pausar agente" : "Activar agente"} disabled={busyId === agent.id} onClick={() => void power(agent)}>
                   {agent.enabled ? <Pause size={15} aria-hidden /> : <Power size={15} aria-hidden />}
-                  {agent.enabled ? "Pausar" : "Activar"}
+                  <span className="sr-only">{agent.enabled ? "Pausar" : "Activar"}</span>
                 </button>
               ) : null}
               {canOperate && agent.enabled ? (

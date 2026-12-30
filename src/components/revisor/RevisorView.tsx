@@ -6,6 +6,9 @@ import { citationsFromIds } from "@/lib/citations";
 import { sampleContracts } from "@/lib/data/sample-contracts";
 import { applyFinding, canApplyAutomatically, reviewContract, severityLabel } from "@/lib/review/engine";
 import { cn } from "@/lib/cn";
+import { Check, History, RotateCcw, ScanSearch, Upload, X } from "lucide-react";
+import { IconButton, iconControlClass } from "@/components/ui/IconButton";
+import { ExamplesMenu } from "@/components/revisor/ExamplesMenu";
 import { SaveToCase } from "@/components/cases/SaveToCase";
 import { clearEditorDraft, WordEditor } from "@/components/editor/WordEditor";
 import { useWorkspace } from "@/lib/store/workspace";
@@ -197,30 +200,31 @@ export function RevisorView() {
     <div className="flex h-full min-w-0 flex-col">
       <div className="no-print flex flex-wrap items-center gap-2 border-b border-line px-4 py-3 lg:px-8">
         <h1 className="mr-auto font-serif text-[22px] leading-tight sm:text-2xl">Revisor y redline</h1>
-        {sampleContracts.map((contract) => (
-          <button
-            key={contract.id}
-            type="button"
-            className="rounded-md border border-line px-2.5 py-1.5 text-xs hover:bg-surface-2"
-            onClick={() => {
-              clearEditorDraft("revisor");
-              setText(contract.text);
-              setEditorKey((value) => value + 1);
-              const next = reviewContract(contract.text);
-              remember(contract.name, next, contract.text);
-              setReviewId(null);
-              setFindings(next);
-              setActiveId(next[0]?.id ?? null);
-            }}
-          >
-            {contract.name}
-          </button>
-        ))}
-        <label className="rounded-md border border-line px-2.5 py-1.5 text-xs hover:bg-surface-2">
-          Subir archivo
+        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5">
+        <ExamplesMenu
+          items={sampleContracts}
+          onSelect={(id) => {
+            const contract = sampleContracts.find((item) => item.id === id);
+            if (!contract) return;
+            clearEditorDraft("revisor");
+            setText(contract.text);
+            setEditorKey((value) => value + 1);
+            const next = reviewContract(contract.text);
+            remember(contract.name, next, contract.text);
+            setReviewId(null);
+            setFindings(next);
+            setActiveId(next[0]?.id ?? null);
+          }}
+        />
+        <label
+          title="Subir archivo"
+          className={cn(iconControlClass, "cursor-pointer border-line bg-surface text-ink hover:bg-surface-2 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary")}
+        >
+          <Upload className="h-4 w-4" aria-hidden="true" />
+          <span className="sr-only">Subir archivo</span>
           <input
             type="file"
-            className="hidden"
+            className="sr-only"
             accept=".txt,.md,.pdf,.docx"
             onChange={(event) => {
               const file = event.target.files?.[0];
@@ -228,16 +232,13 @@ export function RevisorView() {
             }}
           />
         </label>
-        <button
-          type="button"
-          className="rounded-md bg-primary px-3 py-1.5 text-xs text-primary-fg"
-          onClick={() => void analyze()}
-        >
-          Revisar
-        </button>
-        <button
-          type="button"
-          className="rounded-md border border-line px-2.5 py-1.5 text-xs hover:bg-surface-2"
+        <IconButton
+          label="Historial de revisiones"
+          title={`Historial de revisiones (${history.length})`}
+          aria-label={`Historial de revisiones (${history.length})`}
+          icon={<History />}
+          badge={history.length}
+          variant={historyOpen ? "active" : "default"}
           aria-expanded={historyOpen}
           onClick={() => {
             if (!historyOpen) {
@@ -250,10 +251,10 @@ export function RevisorView() {
             }
             setHistoryOpen((value) => !value);
           }}
-        >
-          Historial de revisiones ({history.length})
-        </button>
+        />
+        <IconButton label="Revisar contrato" variant="primary" icon={<ScanSearch />} text="Revisar" onClick={() => void analyze()} />
         <SaveToCase kind="escrito" title="Contrato revisado" body={text} href="/revisor" />
+        </div>
       </div>
       {error && <p className="px-4 py-2 text-sm text-alto">{error}</p>}
       {historyOpen && (
@@ -367,14 +368,15 @@ export function RevisorView() {
                       <div className="mt-3 flex flex-wrap gap-2">
                         <button
                           type="button"
-                          className="rounded-md bg-primary px-3 py-1.5 text-xs text-primary-fg"
+                          className="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-3 text-xs text-primary-fg sm:h-8"
                           onClick={() => apply(finding)}
                         >
+                          <Check className="h-4 w-4" aria-hidden="true" />
                           Aplicar corrección
                         </button>
-                        <button
-                          type="button"
-                          className="rounded-md border border-line px-3 py-1.5 text-xs"
+                        <IconButton
+                          label="Restaurar sugerencia"
+                          icon={<RotateCcw />}
                           onClick={() =>
                             setDrafts((current) => {
                               const next = { ...current };
@@ -382,16 +384,8 @@ export function RevisorView() {
                               return next;
                             })
                           }
-                        >
-                          Restaurar sugerencia
-                        </button>
-                        <button
-                          type="button"
-                          className="rounded-md border border-line px-3 py-1.5 text-xs"
-                          onClick={() => discard(finding)}
-                        >
-                          Descartar
-                        </button>
+                        />
+                        <IconButton label="Descartar hallazgo" icon={<X />} onClick={() => discard(finding)} />
                       </div>
                     </>
                   )}

@@ -1,5 +1,6 @@
 "use client";
 
+import { SquarePen, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { CaseIdentity } from "@/components/cases/CaseIdentity";
@@ -238,7 +239,7 @@ export function CaseDetailView({ caseId }: { caseId: string }) {
                 </a>
                 <button
                   type="button"
-                  className="text-xs text-alto hover:underline"
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-line bg-surface hover:bg-surface-2 sm:h-8 sm:w-8 text-alto" aria-label="Eliminar archivo" title="Eliminar archivo"
                   onClick={async () => {
                     const response = await fetch(`/api/files/${encodeURIComponent(doc.id)}`, {
                       method: "DELETE",
@@ -252,8 +253,8 @@ export function CaseDetailView({ caseId }: { caseId: string }) {
                     setDocuments((current) => current.filter((item) => item.id !== doc.id));
                   }}
                 >
-                  Eliminar
-                </button>
+<Trash2 className="h-4 w-4" aria-hidden="true" />
+</button>
               </div>
             </li>
           ))}
@@ -314,9 +315,9 @@ export function CaseDetailView({ caseId }: { caseId: string }) {
                           </select>
                         )}
                         {item.kind === "escrito" ? (
-                          <button type="button" className="text-xs text-primary-text" onClick={() => setOpenItem(item.id)}>
-                            Abrir en el editor
-                          </button>
+                          <button type="button" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-line bg-surface hover:bg-surface-2 sm:h-8 sm:w-8 text-primary-text" aria-label="Abrir en el editor" title="Abrir en el editor" onClick={() => setOpenItem(item.id)}>
+<SquarePen className="h-4 w-4" aria-hidden="true" />
+</button>
                         ) : (
                           <Link href={item.href} className="text-xs text-primary-text" onClick={() => setActiveMatterId(caseId)}>
                             Abrir
