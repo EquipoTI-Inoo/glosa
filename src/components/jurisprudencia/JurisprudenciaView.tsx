@@ -127,12 +127,12 @@ export function JurisprudenciaView() {
         <div className="grid gap-3 md:grid-cols-4">
           <label className="md:col-span-4 text-sm">
             <span className="block text-xs font-medium text-ink-2">
-              Búsqueda (admite &quot;frase exacta&quot;, AND, OR, NOT)
+              Búsqueda (admite &quot;frase exacta&quot;, Y, O, NO)
             </span>
             <input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder='Ej.: "cláusula penal" OR desalojo NOT laboral'
+              placeholder='Ej.: "cláusula penal" O desalojo NO laboral'
               className="mt-1.5 w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-ink"
             />
           </label>
@@ -207,8 +207,8 @@ export function JurisprudenciaView() {
             <span>Ejemplos:</span>
             {[
               '"cláusula penal"',
-              "desalojo OR arrendamiento",
-              "29733 NOT laboral",
+              "desalojo O arrendamiento",
+              "29733 NO laboral",
               "formulario",
             ].map((example) => (
               <button
@@ -320,7 +320,7 @@ export function JurisprudenciaView() {
             <div className="rounded-[12px] border border-border bg-card p-6 text-center">
               <p className="text-sm font-medium text-ink">No hay documentos que coincidan con los filtros.</p>
               <p className="mt-1 text-xs text-ink-2">
-                Prueba quitando un operador NOT o limpiando las facetas seleccionadas.
+                Prueba quitando un operador NO o limpiando las facetas seleccionadas.
               </p>
               <button
                 type="button"
