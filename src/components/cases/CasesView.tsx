@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CaseIdentity } from "@/components/cases/CaseIdentity";
+import { ClientAvatar } from "@/components/identidad/ClientAvatar";
 import { Page, PageHeader } from "@/components/ui/PageHeader";
 import { caseSearchHaystack } from "@/lib/cases/display";
 import { sentence } from "@/lib/text";
@@ -218,7 +219,13 @@ export function CasesView() {
                 onClick={() => setActiveMatterId(item.id)}
                 className="block h-full min-w-0 max-w-full overflow-hidden rounded-[12px] border border-border bg-card p-4 hover:bg-surface-2"
               >
-                <CaseIdentity matter={item} />
+                <div className="flex min-w-0 items-start gap-2.5">
+                  {(() => {
+                    const owner = clients.find((client) => client.id === item.clientId);
+                    return owner ? <ClientAvatar name={owner.name} logoAssetId={owner.logoAssetId} size="sm" decorative className="mt-0.5" /> : null;
+                  })()}
+                  <CaseIdentity matter={item} />
+                </div>
                 {item.title !== (item.tag || item.title) ? (
                   <h2 className="mt-2 font-serif text-xl leading-snug">{item.title}</h2>
                 ) : null}

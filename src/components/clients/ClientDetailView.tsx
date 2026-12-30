@@ -3,8 +3,10 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { CaseIdentity } from "@/components/cases/CaseIdentity";
+import { LogoUploader } from "@/components/identidad/LogoUploader";
+import { ClientAvatar } from "@/components/identidad/ClientAvatar";
 import { compactErrors, emailError, hasErrors, phoneError, requiredText, taxIdError, type FieldErrors } from "@/lib/forms/validate";
-import { useWorkspace } from "@/lib/store/workspace";
+import { syncFromServer, useWorkspace } from "@/lib/store/workspace";
 import type { Client, ClientKind } from "@/lib/types";
 
 export function ClientDetailView({ clientId }: { clientId: string }) {
@@ -84,11 +86,14 @@ export function ClientDetailView({ clientId }: { clientId: string }) {
         ← Clientes
       </Link>
       <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="font-serif text-[26px] leading-tight sm:text-[28px]">{activeDraft.name}</h1>
+        <div className="flex min-w-0 items-center gap-3">
+          <ClientAvatar name={activeDraft.name} logoAssetId={activeDraft.logoAssetId ?? client?.logoAssetId ?? null} size="lg" decorative />
+          <div className="min-w-0">
+          <h1 className="break-words font-serif text-[26px] leading-tight sm:text-[28px]">{activeDraft.name}</h1>
           <p className="mt-1 text-xs text-ink-3">
             {activeDraft.kind} · <span className="font-mono">{activeDraft.taxId || "Sin RUC/DNI"}</span>
           </p>
+          </div>
         </div>
         <button
           type="button"
@@ -101,6 +106,21 @@ export function ClientDetailView({ clientId }: { clientId: string }) {
       </div>
       {saveError && <p className="mt-2 text-sm text-alto">{saveError}</p>}
       {saveNotice && <p className="mt-2 text-sm text-bajo">{saveNotice}</p>}
+
+      <section aria-label="Logo del cliente" className="mt-4 rounded-[12px] border border-border bg-card p-4">
+        <LogoUploader
+          name={activeDraft.name}
+          logoAssetId={activeDraft.logoAssetId ?? client?.logoAssetId ?? null}
+          canEdit
+          uploadUrl={`/api/clients/${encodeURIComponent(activeDraft.id)}/logo`}
+          label="Logo del cliente"
+          variant="wide"
+          onChanged={(assetId) => {
+            setDraft((current) => (current ? { ...current, logoAssetId: assetId } : current));
+            void syncFromServer();
+          }}
+        />
+      </section>
 
       <div className="mt-4 grid gap-3 rounded-[12px] border border-border bg-card p-4 md:grid-cols-2">
         <label className="text-sm">

@@ -17,6 +17,14 @@ import type {
 } from "@/lib/agents/types";
 import { normalizeAgent } from "@/lib/agents/studio";
 import type { ExtensionTokenRecord, MeetingRecord } from "@/lib/meetings/types";
+import { DEMO_ASSETS, DEMO_CLIENT_LOGOS, DEMO_IDENTITY, DEMO_TEMPLATES } from "@/lib/identidad/demo-data";
+import {
+  EMPTY_IDENTITY,
+  type BrandAssetRecord,
+  type DocTemplateRecord,
+  type DocTemplateView,
+  type FirmIdentity,
+} from "@/lib/identidad/types";
 import type {
   AccessScope,
   CaseDeadlineRecord,
@@ -69,6 +77,9 @@ type MemoryState = {
   totp: Record<string, UserTotpState>;
   recoveryCodes: Array<{ id: string; userId: string; codeHash: string; usedAt: string | null }>;
   loginChallenges: LoginChallengeRecord[];
+  identities: Record<string, FirmIdentity>;
+  assets: BrandAssetRecord[];
+  templates: DocTemplateRecord[];
 };
 
 /** Las cuentas demo existen en memoria fuera de producción o con LEXIA_DEMO_MODE=true. */
@@ -98,6 +109,9 @@ function emptyState(): MemoryState {
     totp: {},
     recoveryCodes: [],
     loginChallenges: [],
+    identities: {},
+    assets: [],
+    templates: [],
   };
 }
 
@@ -115,7 +129,12 @@ function seedDemo(state: MemoryState) {
       createdAt: now,
     })),
   );
-  state.clients.push(...seedClients.map((client) => ({ ...client, firmId: DEMO_FIRM_ID })));
+  state.clients.push(
+    ...seedClients.map((client) => ({ ...client, logoAssetId: DEMO_CLIENT_LOGOS[client.id] ?? null, firmId: DEMO_FIRM_ID })),
+  );
+  state.identities[DEMO_FIRM_ID] = { ...DEMO_IDENTITY };
+  state.assets.push(...DEMO_ASSETS.map((item) => ({ ...item, firmId: DEMO_FIRM_ID })));
+  state.templates.push(...DEMO_TEMPLATES.map((item) => ({ ...item, firmId: DEMO_FIRM_ID })));
   state.cases.push(...seedCases.map((matter) => ({ ...matter, firmId: DEMO_FIRM_ID })));
   state.deadlines.push(
     ...seedDeadlines.map((item) => ({
@@ -203,6 +222,14 @@ function firmName(firmId: string) {
 
 function caseInFirm(firmId: string, caseId: string | null | undefined) {
   return Boolean(caseId && state.cases.some((matter) => matter.id === caseId && matter.firmId === firmId));
+}
+
+function templateView(template: DocTemplateRecord): DocTemplateView | null {
+  const file = state.assets.find((item) => item.id === template.assetId && item.firmId === template.firmId);
+  if (!file) return null;
+  const { firmId: _firmId, ...rest } = template;
+  void _firmId;
+  return clone({ ...rest, fileName: file.originalName, format: file.format, size: file.size });
 }
 
 function canSee(scope: AccessScope, record: { firmId: string | null; ownerId: string | null }) {
@@ -412,7 +439,8 @@ export const memoryStore: DataStore = {
     if (index >= 0 && state.clients[index].firmId !== firmId) {
       throw new Error("El cliente pertenece a otro estudio.");
     }
-    const next = { ...client, firmId };
+    // El logo solo cambia con setClientLogo: un upsert conserva el existente.
+    const next = { ...client, logoAssetId: index >= 0 ? (state.clients[index].logoAssetId ?? null) : null, firmId };
     if (index >= 0) state.clients[index] = next;
     else state.clients.unshift(next);
     return clone(strip(next));
@@ -676,6 +704,110 @@ export const memoryStore: DataStore = {
     if (index >= 0) state.meetings[index] = { ...meeting };
     else state.meetings.unshift({ ...meeting });
     return clone(meeting);
+  },
+
+  async getFirmIdentity(firmId) {
+    if (!state.firms.some((firm) => firm.id === firmId)) return null;
+    return clone(state.identities[firmId] ?? { ...EMPTY_IDENTITY });
+  },
+  async saveFirmIdentity(firmId, patch) {
+    const current = state.identities[firmId] ?? { ...EMPTY_IDENTITY };
+    const next: FirmIdentity = { ...current, ...patch, updatedAt: new Date().toISOString() };
+    state.identities[firmId] = next;
+    return clone(next);
+  },
+  async setFirmLogo(firmId, assetId) {
+    const current = state.identities[firmId] ?? { ...EMPTY_IDENTITY };
+    const previous = current.logoAssetId;
+    state.identities[firmId] = { ...current, logoAssetId: assetId, updatedAt: new Date().toISOString() };
+    return { previous };
+  },
+  async createAsset(asset) {
+    state.assets.unshift({ ...asset });
+    return clone(asset);
+  },
+  async getAsset(firmId, id) {
+    return clone(state.assets.find((item) => item.id === id && item.firmId === firmId) ?? null);
+  },
+  async deleteAsset(firmId, id) {
+    const index = state.assets.findIndex((item) => item.id === id && item.firmId === firmId);
+    if (index < 0) return null;
+    const [removed] = state.assets.splice(index, 1);
+    const identity = state.identities[firmId];
+    if (identity?.logoAssetId === id) identity.logoAssetId = null;
+    for (const client of state.clients) {
+      if (client.firmId === firmId && client.logoAssetId === id) client.logoAssetId = null;
+    }
+    return clone(removed);
+  },
+  async setClientLogo(firmId, clientId, assetId) {
+    const client = state.clients.find((item) => item.id === clientId && item.firmId === firmId);
+    if (!client) return null;
+    const previous = client.logoAssetId ?? null;
+    client.logoAssetId = assetId;
+    return { previous };
+  },
+  async listTemplates(firmId) {
+    return state.templates
+      .filter((item) => item.firmId === firmId)
+      .sort((a, b) => a.name.localeCompare(b.name, "es"))
+      .map(templateView)
+      .filter((item): item is DocTemplateView => item !== null);
+  },
+  async getTemplate(firmId, id) {
+    const found = state.templates.find((item) => item.id === id && item.firmId === firmId);
+    return found ? templateView(found) : null;
+  },
+  async createTemplate(template) {
+    if (state.templates.some((item) => item.id === template.id)) throw new Error("La plantilla ya existe.");
+    if (template.clientId && !state.clients.some((item) => item.id === template.clientId && item.firmId === template.firmId)) {
+      throw new Error("Cliente no encontrado.");
+    }
+    if (template.isDefault) {
+      for (const item of state.templates) {
+        if (item.firmId === template.firmId && item.kind === template.kind && item.clientId === template.clientId) item.isDefault = false;
+      }
+    }
+    state.templates.unshift({ ...template });
+    const view = templateView(template);
+    if (!view) throw new Error("Archivo de la plantilla no encontrado.");
+    return view;
+  },
+  async updateTemplate(firmId, id, patch) {
+    const found = state.templates.find((item) => item.id === id && item.firmId === firmId);
+    if (!found) return null;
+    if (patch.clientId && !state.clients.some((item) => item.id === patch.clientId && item.firmId === firmId)) {
+      throw new Error("Cliente no encontrado.");
+    }
+    if (patch.assetId && !state.assets.some((item) => item.id === patch.assetId && item.firmId === firmId)) {
+      throw new Error("Archivo no encontrado.");
+    }
+    const regrouped =
+      (patch.kind !== undefined && patch.kind !== found.kind) ||
+      (patch.clientId !== undefined && patch.clientId !== found.clientId);
+    Object.assign(found, Object.fromEntries(Object.entries(patch).filter(([, value]) => value !== undefined)));
+    if (regrouped) found.isDefault = false;
+    found.updatedAt = new Date().toISOString();
+    return templateView(found);
+  },
+  async setDefaultTemplate(firmId, id, isDefault) {
+    const found = state.templates.find((item) => item.id === id && item.firmId === firmId);
+    if (!found) return null;
+    if (isDefault) {
+      for (const item of state.templates) {
+        if (item.firmId === firmId && item.kind === found.kind && item.clientId === found.clientId) item.isDefault = false;
+      }
+    }
+    found.isDefault = isDefault;
+    found.updatedAt = new Date().toISOString();
+    return templateView(found);
+  },
+  async deleteTemplate(firmId, id) {
+    const index = state.templates.findIndex((item) => item.id === id && item.firmId === firmId);
+    if (index < 0) return null;
+    const view = templateView(state.templates[index]);
+    state.templates.splice(index, 1);
+    return view;
   },
 
   async listExtensionTokens(userId) {

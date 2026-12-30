@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { CaseIdentity } from "@/components/cases/CaseIdentity";
+import { ClientAvatar } from "@/components/identidad/ClientAvatar";
 import { Page, PageHeader } from "@/components/ui/PageHeader";
 import { clientSearchHaystack } from "@/lib/cases/display";
 import { syncFromServer, useWorkspace, workspaceSync } from "@/lib/store/workspace";
@@ -157,8 +158,13 @@ export function ClientsView() {
           return (
             <li key={client.id}>
               <Link href={`/clientes/${client.id}`} className="block h-full rounded-[12px] border border-border bg-card p-4 hover:bg-surface-2">
-                <p className="text-xs text-ink-3">{client.kind}</p>
-                <h2 className="mt-1 font-serif text-xl leading-snug">{client.name}</h2>
+                <div className="flex min-w-0 items-start gap-3">
+                  <ClientAvatar name={client.name} logoAssetId={client.logoAssetId} size="md" decorative />
+                  <div className="min-w-0">
+                    <p className="text-xs text-ink-3">{client.kind}</p>
+                    <h2 className="mt-1 break-words font-serif text-xl leading-snug">{client.name}</h2>
+                  </div>
+                </div>
                 <p className="mt-1 font-mono text-xs text-ink-3">{client.taxId || "Sin RUC/DNI"}</p>
                 <p className="mt-2 text-sm text-ink-2">{client.contact || "Sin contacto"} · {client.email || "Sin correo"}</p>
                 <p className="mt-3 text-xs text-ink-3">

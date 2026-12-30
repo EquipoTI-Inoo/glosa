@@ -9,6 +9,13 @@ import type {
   AgentSourceRecord,
 } from "@/lib/agents/types";
 import type { ExtensionTokenRecord, MeetingRecord } from "@/lib/meetings/types";
+import type {
+  BrandAssetRecord,
+  DocTemplateRecord,
+  DocTemplateView,
+  FirmIdentity,
+  FirmIdentityPatch,
+} from "@/lib/identidad/types";
 
 export type FirmRecord = {
   id: string;
@@ -228,6 +235,30 @@ export type DataStore = {
   getMeeting(scope: AccessScope, id: string): Promise<MeetingRecord | null>;
   /** Inserta o actualiza; nunca pisa una reunión de otro estudio. */
   upsertMeeting(meeting: MeetingRecord): Promise<MeetingRecord>;
+
+  // Identidad del estudio, logos y plantillas (todo acotado por firmId)
+  getFirmIdentity(firmId: string): Promise<FirmIdentity | null>;
+  saveFirmIdentity(firmId: string, patch: FirmIdentityPatch, userId: string | null): Promise<FirmIdentity>;
+  /** Cambia el logo del estudio y devuelve el id del logo anterior (para borrarlo). */
+  setFirmLogo(firmId: string, assetId: string | null): Promise<{ previous: string | null }>;
+  createAsset(asset: BrandAssetRecord): Promise<BrandAssetRecord>;
+  getAsset(firmId: string, id: string): Promise<BrandAssetRecord | null>;
+  /** Borra el registro y lo devuelve (quien llama borra el archivo del disco). */
+  deleteAsset(firmId: string, id: string): Promise<BrandAssetRecord | null>;
+  /** Cambia el logo de un cliente del estudio. null si el cliente no existe en el estudio. */
+  setClientLogo(firmId: string, clientId: string, assetId: string | null): Promise<{ previous: string | null } | null>;
+  listTemplates(firmId: string): Promise<DocTemplateView[]>;
+  getTemplate(firmId: string, id: string): Promise<DocTemplateView | null>;
+  createTemplate(template: DocTemplateRecord): Promise<DocTemplateView>;
+  /** Actualiza nombre, tipo, cliente o archivo. null si no existe en el estudio. */
+  updateTemplate(
+    firmId: string,
+    id: string,
+    patch: Partial<Pick<DocTemplateRecord, "name" | "kind" | "clientId" | "assetId">>,
+  ): Promise<DocTemplateView | null>;
+  /** Marca (o desmarca) como predeterminada; desmarca las demás del mismo tipo y cliente. */
+  setDefaultTemplate(firmId: string, id: string, isDefault: boolean): Promise<DocTemplateView | null>;
+  deleteTemplate(firmId: string, id: string): Promise<DocTemplateView | null>;
 
   // Tokens de la extensión
   listExtensionTokens(userId: string): Promise<ExtensionTokenRecord[]>;
