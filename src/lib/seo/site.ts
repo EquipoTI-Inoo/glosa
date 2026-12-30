@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { brandAsset } from "@/lib/brand-assets";
 
 /** URL canónica del sitio, sin barra final. Todo lo absoluto (canonical, OG, JSON-LD, sitemap) sale de aquí. */
 export const SITE_URL = (
@@ -10,7 +11,7 @@ export const SITE_URL = (
 export const SITE_NAME = "LexIA";
 export const SITE_LOCALE = "es_PE";
 export const SITE_LANG = "es-PE";
-export const DEFAULT_OG = "/og/lexia-og.jpg";
+export const DEFAULT_OG = brandAsset("/og/lexia-og.jpg");
 export const DEFAULT_OG_ALT = "LexIA · Inteligencia jurídica con fuentes verificables";
 
 /** Definición estable de la entidad (home, /alexia, schema y llms.txt). */

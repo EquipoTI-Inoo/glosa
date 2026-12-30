@@ -14,17 +14,17 @@
   --noche-3: #1A2A4A;
   --crema: #F6F1EC;
   --crema-2: #EFE8E1;
-  --lavanda: #E8EDF5;
+  --azul-niebla: #E8EDF5;
   --blanco: #FFFFFF;
   --tinta-base: #111D36;
   --tinta-2: #434B5B;
   --tinta-3: #576072;
-  --violeta: #1B2F5B;
-  --violeta-2: #34508A;
-  --violeta-oscuro: #13234A;
-  --durazno: #BFD0EA;
-  --rosa: #DCCFA6;
-  --lila: #C2A15A;
+  --azul: #1B2F5B;
+  --azul-2: #34508A;
+  --azul-oscuro: #13234A;
+  --acero-claro: #BFD0EA;
+  --dorado-claro: #DCCFA6;
+  --dorado: #C2A15A;
   --grad-ink: linear-gradient(100deg, #1B2F5B 0%, #34508A 52%, #7A5C1E 100%);
   --grad-light: linear-gradient(100deg, #BFD0EA 0%, #DCCFA6 48%, #C2A15A 100%);
   --grad: var(--grad-ink);
@@ -684,3 +684,22 @@ html:not(.js-reveal) .pub-line-draw { transform: scaleX(1); }
 }
 .dark .pub .v6-btn-dark { background: #FFFFFF; color: #111D36; }
 .dark .pub .v6-btn-dark:hover { background: #E8EDF5; }
+
+/* Fotografías de /public/fotos (atardeceres con tonos rosados y cálidos): se desaturan para que
+   no compitan con la paleta azul noche con dorado. Cubre <img> directo, next/image
+   (/_next/image?url=%2Ffotos%2F…) y fondos inline con url('/fotos/…'). */
+img[src*="/fotos/"],
+img[src*="%2Ffotos%2F"],
+[style*="/fotos/"] {
+  filter: saturate(0.45) contrast(1.03) brightness(0.97);
+}
+
+/* Atardeceres y anochecer: sin tonos rosados, para integrarse con los velos azul noche. */
+img[src*="/fotos/hero-ciudad-atardecer.jpg"],
+img[src*="%2Ffotos%2Fhero-ciudad-atardecer.jpg"],
+img[src*="/fotos/ciudad-anochecer.jpg"],
+img[src*="%2Ffotos%2Fciudad-anochecer.jpg"],
+[style*="/fotos/hero-ciudad-atardecer.jpg"],
+[style*="/fotos/ciudad-anochecer.jpg"] {
+  filter: grayscale(1) contrast(1.03) brightness(0.97);
+}

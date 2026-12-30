@@ -2,7 +2,7 @@
   color-scheme: light;
   --bg: #f6f1ec;
   --ink: #111d36;
-  --violet: #1b2f5b;
+  --brand: #1b2f5b;
   --card: #ffffff;
 }
 * { box-sizing: border-box; }
@@ -30,7 +30,7 @@ input, select, textarea, button {
   font: inherit;
 }
 button {
-  background: var(--violet);
+  background: var(--brand);
   color: white;
   border: 0;
   cursor: pointer;

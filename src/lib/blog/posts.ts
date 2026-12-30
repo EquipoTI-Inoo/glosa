@@ -1,3 +1,4 @@
+import { brandAsset } from "@/lib/brand-assets";
 import type { BlogPost } from "@/lib/blog/types";
 import { post as p1 } from "@/content/blog/inteligencia-artificial-para-abogados-peru";
 import { post as p2 } from "@/content/blog/como-verificar-citas-ia-juridica";
@@ -65,5 +66,5 @@ export function formatDate(iso: string) {
 
 /** Imagen Open Graph 1200×630 por artículo (generada por scripts/generate-og.mjs). */
 export function ogImageFor(slug: string) {
-  return `/og/blog/${slug}.jpg`;
+  return brandAsset(`/og/blog/${slug}.jpg`);
 }
