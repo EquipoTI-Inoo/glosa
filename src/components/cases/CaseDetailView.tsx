@@ -4,6 +4,7 @@ import { SquarePen, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { CaseIdentity } from "@/components/cases/CaseIdentity";
+import { ClientAvatar } from "@/components/identidad/ClientAvatar";
 import { WordEditor } from "@/components/editor/WordEditor";
 import { REPRESENTED_PARTIES, casePrimaryLabel } from "@/lib/cases/display";
 import { useOps } from "@/lib/store/ops";
@@ -101,7 +102,11 @@ export function CaseDetailView({ caseId }: { caseId: string }) {
       <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="font-serif text-[26px] leading-tight sm:text-[28px]">{draft.tag || draft.title}</h1>
-          <div className="mt-1">
+          <div className="mt-1 flex min-w-0 items-center gap-2">
+            {(() => {
+              const owner = clients.find((client) => client.id === draft.clientId);
+              return owner ? <ClientAvatar name={owner.name} logoAssetId={owner.logoAssetId} size="sm" /> : null;
+            })()}
             <CaseIdentity matter={draft} />
           </div>
         </div>
@@ -342,7 +347,7 @@ export function CaseDetailView({ caseId }: { caseId: string }) {
 
       {open && (
         <div className="mt-6 h-[70vh] overflow-hidden rounded-[12px] border border-border">
-          <WordEditor docId={open.id} title={open.title} initialText={open.body} />
+          <WordEditor docId={open.id} title={open.title} initialText={open.body} matterId={caseId} />
         </div>
       )}
     </div>

@@ -34,7 +34,7 @@ export function AlexiaAskBar() {
       <form
         data-tour="alexia-bar"
         onSubmit={onSubmit}
-        className="alexia-ask-pill pointer-events-auto flex w-full max-w-[720px] items-center gap-2 rounded-full border border-[#1B2F5B]/25 bg-white/95 px-2 py-1.5 shadow-lg backdrop-blur-md transition-[border-color,box-shadow] focus-within:border-[#1B2F5B] focus-within:ring-2 focus-within:ring-[#1B2F5B]/20"
+        className="alexia-ask-pill pointer-events-auto flex w-full max-w-[720px] items-center gap-2 rounded-full border border-[#1B2F5B]/25 bg-white/95 dark:border-white/15 dark:bg-[#111D36]/95 px-2 py-1.5 shadow-lg backdrop-blur-md transition-[border-color,box-shadow] focus-within:border-[#1B2F5B] focus-within:ring-2 focus-within:ring-[#1B2F5B]/20"
       >
         <button
           type="button"
@@ -51,7 +51,7 @@ export function AlexiaAskBar() {
           aria-label="Pregunta para Alexia"
           className="alexia-ask-input min-w-0 flex-1 border-0 bg-transparent text-sm text-ink shadow-none outline-none ring-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0"
         />
-        <button type="submit" className="rounded-full bg-[#1B2F5B] px-3 py-1.5 text-xs font-medium text-white">
+        <button type="submit" className="rounded-full bg-[#1B2F5B] px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#2A4478] dark:bg-[#34508A] dark:hover:bg-[#4262A0]">
           Enviar
         </button>
       </form>

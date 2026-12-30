@@ -8,8 +8,8 @@ export const iconControlClass =
   "relative inline-flex h-9 min-w-9 shrink-0 items-center justify-center gap-1.5 rounded-md border text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50 sm:h-8 sm:min-w-8";
 
 const variants = {
-  default: "border-line bg-surface text-ink hover:bg-surface-2",
-  primary: "border-primary bg-primary px-3 font-medium text-primary-fg hover:opacity-95",
+  default: "border-line bg-surface text-ink hover:border-border-strong hover:bg-surface-2",
+  primary: "border-primary bg-primary px-3 font-medium text-primary-fg hover:border-primary-hover hover:bg-primary-hover",
   active: "border-primary bg-primary-subtle text-primary-text",
 };
 

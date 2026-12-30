@@ -30,19 +30,21 @@
   --grad: var(--grad-ink);
   --grad-btn: linear-gradient(135deg, #34508A 0%, #13234A 100%);
 
-  /* Tokens de aplicación (modo claro crema) */
-  --bg: #F6F1EC;
+  /* Tokens de aplicación (modo claro neutro frío, estilo dashboard). La web pública usa sus propios --p-*. */
+  --bg: #F4F6FA;
   --surface: #FFFFFF;
-  --surface-2: #EFE8E1;
-  --surface-3: #E6DDD4;
-  --border: rgba(17, 29, 54, 0.10);
-  --border-strong: rgba(17, 29, 54, 0.18);
+  --surface-2: #F0F3F8;
+  --surface-3: #E3E8EF;
+  --border: #E3E8EF;
+  --border-strong: #CBD3DF;
+  /* Foco: dorado como acento puntual (AA sobre blanco y #F4F6FA). */
+  --focus: #7A5C1E;
   --ink: #111D36;
   --ink-2: #434B5B;
   --ink-3: #576072;
 
   --primary: #1B2F5B;
-  --primary-hover: #13234A;
+  --primary-hover: #2A4478;
   --primary-fg: #FFFFFF;
   --primary-text: #13234A;
   --primary-subtle: #E8EDF5;
@@ -73,22 +75,22 @@
   --redline-del-solid: #C93549;
 
   /* Alias shadcn/ui */
-  --background: #F6F1EC;
+  --background: #F4F6FA;
   --foreground: #111D36;
   --card: #FFFFFF;
   --card-foreground: #111D36;
   --popover: #FFFFFF;
   --popover-foreground: #111D36;
   --primary-foreground: #FFFFFF;
-  --secondary: #EFE8E1;
+  --secondary: #F0F3F8;
   --secondary-foreground: #111D36;
-  --muted: #EFE8E1;
+  --muted: #F0F3F8;
   --muted-foreground: #434B5B;
   --accent: #E8EDF5;
   --accent-foreground: #111D36;
   --destructive: #B42336;
   --destructive-foreground: #FFFFFF;
-  --input: rgba(17, 29, 54, 0.16);
+  --input: #CBD3DF;
   --ring: #1B2F5B;
 
   /* Sidebar siempre azul noche v6 */
@@ -108,8 +110,8 @@
   --radius-lg: 16px;
   --radius-xl: 20px;
   --elev-hairline: 0 0 0 1px var(--border);
-  --elev-sm: 0 14px 32px -24px rgba(17, 29, 54, 0.25);
-  --elev-pop: 0 20px 44px -20px rgba(17, 29, 54, 0.3), 0 0 0 1px var(--border);
+  --elev-sm: 0 1px 2px rgba(15, 30, 61, 0.05);
+  --elev-pop: 0 12px 32px -12px rgba(15, 30, 61, 0.22), 0 0 0 1px var(--border);
   color-scheme: light;
 
   /* Tipografías v6 */
@@ -125,12 +127,13 @@
   --surface-3: #24365C;
   --border: rgba(255, 255, 255, 0.12);
   --border-strong: rgba(255, 255, 255, 0.22);
+  --focus: #C2A15A;
   --ink: #F5F7FB;
   --ink-2: #C0C9D7;
   --ink-3: #97A2B4;
 
   --primary: #34508A;
-  --primary-hover: #1B2F5B;
+  --primary-hover: #4262A0;
   --primary-fg: #FFFFFF;
   --primary-text: #B7C8E8;
   --primary-subtle: #1A2A4A;
@@ -270,7 +273,9 @@
 .dark .pub-bg, .dark .pub-bg-2, .dark .pub-lav, .dark .pub-card { --grad: var(--grad-light); }
 /* Superficie crema fija (formulario de acceso): sigue clara en modo oscuro. */
 .bg-\[\#F6F1EC\] { --grad: var(--grad-ink); }
+.bg-\[\#F4F6FA\] { --grad: var(--grad-ink); }
 .dark .bg-\[\#F6F1EC\] .v6-eyebrow { color: #7A5C1E; }
+.dark .bg-\[\#F4F6FA\] .v6-eyebrow { color: #7A5C1E; }
 
 /* ---------- Base ---------- */
 @layer base {
@@ -431,8 +436,68 @@
 html, body { min-height: 100%; }
 
 :focus-visible {
-  outline: 2px solid var(--ring);
+  outline: 2px solid var(--focus, var(--ring));
   outline-offset: 2px;
+}
+
+/* ---------- Controles de la plataforma: transiciones de 150 ms ---------- */
+@layer base {
+  :where(button, [role="tab"], a, input, select, textarea, summary):where(:not(.pub *)) {
+    transition-property: color, background-color, border-color, box-shadow, opacity, transform;
+    transition-duration: 150ms;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(button, [role="tab"], a, input, select, textarea, summary):where(:not(.pub *)) { transition: none !important; }
+}
+
+/* Pestañas segmentadas (segmented control) y badge de conteo. */
+@layer components {
+  .seg-tabs {
+    display: inline-flex;
+    flex-wrap: wrap;
+    max-width: 100%;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    box-shadow: var(--elev-sm);
+  }
+  .seg-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border-radius: 7px;
+    padding: 6px 12px;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 500;
+    color: var(--ink-2);
+    transition: background-color 150ms ease, color 150ms ease;
+  }
+  .seg-tab:hover { background: var(--surface-2); color: var(--ink); }
+  .seg-tab[aria-selected="true"] {
+    background: var(--primary);
+    color: var(--primary-fg);
+    box-shadow: inset 0 -2px 0 var(--dorado);
+  }
+  .count-badge {
+    display: inline-flex;
+    min-width: 1.25rem;
+    height: 1.25rem;
+    align-items: center;
+    justify-content: center;
+    padding: 0 6px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    background: var(--surface-3);
+    color: var(--ink);
+  }
+  .seg-tab[aria-selected="true"] .count-badge { background: #FFFFFF; color: #1B2F5B; }
 }
 
 .skip-link {
@@ -489,7 +554,7 @@ html, body { min-height: 100%; }
 
 /* Vista amplia del redactor: hoja centrada, lectura cómoda en claro y oscuro. */
 .word-editor-expanded .word-page {
-  background: #FFFcf8;
+  background: #FFFFFF;
   color: #111D36;
   box-shadow: 0 24px 50px -28px rgba(17, 29, 54, 0.45);
 }
@@ -502,7 +567,7 @@ html, body { min-height: 100%; }
   background: #0A1428;
 }
 .dark .word-editor-expanded .word-page {
-  background: #F7F3EE;
+  background: #F8FAFC;
   border-color: rgba(255, 255, 255, 0.12);
 }
 
@@ -567,6 +632,20 @@ html, body { min-height: 100%; }
    Animaciones: solo transform y opacity; contenido visible sin JS.
    ============================================================ */
 .pub {
+  /* Conserva los tokens compartidos originales de la web pública. */
+  --bg: #F6F1EC;
+  --background: #F6F1EC;
+  --surface-2: #EFE8E1;
+  --surface-3: #E6DDD4;
+  --secondary: #EFE8E1;
+  --muted: #EFE8E1;
+  --border: rgba(17, 29, 54, 0.10);
+  --border-strong: rgba(17, 29, 54, 0.18);
+  --input: rgba(17, 29, 54, 0.16);
+  --primary-hover: #13234A;
+  --focus: var(--ring);
+  --elev-sm: 0 14px 32px -24px rgba(17, 29, 54, 0.25);
+  --elev-pop: 0 20px 44px -20px rgba(17, 29, 54, 0.3), 0 0 0 1px var(--border);
   --p-bg: #F6F1EC;
   --p-bg-2: #EFE8E1;
   --p-lav: #E8EDF5;
@@ -583,6 +662,19 @@ html, body { min-height: 100%; }
   color: var(--p-ink);
 }
 .dark .pub {
+  --bg: #0A1428;
+  --background: #0A1428;
+  --surface-2: #1A2A4A;
+  --surface-3: #24365C;
+  --secondary: #1A2A4A;
+  --muted: #1A2A4A;
+  --border: rgba(255, 255, 255, 0.12);
+  --border-strong: rgba(255, 255, 255, 0.22);
+  --input: rgba(255, 255, 255, 0.22);
+  --primary-hover: #1B2F5B;
+  --focus: var(--ring);
+  --elev-sm: none;
+  --elev-pop: 0 20px 44px -16px rgba(0, 0, 0, 0.65), 0 0 0 1px var(--border);
   --p-bg: #0A1428;
   --p-bg-2: #111D36;
   --p-lav: #0E1931;
@@ -700,4 +792,27 @@ img[src*="%2Ffotos%2Fciudad-anochecer.jpg"],
 [style*="/fotos/hero-ciudad-atardecer.jpg"],
 [style*="/fotos/ciudad-anochecer.jpg"] {
   filter: grayscale(1) contrast(1.03) brightness(0.97);
+}
+
+/* Hojas membretadas: encabezado/pie aproximados del .docx y vista previa de plantillas. */
+.letterhead-html { color: #111D36; font-size: 10.5pt; line-height: 1.35; overflow-wrap: anywhere; }
+.letterhead-html p { margin: 0; min-height: 1em; }
+.letterhead-html table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.letterhead-html td, .letterhead-html th { vertical-align: middle; padding: 2px 4px; }
+.letterhead-html img { max-width: 100%; height: auto; }
+.letterhead-body p { margin: 0 0 0.6em; }
+.letterhead-body h1, .letterhead-body h2, .letterhead-body h3 { font-weight: 700; margin: 0.6em 0 0.3em; }
+.letterhead-body ul { list-style: disc; padding-left: 1.4em; }
+.letterhead-body ol { list-style: decimal; padding-left: 1.4em; }
+.letterhead-body td, .letterhead-body th { border: 1px solid rgba(17, 29, 54, 0.14); padding: 4px 6px; }
+.word-letterhead-header { margin-bottom: 14px; }
+.word-letterhead-footer { margin-top: 18px; }
+@media (max-width: 640px) {
+  .letterhead-html { font-size: 9pt; }
+}
+
+/* Hoja membretada aplicada en el editor de escritos */
+.letterhead-editor-header,
+.letterhead-editor-footer {
+  min-width: 0;
 }

@@ -59,6 +59,20 @@ export async function saveUpload(file: File) {
   return { storedName, size: buffer.length, buffer };
 }
 
+/** Guarda bytes ya validados con una extensión fija (uuid + ext). Nunca usa el nombre del usuario. */
+export async function saveBytes(bytes: Buffer, ext: string) {
+  if (!/^\.[a-z0-9]{2,5}$/.test(ext)) throw new Error("Extensión de archivo inválida.");
+  const storedName = `${randomUUID()}${ext}`;
+  const dir = storageDir();
+  await mkdir(dir, { recursive: true });
+  const target = path.resolve(dir, storedName);
+  if (!insideDir(dir, target)) {
+    throw new Error("Ruta de almacenamiento inválida.");
+  }
+  await writeFile(target, bytes);
+  return { storedName, size: bytes.length };
+}
+
 export async function readStoredFile(storedName: string) {
   if (!storedName || storedName.includes("..") || storedName.includes("/") || storedName.includes("\\")) {
     throw new Error("Nombre de archivo inválido.");

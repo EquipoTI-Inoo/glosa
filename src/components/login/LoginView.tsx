@@ -121,7 +121,7 @@ export function LoginView() {
   }
 
   return (
-    <main className="grid min-h-dvh w-full overflow-x-hidden bg-[#F6F1EC] text-[#111D36] lg:grid-cols-2">
+    <main className="grid min-h-dvh w-full overflow-x-hidden bg-[#F4F6FA] text-[#111D36] lg:grid-cols-2">
       <section className="relative flex flex-col justify-between overflow-hidden bg-[#0A1428] px-6 py-8 text-white sm:px-10 sm:py-10 lg:px-14 lg:py-12">
         <div
           aria-hidden="true"
@@ -172,7 +172,7 @@ export function LoginView() {
         </div>
       </section>
 
-      <section className="flex items-center justify-center bg-[#F6F1EC] px-5 py-10 sm:px-10">
+      <section className="flex items-center justify-center bg-[#F4F6FA] px-5 py-10 sm:px-10">
         {twoFactor ? (
           <form onSubmit={(event) => void onSubmitCode(event)} noValidate className="w-full max-w-[420px]">
             <span className="v6-eyebrow">Verificación en dos pasos</span>
@@ -224,7 +224,7 @@ export function LoginView() {
                   setCode("");
                   setError(null);
                 }}
-                className="flex h-12 w-full items-center justify-center gap-2 rounded-[12px] border border-[#111D36]/12 bg-white font-display text-[14px] font-bold text-[#111D36] transition hover:bg-[#EFE8E1]"
+                className="flex h-12 w-full items-center justify-center gap-2 rounded-[12px] border border-[#111D36]/12 bg-white font-display text-[14px] font-bold text-[#111D36] transition hover:bg-[#F0F3F8]"
               >
                 <ArrowLeft size={15} aria-hidden="true" />
                 Volver
@@ -320,7 +320,7 @@ export function LoginView() {
               type="button"
               disabled={busy}
               onClick={() => void authenticate("/chat")}
-              className="flex h-12 w-full items-center justify-center rounded-[12px] border border-[#111D36]/12 bg-white font-display text-[14px] font-bold text-[#111D36] transition hover:bg-[#EFE8E1]"
+              className="flex h-12 w-full items-center justify-center rounded-[12px] border border-[#111D36]/12 bg-white font-display text-[14px] font-bold text-[#111D36] transition hover:bg-[#F0F3F8]"
             >
               Ir directo a Alexia
             </button>

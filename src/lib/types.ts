@@ -21,6 +21,8 @@ export type Client = {
   phone: string;
   notes: string;
   updatedAt: string;
+  /** Logo del cliente (id del archivo en /api/identidad/archivos). null o ausente = iniciales. */
+  logoAssetId?: string | null;
 };
 
 export type RepresentedParty =

@@ -12,8 +12,10 @@ import {
   RefreshCw,
   ShieldCheck,
   ShieldOff,
+  Stamp,
   UserRound,
 } from "lucide-react";
+import Link from "next/link";
 import { ChangePasswordDialog } from "@/components/auth/ChangePasswordDialog";
 import { TourSettings } from "@/components/tour/TourSettings";
 import { Page, PageHeader } from "@/components/ui/PageHeader";
@@ -349,7 +351,7 @@ function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () => void 
   }
 
   return (
-    <div className="rounded-[12px] border border-[#C2A15A]/50 bg-[#FBF7EC] p-4 text-[#111D36] dark:bg-[#1B2F5B]/30 dark:text-ink">
+    <div className="rounded-[12px] border border-[#C2A15A]/50 bg-surface p-4 text-[#111D36] dark:bg-[#1B2F5B]/30 dark:text-ink">
       <h3 ref={headingRef} tabIndex={-1} className="font-display text-[15px] font-bold outline-none">
         Guarda tus códigos de recuperación
       </h3>
@@ -658,6 +660,16 @@ function SettingsSection() {
     <div className="space-y-5 pt-2">
       <h2 className="font-display text-[18px] font-bold text-ink">Ajustes</h2>
       <TourSettings />
+      <Section
+        icon={<Stamp size={17} />}
+        title="Identidad y plantillas"
+        description="Logo y datos de membrete del estudio, logos de clientes, hojas membretadas y plantillas para tus oficios y escritos."
+      >
+        <Link href="/identidad" className={primaryBtn}>
+          <Stamp size={15} aria-hidden="true" />
+          Abrir identidad y plantillas
+        </Link>
+      </Section>
       <Section
         icon={<Puzzle size={17} />}
         title="Extensión de Google Chrome"

@@ -15,6 +15,7 @@ import {
   NotebookPen,
   Orbit,
   Scale,
+  Stamp,
   ShieldCheck,
   Wrench,
 } from "lucide-react";
@@ -56,6 +57,7 @@ export const navGroups = [
       { href: "/redactor", label: "Redactor", icon: FilePenLine },
       { href: "/revisor", label: "Revisor y redline", icon: Scale },
       { href: "/asistente-documental", label: "Asistente documental", icon: FileSearch },
+      { href: "/identidad", label: "Identidad y plantillas", icon: Stamp },
       ...(features.dueDiligence ? [{ href: "/due-diligence", label: "Due diligence", icon: Scale }] : []),
       ...(features.playbook ? [{ href: "/playbook", label: "Playbook", icon: Scale }] : []),
     ],

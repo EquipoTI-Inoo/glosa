@@ -12,6 +12,16 @@ import type {
 import { normalizeAgent } from "@/lib/agents/studio";
 import type { ExtensionTokenRecord, MeetingRecord } from "@/lib/meetings/types";
 import type { Agreement } from "@/lib/modules/types";
+import {
+  EMPTY_IDENTITY,
+  TEMPLATE_KIND_VALUES,
+  type AssetFormat,
+  type BrandAssetRecord,
+  type DocTemplateRecord,
+  type DocTemplateView,
+  type FirmIdentity,
+  type TemplateKind,
+} from "@/lib/identidad/types";
 import type {
   AccessScope,
   CaseDeadlineRecord,
@@ -126,8 +136,62 @@ function mapClient(row: QueryResultRow): Client {
     phone: row.phone,
     notes: row.notes,
     updatedAt: limaDate(row.updated_at),
+    logoAssetId: row.logo_asset_id ?? null,
   };
 }
+
+function mapIdentity(row: QueryResultRow | undefined): FirmIdentity {
+  if (!row) return { ...EMPTY_IDENTITY };
+  return {
+    legalName: row.legal_name ?? "",
+    ruc: row.ruc ?? "",
+    address: row.address ?? "",
+    phone: row.phone ?? "",
+    email: row.email ?? "",
+    website: row.website ?? "",
+    logoAssetId: row.logo_asset_id ?? null,
+    updatedAt: iso(row.updated_at),
+  };
+}
+
+function mapAsset(row: QueryResultRow): BrandAssetRecord {
+  return {
+    id: row.id,
+    firmId: row.firm_id,
+    purpose: row.purpose,
+    originalName: row.original_name,
+    storedName: row.stored_name,
+    format: row.format as AssetFormat,
+    mime: row.mime,
+    size: Number(row.size) || 0,
+    createdBy: row.created_by ?? null,
+    createdAt: iso(row.created_at) ?? new Date().toISOString(),
+  };
+}
+
+function mapTemplate(row: QueryResultRow): DocTemplateView {
+  const kind = TEMPLATE_KIND_VALUES.includes(row.kind) ? (row.kind as TemplateKind) : "otro";
+  return {
+    id: row.id,
+    name: row.name,
+    kind,
+    clientId: row.client_id ?? null,
+    assetId: row.asset_id,
+    isDefault: row.is_default === true,
+    createdBy: row.created_by ?? null,
+    createdAt: iso(row.created_at) ?? "",
+    updatedAt: iso(row.updated_at) ?? "",
+    fileName: row.asset_original_name,
+    format: row.asset_format as AssetFormat,
+    size: Number(row.asset_size) || 0,
+  };
+}
+
+const TEMPLATE_SELECT = `
+  SELECT t.*, a.original_name AS asset_original_name, a.format AS asset_format, a.size AS asset_size
+  FROM doc_templates t
+  JOIN brand_assets a ON a.id = t.asset_id AND a.firm_id = t.firm_id
+`;
 
 function mapCase(row: QueryResultRow): Matter {
   return {
@@ -238,6 +302,7 @@ async function threadsWithMessages(rows: QueryResultRow[]): Promise<ThreadRecord
 
 const postgresCore: Omit<
   DataStore,
+  | IdentityMethods
   | "listAgents"
   | "getAgent"
   | "upsertAgent"
@@ -926,7 +991,248 @@ function mapProposal(row: QueryResultRow): AgentProposalRecord {
   };
 }
 
-export const postgresStore: DataStore = Object.assign(postgresCore, {
+type IdentityMethods =
+  | "getFirmIdentity"
+  | "saveFirmIdentity"
+  | "setFirmLogo"
+  | "createAsset"
+  | "getAsset"
+  | "deleteAsset"
+  | "setClientLogo"
+  | "listTemplates"
+  | "getTemplate"
+  | "createTemplate"
+  | "updateTemplate"
+  | "setDefaultTemplate"
+  | "deleteTemplate";
+
+/** Identidad del estudio, logos y plantillas. Toda consulta filtra por firm_id. */
+const postgresIdentity: Pick<DataStore, IdentityMethods> = {
+  async getFirmIdentity(firmId: string) {
+    const firm = await getPool().query("SELECT 1 FROM firms WHERE id = $1", [firmId]);
+    if (!firm.rowCount) return null;
+    const result = await getPool().query("SELECT * FROM firm_identity WHERE firm_id = $1", [firmId]);
+    return mapIdentity(result.rows[0]);
+  },
+  async saveFirmIdentity(firmId: string, patch: Omit<FirmIdentity, "logoAssetId" | "updatedAt">, userId: string | null) {
+    const result = await getPool().query(
+      `INSERT INTO firm_identity (firm_id, legal_name, ruc, address, phone, email, website, updated_by, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW())
+       ON CONFLICT (firm_id) DO UPDATE SET
+         legal_name = EXCLUDED.legal_name,
+         ruc = EXCLUDED.ruc,
+         address = EXCLUDED.address,
+         phone = EXCLUDED.phone,
+         email = EXCLUDED.email,
+         website = EXCLUDED.website,
+         updated_by = EXCLUDED.updated_by,
+         updated_at = NOW()
+       RETURNING *`,
+      [firmId, patch.legalName, patch.ruc, patch.address, patch.phone, patch.email, patch.website, userId],
+    );
+    return mapIdentity(result.rows[0]);
+  },
+  async setFirmLogo(firmId: string, assetId: string | null) {
+    const client = await getPool().connect();
+    try {
+      await client.query("BEGIN");
+      const current = await client.query("SELECT logo_asset_id FROM firm_identity WHERE firm_id = $1 FOR UPDATE", [firmId]);
+      const previous: string | null = current.rows[0]?.logo_asset_id ?? null;
+      await client.query(
+        `INSERT INTO firm_identity (firm_id, logo_asset_id, updated_at)
+         VALUES ($1, (SELECT id FROM brand_assets WHERE id = $2 AND firm_id = $1), NOW())
+         ON CONFLICT (firm_id) DO UPDATE SET logo_asset_id = EXCLUDED.logo_asset_id, updated_at = NOW()`,
+        [firmId, assetId],
+      );
+      await client.query("COMMIT");
+      return { previous };
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+  },
+  async createAsset(asset: BrandAssetRecord) {
+    const result = await getPool().query(
+      `INSERT INTO brand_assets (id, firm_id, purpose, original_name, stored_name, format, mime, size, created_by, created_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+       RETURNING *`,
+      [
+        asset.id,
+        asset.firmId,
+        asset.purpose,
+        asset.originalName,
+        asset.storedName,
+        asset.format,
+        asset.mime,
+        asset.size,
+        asset.createdBy,
+        asset.createdAt,
+      ],
+    );
+    return mapAsset(result.rows[0]);
+  },
+  async getAsset(firmId: string, id: string) {
+    const result = await getPool().query("SELECT * FROM brand_assets WHERE id = $1 AND firm_id = $2", [id, firmId]);
+    return result.rows[0] ? mapAsset(result.rows[0]) : null;
+  },
+  async deleteAsset(firmId: string, id: string) {
+    // firm_identity.logo_asset_id y clients.logo_asset_id pasan a NULL por ON DELETE SET NULL.
+    const result = await getPool().query("DELETE FROM brand_assets WHERE id = $1 AND firm_id = $2 RETURNING *", [id, firmId]);
+    return result.rows[0] ? mapAsset(result.rows[0]) : null;
+  },
+  async setClientLogo(firmId: string, clientId: string, assetId: string | null) {
+    const client = await getPool().connect();
+    try {
+      await client.query("BEGIN");
+      const current = await client.query("SELECT logo_asset_id FROM clients WHERE id = $1 AND firm_id = $2 FOR UPDATE", [
+        clientId,
+        firmId,
+      ]);
+      if (!current.rowCount) {
+        await client.query("ROLLBACK");
+        return null;
+      }
+      const previous: string | null = current.rows[0].logo_asset_id ?? null;
+      await client.query(
+        `UPDATE clients SET logo_asset_id = (SELECT id FROM brand_assets WHERE id = $3 AND firm_id = $2)
+         WHERE id = $1 AND firm_id = $2`,
+        [clientId, firmId, assetId],
+      );
+      await client.query("COMMIT");
+      return { previous };
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+  },
+  async listTemplates(firmId: string) {
+    const result = await getPool().query(`${TEMPLATE_SELECT} WHERE t.firm_id = $1 ORDER BY t.name ASC`, [firmId]);
+    return result.rows.map(mapTemplate);
+  },
+  async getTemplate(firmId: string, id: string) {
+    const result = await getPool().query(`${TEMPLATE_SELECT} WHERE t.id = $1 AND t.firm_id = $2`, [id, firmId]);
+    return result.rows[0] ? mapTemplate(result.rows[0]) : null;
+  },
+  async createTemplate(template: DocTemplateRecord) {
+    const client = await getPool().connect();
+    try {
+      await client.query("BEGIN");
+      if (template.clientId) {
+        const owner = await client.query("SELECT 1 FROM clients WHERE id = $1 AND firm_id = $2", [template.clientId, template.firmId]);
+        if (!owner.rowCount) throw new Error("Cliente no encontrado.");
+      }
+      const asset = await client.query("SELECT 1 FROM brand_assets WHERE id = $1 AND firm_id = $2", [template.assetId, template.firmId]);
+      if (!asset.rowCount) throw new Error("Archivo de la plantilla no encontrado.");
+      if (template.isDefault) {
+        await client.query(
+          `UPDATE doc_templates SET is_default = FALSE
+           WHERE firm_id = $1 AND kind = $2 AND COALESCE(client_id, '') = COALESCE($3::text, '') AND is_default`,
+          [template.firmId, template.kind, template.clientId],
+        );
+      }
+      await client.query(
+        `INSERT INTO doc_templates (id, firm_id, name, kind, client_id, asset_id, is_default, created_by, created_at, updated_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+        [
+          template.id,
+          template.firmId,
+          template.name,
+          template.kind,
+          template.clientId,
+          template.assetId,
+          template.isDefault,
+          template.createdBy,
+          template.createdAt,
+          template.updatedAt,
+        ],
+      );
+      await client.query("COMMIT");
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+    const saved = await postgresIdentity.getTemplate(template.firmId, template.id);
+    if (!saved) throw new Error("No se pudo guardar la plantilla.");
+    return saved;
+  },
+  async updateTemplate(
+    firmId: string,
+    id: string,
+    patch: Partial<Pick<DocTemplateRecord, "name" | "kind" | "clientId" | "assetId">>,
+  ) {
+    const current = await postgresIdentity.getTemplate(firmId, id);
+    if (!current) return null;
+    if (patch.clientId) {
+      const owner = await getPool().query("SELECT 1 FROM clients WHERE id = $1 AND firm_id = $2", [patch.clientId, firmId]);
+      if (!owner.rowCount) throw new Error("Cliente no encontrado.");
+    }
+    if (patch.assetId) {
+      const asset = await getPool().query("SELECT 1 FROM brand_assets WHERE id = $1 AND firm_id = $2", [patch.assetId, firmId]);
+      if (!asset.rowCount) throw new Error("Archivo no encontrado.");
+    }
+    const name = patch.name ?? current.name;
+    const kind = patch.kind ?? current.kind;
+    const clientId = patch.clientId !== undefined ? patch.clientId : current.clientId;
+    const assetId = patch.assetId ?? current.assetId;
+    // Al cambiar de tipo o de cliente deja de ser predeterminada (evita dos en el mismo grupo).
+    const regrouped = kind !== current.kind || clientId !== current.clientId;
+    await getPool().query(
+      `UPDATE doc_templates
+       SET name = $3, kind = $4, client_id = $5, asset_id = $6,
+           is_default = CASE WHEN $7::boolean THEN FALSE ELSE is_default END, updated_at = NOW()
+       WHERE id = $1 AND firm_id = $2`,
+      [id, firmId, name, kind, clientId, assetId, regrouped],
+    );
+    return postgresIdentity.getTemplate(firmId, id);
+  },
+  async setDefaultTemplate(firmId: string, id: string, isDefault: boolean) {
+    const client = await getPool().connect();
+    try {
+      await client.query("BEGIN");
+      const found = await client.query("SELECT kind, client_id FROM doc_templates WHERE id = $1 AND firm_id = $2 FOR UPDATE", [
+        id,
+        firmId,
+      ]);
+      if (!found.rowCount) {
+        await client.query("ROLLBACK");
+        return null;
+      }
+      if (isDefault) {
+        await client.query(
+          `UPDATE doc_templates SET is_default = FALSE
+           WHERE firm_id = $1 AND kind = $2 AND COALESCE(client_id, '') = COALESCE($3::text, '') AND is_default AND id <> $4`,
+          [firmId, found.rows[0].kind, found.rows[0].client_id, id],
+        );
+      }
+      await client.query("UPDATE doc_templates SET is_default = $3, updated_at = NOW() WHERE id = $1 AND firm_id = $2", [
+        id,
+        firmId,
+        isDefault,
+      ]);
+      await client.query("COMMIT");
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+    return postgresIdentity.getTemplate(firmId, id);
+  },
+  async deleteTemplate(firmId: string, id: string) {
+    const current = await postgresIdentity.getTemplate(firmId, id);
+    if (!current) return null;
+    await getPool().query("DELETE FROM doc_templates WHERE id = $1 AND firm_id = $2", [id, firmId]);
+    return current;
+  },
+};
+
+export const postgresStore: DataStore = Object.assign(postgresCore, postgresIdentity, {
   async listAgents(firmId: string) {
     const result = await getPool().query(
       "SELECT * FROM agents WHERE firm_id = $1 AND archived_at IS NULL ORDER BY name ASC",

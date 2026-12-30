@@ -28,6 +28,7 @@ export const PRIVATE_ROUTES = [
   "/horas",
   "/usuarios",
   "/perfil",
+  "/identidad",
 ] as const;
 
 export const NOINDEX_HEADER = { key: "X-Robots-Tag", value: "noindex, nofollow" } as const;
