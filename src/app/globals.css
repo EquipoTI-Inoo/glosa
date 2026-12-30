@@ -519,37 +519,35 @@ html, body { min-height: 100%; }
   .agent-face .agent-eyes.agent-busy { animation: none; }
 }
 
-/* Personaje de Alexia (AlexiaAvatar.tsx): respiración, parpadeo y pulso según el ánimo. */
+/* Personaje de Alexia (AlexiaAvatar.tsx): parpadeo y mirada según el ánimo. */
 .alexia-avatar { overflow: visible; }
 .alexia-avatar-body,
-.alexia-avatar-eyes,
-.alexia-avatar-spark { transform-box: fill-box; transform-origin: center; }
-.alexia-avatar.is-idle .alexia-avatar-body { animation: alexia-breathe 3.8s ease-in-out infinite; }
-.alexia-avatar.is-idle .alexia-avatar-eyes { animation: alexia-blink 5.4s ease-in-out infinite; }
-.alexia-avatar.is-thinking .alexia-avatar-body { animation: alexia-breathe 2.1s ease-in-out infinite; }
-.alexia-avatar.is-thinking .alexia-avatar-spark { animation: alexia-spark 1.5s ease-in-out infinite; }
-.alexia-avatar.is-thinking .alexia-avatar-eyes { transform: translateY(-1.4px); }
-.alexia-avatar.is-active .alexia-avatar-ring { opacity: 0.85; }
+.alexia-avatar-eyes { transform-box: fill-box; transform-origin: center; }
+.alexia-avatar.is-idle .alexia-avatar-eyes,
+.alexia-avatar.is-thinking .alexia-avatar-eyes { animation: alexia-blink 5.4s ease-in-out infinite; }
+.alexia-avatar.is-thinking .alexia-avatar-gaze { transform: translate(1.8px, -2px); animation: alexia-gaze 3.6s ease-in-out infinite; }
 .alexia-avatar.is-active .alexia-avatar-eyes { animation: alexia-blink 4.2s ease-in-out infinite; }
-@keyframes alexia-breathe {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.035); }
-}
+.alexia-avatar.is-active .alexia-avatar-gaze { animation: alexia-active 1.8s ease-in-out infinite; }
 @keyframes alexia-blink {
-  0%, 42%, 48%, 100% { transform: scaleY(1); }
-  45% { transform: scaleY(0.12); }
+  0%, 44%, 49%, 100% { transform: scaleY(1); }
+  46.5% { transform: scaleY(0.12); }
 }
-@keyframes alexia-spark {
-  0%, 100% { opacity: 0.55; transform: scale(0.86); }
-  50% { opacity: 1; transform: scale(1.12); }
+@keyframes alexia-gaze {
+  0%, 100% { transform: translate(1.8px, -2px); }
+  50% { transform: translate(0.4px, -2.4px); }
+}
+@keyframes alexia-active {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-0.8px); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .alexia-avatar.is-idle .alexia-avatar-body,
-  .alexia-avatar.is-idle .alexia-avatar-eyes,
-  .alexia-avatar.is-thinking .alexia-avatar-body,
-  .alexia-avatar.is-thinking .alexia-avatar-spark,
-  .alexia-avatar.is-active .alexia-avatar-eyes { animation: none; }
-  .alexia-avatar.is-thinking .alexia-avatar-eyes { transform: none; }
+  .alexia-avatar,
+  .alexia-avatar * {
+    animation: none !important;
+    transition: none !important;
+  }
+  .alexia-avatar .alexia-avatar-gaze { transform: none; }
+  .alexia-avatar.is-thinking .alexia-avatar-gaze { transform: translate(1.8px, -2px); }
 }
 
 /* Emblemas del directorio: el hover realza el tinte de marca. */
