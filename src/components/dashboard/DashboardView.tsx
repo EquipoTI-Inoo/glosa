@@ -139,7 +139,7 @@ export function DashboardView() {
   return (
     <div className="mx-auto w-full max-w-[1240px] space-y-5 px-4 py-5 lg:px-8 lg:py-6">
       {/* Banda de bienvenida compacta (v6 noche + foto, sin degradados en el texto) */}
-      <section className="relative overflow-hidden rounded-[18px] bg-[#120E1B] px-5 py-5 text-white sm:px-6">
+      <section className="relative overflow-hidden rounded-[18px] bg-[#0A1428] px-5 py-5 text-white sm:px-6">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-60"
@@ -148,7 +148,7 @@ export function DashboardView() {
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0"
-          style={{ background: "linear-gradient(100deg, rgba(18,14,27,0.94) 0%, rgba(18,14,27,0.82) 60%, rgba(27,22,38,0.7) 100%)" }}
+          style={{ background: "linear-gradient(100deg, rgba(10,20,40,0.94) 0%, rgba(10,20,40,0.82) 60%, rgba(17,29,54,0.7) 100%)" }}
         />
         <div className="relative z-10 flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
           <div className="flex min-w-0 items-start gap-3">

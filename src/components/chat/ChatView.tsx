@@ -573,11 +573,11 @@ export function ChatView({ variant = "page" }: { variant?: "page" | "drawer" }) 
                       }}
                       className={cn(
                         "block w-full rounded-[12px] border bg-card p-3.5 text-left transition",
-                        active ? "border-[#6D3BE6] ring-1 ring-[#6D3BE6]/20" : "border-border hover:border-border-strong",
+                        active ? "border-[#1B2F5B] ring-1 ring-[#1B2F5B]/20" : "border-border hover:border-border-strong",
                       )}
                     >
                       <div className="flex items-start gap-2">
-                        <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-[12px] bg-[#7C4DF0] font-mono text-[12px] text-white">
+                        <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-[12px] bg-[#34508A] font-mono text-[12px] text-white">
                           {idx + 1}
                         </span>
                         <span className="text-[13px] font-medium leading-snug text-ink">{citation.title}</span>
@@ -593,14 +593,14 @@ export function ChatView({ variant = "page" }: { variant?: "page" | "drawer" }) 
         </div>
 
         <div className="mt-auto pt-5">
-          <div className="rounded-[12px] bg-[#1B1626] p-4 text-[#F4F3F1]">
+          <div className="rounded-[12px] bg-[#111D36] p-4 text-[#F4F3F1]">
             <p className="text-[13px] font-medium text-white">Trazabilidad directa</p>
             <p className="mt-1 text-[12px] leading-[1.5] text-white/75">
               Cada cita de la conversación resalta aquí su pasaje literal para que lo revises antes de decidir.
             </p>
             <Link
               href="/revisor"
-              className="mt-3 inline-flex items-center gap-1 text-[12px] text-[#FFC49A] hover:underline"
+              className="mt-3 inline-flex items-center gap-1 text-[12px] text-[#BFD0EA] hover:underline"
             >
               Abrir en revisor y redline <ArrowRight size={12} />
             </Link>

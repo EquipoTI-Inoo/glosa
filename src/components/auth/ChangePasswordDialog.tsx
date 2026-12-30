@@ -74,7 +74,7 @@ export function ChangePasswordDialog({ open, onClose }: { open: boolean; onClose
   }
 
   const field =
-    "mt-1 h-10 w-full rounded-[10px] border border-border bg-card px-3 text-sm text-ink outline-none focus:border-[#6D3BE6]";
+    "mt-1 h-10 w-full rounded-[10px] border border-border bg-card px-3 text-sm text-ink outline-none focus:border-[#1B2F5B]";
 
   return (
     <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/50 px-4" onClick={close}>

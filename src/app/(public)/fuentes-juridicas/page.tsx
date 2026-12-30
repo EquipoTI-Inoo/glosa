@@ -146,7 +146,7 @@ export default function FuentesJuridicasPage() {
                     return (
                       <li key={l}>
                         {has ? (
-                          <a href={`#letra-${l}`} className="grid h-9 w-9 place-items-center rounded-[9px] border pub-line bg-[var(--p-card)] font-display text-[14px] font-bold hover:bg-[#6D3BE6] hover:text-white">{l}</a>
+                          <a href={`#letra-${l}`} className="grid h-9 w-9 place-items-center rounded-[9px] border pub-line bg-[var(--p-card)] font-display text-[14px] font-bold hover:bg-[#1B2F5B] hover:text-white">{l}</a>
                         ) : (
                           <span className="grid h-9 w-9 place-items-center rounded-[9px] font-display text-[14px] font-bold opacity-35" aria-hidden="true">{l}</span>
                         )}

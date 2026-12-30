@@ -69,8 +69,8 @@ export function PublicHeader() {
           className={cn(
             "flex h-[60px] items-center justify-between gap-3 rounded-[18px] border border-white/10 px-3 text-white backdrop-blur-xl transition-[background-color,box-shadow] duration-200 sm:pl-5",
             scrolled || megaOpen || mobileOpen
-              ? "bg-[#140F1D]/92 shadow-[0_18px_40px_-20px_rgba(0,0,0,0.7)]"
-              : "bg-[#16101F]/62 shadow-[0_18px_40px_-28px_rgba(0,0,0,0.5)]",
+              ? "bg-[#0B152B]/92 shadow-[0_18px_40px_-20px_rgba(0,0,0,0.7)]"
+              : "bg-[#0C172E]/62 shadow-[0_18px_40px_-28px_rgba(0,0,0,0.5)]",
           )}
         >
           <Link href="/" aria-label="LexIA, inicio" className="shrink-0" onClick={closeAll}>
@@ -113,7 +113,7 @@ export function PublicHeader() {
               hidden={!megaOpen}
               className="absolute inset-x-3 top-[72px] mx-auto max-w-[1240px] sm:inset-x-5"
             >
-              <div className="grid grid-cols-[1fr_1fr_1fr_0.9fr] gap-2 rounded-[20px] border border-white/10 bg-[#140F1D]/97 p-3 shadow-[0_30px_60px_-24px_rgba(0,0,0,0.75)] backdrop-blur-xl">
+              <div className="grid grid-cols-[1fr_1fr_1fr_0.9fr] gap-2 rounded-[20px] border border-white/10 bg-[#0B152B]/97 p-3 shadow-[0_30px_60px_-24px_rgba(0,0,0,0.75)] backdrop-blur-xl">
                 {FEATURE_MENU.map((group) => (
                   <div key={group.title} className="p-2">
                     <p className="px-2 pb-2 font-display text-[11px] font-bold uppercase tracking-[0.14em] text-white/60">{group.title}</p>
@@ -125,7 +125,7 @@ export function PublicHeader() {
                             onClick={closeAll}
                             className="group flex items-start gap-3 rounded-[12px] p-2 transition hover:bg-white/[0.07]"
                           >
-                            <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-[9px] bg-white/[0.07] text-[#E3C3F6] group-hover:bg-[#6D3BE6]/40 group-hover:text-white">
+                            <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-[9px] bg-white/[0.07] text-[#D9C089] group-hover:bg-[#1B2F5B]/40 group-hover:text-white">
                               <NavIcon name={item.icon} size={15} />
                             </span>
                             <span>
@@ -141,10 +141,10 @@ export function PublicHeader() {
                 <Link
                   href="/funcionalidades"
                   onClick={closeAll}
-                  className="relative flex flex-col justify-end overflow-hidden rounded-[16px] bg-[#251C33] p-4"
+                  className="relative flex flex-col justify-end overflow-hidden rounded-[16px] bg-[#1A2A4A] p-4"
                 >
-                  <span aria-hidden="true" className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-[#B98AF0]/30 blur-3xl" />
-                  <span aria-hidden="true" className="absolute -bottom-12 -left-8 h-36 w-36 rounded-full bg-[#FFC49A]/25 blur-3xl" />
+                  <span aria-hidden="true" className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-[#C2A15A]/30 blur-3xl" />
+                  <span aria-hidden="true" className="absolute -bottom-12 -left-8 h-36 w-36 rounded-full bg-[#BFD0EA]/25 blur-3xl" />
                   <span className="relative font-display text-[11px] font-bold uppercase tracking-[0.14em] text-white/70">Plataforma</span>
                   <span className="relative mt-2 font-display text-[18px] font-extrabold leading-tight tracking-[-0.03em] text-white">
                     Todos los módulos de <span className="v6-grad">LexIA</span>
@@ -185,7 +185,7 @@ export function PublicHeader() {
         <div
           id={mobileId}
           hidden={!mobileOpen}
-          className="mt-2 max-h-[calc(100dvh-88px)] overflow-y-auto rounded-[18px] border border-white/12 bg-[#140F1D]/97 p-4 text-white shadow-[0_30px_60px_-24px_rgba(0,0,0,0.75)] backdrop-blur-xl lg:hidden"
+          className="mt-2 max-h-[calc(100dvh-88px)] overflow-y-auto rounded-[18px] border border-white/12 bg-[#0B152B]/97 p-4 text-white shadow-[0_30px_60px_-24px_rgba(0,0,0,0.75)] backdrop-blur-xl lg:hidden"
         >
           <button
             type="button"
@@ -205,7 +205,7 @@ export function PublicHeader() {
                     {group.items.map((item) => (
                       <li key={item.href}>
                         <Link href={item.href} onClick={closeAll} className="flex items-center gap-3 rounded-[10px] px-2 py-2 text-[14px] text-white/90 hover:bg-white/[0.06]">
-                          <NavIcon name={item.icon} size={15} className="text-[#E3C3F6]" />
+                          <NavIcon name={item.icon} size={15} className="text-[#D9C089]" />
                           {item.label}
                         </Link>
                       </li>
@@ -213,7 +213,7 @@ export function PublicHeader() {
                   </ul>
                 </div>
               ))}
-              <Link href="/funcionalidades" onClick={closeAll} className="block px-2 pt-1 text-[14px] font-semibold text-[#E3C3F6]">
+              <Link href="/funcionalidades" onClick={closeAll} className="block px-2 pt-1 text-[14px] font-semibold text-[#D9C089]">
                 Ver todas las funcionalidades →
               </Link>
             </div>

@@ -27,7 +27,7 @@ export function BlogFilters({ targetId, categories, tags }: { targetId: string; 
   const btn = (active: boolean) =>
     cn(
       "rounded-[10px] border px-3 py-1.5 text-[14px] font-semibold transition",
-      active ? "border-[#6D3BE6] bg-[#6D3BE6] text-white" : "pub-line bg-[var(--p-card)] pub-ink hover:bg-[var(--p-lav)]",
+      active ? "border-[#1B2F5B] bg-[#1B2F5B] text-white" : "pub-line bg-[var(--p-card)] pub-ink hover:bg-[var(--p-lav)]",
     );
 
   return (
@@ -54,7 +54,7 @@ export function BlogFilters({ targetId, categories, tags }: { targetId: string; 
               type="button"
               aria-pressed={active}
               onClick={() => setFilter(active ? { kind: "all", value: "" } : { kind: "tag", value: t })}
-              className={cn("rounded-[8px] px-2 py-1 text-[12.5px] transition", active ? "bg-[#1B1626] text-white" : "pub-chip hover:opacity-80")}
+              className={cn("rounded-[8px] px-2 py-1 text-[12.5px] transition", active ? "bg-[#111D36] text-white" : "pub-chip hover:opacity-80")}
             >
               #{t}
             </button>

@@ -10,7 +10,7 @@ const BTN =
   "inline-flex min-h-10 items-center justify-center gap-2 rounded-[12px] px-4 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50";
 
 export const btn = {
-  main: cn(BTN, "bg-primary text-primary-fg shadow-[0_10px_24px_-14px_rgba(109,59,230,0.8)] hover:bg-primary-hover"),
+  main: cn(BTN, "bg-primary text-primary-fg shadow-[0_10px_24px_-14px_rgba(52,80,138,0.8)] hover:bg-primary-hover"),
   soft: cn(BTN, "border border-border-strong bg-card text-ink hover:bg-surface-2"),
   ghost: cn(BTN, "text-ink-2 hover:bg-surface-2 hover:text-ink"),
   danger: cn(BTN, "border border-risk-high-line bg-risk-high-soft text-risk-high hover:brightness-95"),
@@ -161,7 +161,7 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
     };
   }, [onClose]);
   return (
-    <div className="fixed inset-0 z-[70] flex items-end justify-center bg-[#120E1B]/55 p-0 sm:items-center sm:p-6" onMouseDown={onClose}>
+    <div className="fixed inset-0 z-[70] flex items-end justify-center bg-[#0A1428]/55 p-0 sm:items-center sm:p-6" onMouseDown={onClose}>
       <div
         ref={ref}
         role="dialog"

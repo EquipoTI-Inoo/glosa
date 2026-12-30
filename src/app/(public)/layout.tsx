@@ -11,7 +11,7 @@ import { organizationLd } from "@/lib/seo/jsonld";
 function HeaderFallback() {
   return (
     <header className="fixed inset-x-0 top-0 z-50 px-3 pt-3 sm:px-5">
-      <div className="mx-auto flex h-[60px] max-w-[1240px] items-center justify-between rounded-[18px] border border-white/10 bg-[#16101F]/62 px-3 text-white backdrop-blur-xl sm:pl-5">
+      <div className="mx-auto flex h-[60px] max-w-[1240px] items-center justify-between rounded-[18px] border border-white/10 bg-[#0C172E]/62 px-3 text-white backdrop-blur-xl sm:pl-5">
         <Link href="/" aria-label="LexIA, inicio">
           <Logo force="dark" />
         </Link>

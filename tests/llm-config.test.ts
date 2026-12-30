@@ -291,6 +291,16 @@ describe("prompt de Alexia", () => {
     expect(prompt).toMatch(/tributario/);
   });
 
+  it("pide respuestas directas y breves sin cierres genéricos", () => {
+    const prompt = systemPrompt("2026-12-28");
+    expect(prompt).toMatch(/primera frase responde exactamente lo que se preguntó/);
+    expect(prompt).toMatch(/Sé breve por defecto/);
+    expect(prompt).toMatch(/sin cierres genéricos|ni cierres genéricos/);
+    expect(prompt).toMatch(/usa \[n\]/);
+    expect(prompt).not.toMatch(/Cierra recordando/);
+    expect(prompt).not.toMatch(/encabezados breves/);
+  });
+
   it("omite módulos ocultos por feature flag", () => {
     const context = alexiaPlatformContext("2026-01-01");
     expect(context).not.toContain("/due-diligence");

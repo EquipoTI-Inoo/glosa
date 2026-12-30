@@ -34,20 +34,20 @@ function html({ eyebrow, title, grad, subtitle, photo }) {
   ${jakarta ? `@font-face{font-family:"Jakarta";src:url("${jakarta}");font-weight:200 800;}` : ""}
   ${inter ? `@font-face{font-family:"InterV";src:url("${inter}");font-weight:100 900;}` : ""}
   *{margin:0;box-sizing:border-box}
-  html,body{width:1200px;height:630px;overflow:hidden;background:#120E1B}
+  html,body{width:1200px;height:630px;overflow:hidden;background:#0A1428}
   body{position:relative;font-family:"InterV",system-ui,sans-serif;color:#fff}
   .photo{position:absolute;inset:0;background:url("${photo}") center/cover;opacity:.55}
-  .veil{position:absolute;inset:0;background:linear-gradient(90deg,#120E1B 0%,rgba(18,14,27,.94) 45%,rgba(18,14,27,.55) 100%),linear-gradient(180deg,rgba(18,14,27,0) 50%,#120E1B 100%)}
-  .glow1{position:absolute;width:520px;height:520px;right:-140px;top:-180px;border-radius:50%;background:rgba(109,59,230,.45);filter:blur(110px)}
-  .glow2{position:absolute;width:420px;height:420px;left:-120px;bottom:-200px;border-radius:50%;background:rgba(255,196,154,.28);filter:blur(110px)}
+  .veil{position:absolute;inset:0;background:linear-gradient(90deg,#0A1428 0%,rgba(10,20,40,.94) 45%,rgba(10,20,40,.55) 100%),linear-gradient(180deg,rgba(10,20,40,0) 50%,#0A1428 100%)}
+  .glow1{position:absolute;width:520px;height:520px;right:-140px;top:-180px;border-radius:50%;background:rgba(52,80,138,.45);filter:blur(110px)}
+  .glow2{position:absolute;width:420px;height:420px;left:-120px;bottom:-200px;border-radius:50%;background:rgba(194,161,90,.28);filter:blur(110px)}
   .wrap{position:absolute;inset:0;padding:64px 72px;display:flex;flex-direction:column}
   .logo{height:44px;width:auto;align-self:flex-start}
-  .eyebrow{margin-top:auto;display:flex;align-items:center;gap:12px;font-family:"Jakarta";font-weight:700;font-size:20px;letter-spacing:.14em;text-transform:uppercase;color:#E3C3F6}
-  .eyebrow:before{content:"";width:34px;height:3px;border-radius:3px;background:linear-gradient(100deg,#FFC49A,#F49AB6 48%,#B98AF0)}
+  .eyebrow{margin-top:auto;display:flex;align-items:center;gap:12px;font-family:"Jakarta";font-weight:700;font-size:20px;letter-spacing:.14em;text-transform:uppercase;color:#D9C089}
+  .eyebrow:before{content:"";width:34px;height:3px;border-radius:3px;background:linear-gradient(100deg,#BFD0EA,#DCCFA6 48%,#C2A15A)}
   h1{margin-top:18px;max-width:1000px;font-family:"Jakarta";font-weight:800;font-size:${size}px;line-height:1.04;letter-spacing:-.04em}
-  .grad{background:linear-gradient(100deg,#FFC49A 0%,#F49AB6 48%,#B98AF0 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .grad{background:linear-gradient(100deg,#BFD0EA 0%,#DCCFA6 48%,#C2A15A 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
   .sub{margin-top:22px;font-size:24px;color:rgba(255,255,255,.78)}
-  .bar{position:absolute;left:0;right:0;bottom:0;height:8px;background:linear-gradient(100deg,#FFC49A,#F49AB6 48%,#B98AF0)}
+  .bar{position:absolute;left:0;right:0;bottom:0;height:8px;background:linear-gradient(100deg,#BFD0EA,#DCCFA6 48%,#C2A15A)}
   </style></head><body>
   <div class="photo"></div><div class="veil"></div><div class="glow1"></div><div class="glow2"></div>
   <div class="wrap"><img class="logo" src="${file("public/brand/lexia-logo-claro.svg")}" alt="">

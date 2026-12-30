@@ -51,11 +51,11 @@ export function DirectorySearch({ targetId, total }: { targetId: string; total: 
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Por ejemplo: Tribunal Fiscal, SUNAT o municipalidad de Arequipa"
-          className="w-full rounded-[14px] border pub-line bg-white py-3 pl-11 pr-11 text-[15px] text-[#1B1626] outline-none focus:border-[#6D3BE6] focus:ring-2 focus:ring-[#6D3BE6]/20"
+          className="w-full rounded-[14px] border pub-line bg-white py-3 pl-11 pr-11 text-[15px] text-[#111D36] outline-none focus:border-[#1B2F5B] focus:ring-2 focus:ring-[#1B2F5B]/20"
           aria-describedby={`${inputId}-count`}
         />
         {query && (
-          <button type="button" onClick={() => setQuery("")} aria-label="Limpiar búsqueda" className="absolute right-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-[8px] text-[#4A4356] hover:bg-[#F1ECF4]">
+          <button type="button" onClick={() => setQuery("")} aria-label="Limpiar búsqueda" className="absolute right-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-[8px] text-[#434B5B] hover:bg-[#E8EDF5]">
             <X size={16} aria-hidden="true" />
           </button>
         )}

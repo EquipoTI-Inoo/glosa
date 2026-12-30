@@ -105,7 +105,7 @@ export default function AlexiaPage() {
         </Container>
       </section>
 
-      <section id="equipo-ia" className="scroll-mt-20 bg-[#120E1B] py-16 text-white lg:py-24">
+      <section id="equipo-ia" className="scroll-mt-20 bg-[#0A1428] py-16 text-white lg:py-24">
         <Container className="grid gap-12 lg:grid-cols-[0.85fr_1.15fr] lg:items-center">
           <div data-reveal>
             <p className="v6-eyebrow-dark">Equipo IA</p>
@@ -153,7 +153,7 @@ export default function AlexiaPage() {
               ))}
             </ul>
           </div>
-          <div className="rounded-[24px] bg-[#120E1B] p-6 text-white sm:p-8" data-reveal>
+          <div className="rounded-[24px] bg-[#0A1428] p-6 text-white sm:p-8" data-reveal>
             <h2 className="font-display text-[26px] font-extrabold leading-tight tracking-[-0.03em]">
               Supervisión humana: <span className="v6-grad">Alexia propone, el abogado decide</span>
             </h2>

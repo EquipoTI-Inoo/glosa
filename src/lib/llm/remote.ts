@@ -6,7 +6,7 @@ import { planAgent, runMockAgent } from "@/lib/llm/mock-agent";
 import { LONG_MAX_TOKENS, anthropicModel, callAnthropicMessages } from "@/lib/llm/anthropic";
 import { describeError, resolveLlmProvider, type LlmProvider } from "@/lib/llm/config";
 import { callOpenAIChat } from "@/lib/llm/openai";
-import { buildAlexiaSystemPrompt } from "@/lib/llm/prompt";
+import { ALEXIA_CONVERSATION_STYLE, buildAlexiaSystemPrompt } from "@/lib/llm/prompt";
 
 /** El chat puede redactar escritos largos: presupuesto amplio para thinking + texto. */
 export const CHAT_MAX_TOKENS = LONG_MAX_TOKENS;
@@ -38,13 +38,13 @@ export function systemPrompt(today?: string) {
     role: "Alexia, asistente jurídica",
     today,
     instructions: [
+      ALEXIA_CONVERSATION_STYLE,
       "Reglas del chat:",
-      "- Para citar fuentes del contexto recuperado usa [n] con el número de la lista de fuentes recuperadas; nunca inventes números.",
-      "- Si no hay fuentes recuperadas, dilo expresamente (\"no encontré una fuente indexada para esta consulta\") y no uses marcadores [n].",
-      "- Puedes usar Markdown simple (negritas, listas, encabezados breves). Para remitir a un módulo escribe su ruta, por ejemplo /jurisprudencia o /plazos.",
-      "- Si no hay soporte suficiente en las fuentes ni en conocimiento verificable, dilo y sugiere consultar Jurisprudencia y normas o Fuentes.",
-      "- Usa la pantalla, el caso, el cliente y el historial previo de la conversación para mantener continuidad entre turnos.",
-      "- Cierra recordando que el resultado requiere revisión de un abogado.",
+      "- Para citar fuentes del contexto recuperado usa [n] con el número de la lista de fuentes recuperadas, junto a la afirmación que respaldan; nunca inventes números.",
+      "- Si no hay fuentes recuperadas y la respuesta depende de una, dilo en una frase (\"no encontré una fuente indexada para esta consulta\") y no uses marcadores [n].",
+      "- Para remitir a un módulo escribe su ruta, por ejemplo /jurisprudencia o /plazos; hazlo solo cuando sea el siguiente paso útil.",
+      "- Si no hay soporte suficiente en las fuentes ni en conocimiento verificable, dilo y sugiere consultar /jurisprudencia o /fuentes.",
+      "- Usa la pantalla, el caso, el cliente y el historial previo de la conversación para mantener continuidad entre turnos, sin repetir lo ya dicho.",
     ],
   });
 }

@@ -102,7 +102,7 @@ export function AlexiaDrawer() {
               type="button"
               className={
                 conversation.id === activeConversation.id
-                  ? "shrink-0 rounded-full bg-[#F1ECF4] px-2.5 py-1 text-[12px] font-medium text-[#5B2BC4]"
+                  ? "shrink-0 rounded-full bg-[#E8EDF5] px-2.5 py-1 text-[12px] font-medium text-[#13234A]"
                   : "shrink-0 rounded-full border border-border px-2.5 py-1 text-[12px] text-ink-2"
               }
               onClick={() => setActiveConversationId(conversation.id)}

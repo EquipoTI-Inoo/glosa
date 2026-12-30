@@ -37,7 +37,7 @@ export const SHAPES: [string, string][] = [
 ];
 
 /** Tinta de los ojos: noche LexIA, fija para que contraste con los colores claros en ambos modos. */
-const INK = "#1B1626";
+const INK = "#111D36";
 
 export const EYES: [string, ReactNode][] = [
   [

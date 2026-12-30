@@ -108,16 +108,16 @@
 
     const widget = el(
       "div",
-      "position:fixed;right:16px;bottom:16px;z-index:2147483646;background:#120E1B;color:#fff;border-radius:14px;padding:10px;font:12px/1.4 sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25);width:230px",
+      "position:fixed;right:16px;bottom:16px;z-index:2147483646;background:#0A1428;color:#fff;border-radius:14px;padding:10px;font:12px/1.4 sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25);width:230px",
     );
     widget.id = "lexia-meet-widget";
     widget.appendChild(el("div", "font-weight:700;margin-bottom:4px", "Alexia · captura"));
     const caseLine = el("div", "margin-bottom:6px;opacity:.85;word-break:break-word", "Caso destino: cargando…");
     widget.appendChild(caseLine);
     const actions = el("div", "display:flex;gap:6px;flex-wrap:wrap");
-    const startBtn = el("button", "flex:1;border:0;border-radius:8px;padding:6px;background:#6D3BE6;color:#fff;cursor:pointer", "Iniciar captura");
+    const startBtn = el("button", "flex:1;border:0;border-radius:8px;padding:6px;background:#1B2F5B;color:#fff;cursor:pointer", "Iniciar captura");
     const pauseBtn = el("button", "flex:1;border:0;border-radius:8px;padding:6px;cursor:pointer", "Pausar");
-    const sendBtn = el("button", "width:100%;border:0;border-radius:8px;padding:6px;background:#fff;color:#120E1B;cursor:pointer", "Enviar a LexIA");
+    const sendBtn = el("button", "width:100%;border:0;border-radius:8px;padding:6px;background:#fff;color:#0A1428;cursor:pointer", "Enviar a LexIA");
     for (const button of [startBtn, pauseBtn, sendBtn]) {
       button.type = "button";
       actions.appendChild(button);

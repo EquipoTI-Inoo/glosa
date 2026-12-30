@@ -49,13 +49,13 @@ export function AlexiaAvatar({
     >
       <defs>
         <linearGradient id={fillId} x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#7C5CFF" />
-          <stop offset="0.55" stopColor="#5B3DF5" />
-          <stop offset="1" stopColor="#3F2BB8" />
+          <stop offset="0" stopColor="#34508A" />
+          <stop offset="0.55" stopColor="#1B2F5B" />
+          <stop offset="1" stopColor="#0F1E3D" />
         </linearGradient>
         <linearGradient id={shineId} x1="18" y1="6" x2="40" y2="28" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#F5F3FF" stopOpacity="0.95" />
-          <stop offset="1" stopColor="#C4B5FD" stopOpacity="0" />
+          <stop offset="0" stopColor="#F3F6FB" stopOpacity="0.95" />
+          <stop offset="1" stopColor="#D6BD80" stopOpacity="0" />
         </linearGradient>
       </defs>
 
@@ -70,21 +70,21 @@ export function AlexiaAvatar({
           d="M18.5 16.5c4.2-6.2 22.8-6.2 27 0-3.6 5.4-23.4 5.4-27 0Z"
           fill={`url(#${shineId})`}
         />
-        <ellipse cx="24" cy="14.5" rx="7.5" ry="3.2" fill="#EDE9FE" opacity="0.55" />
+        <ellipse cx="24" cy="14.5" rx="7.5" ry="3.2" fill="#E9EEF7" opacity="0.55" />
         {/* Chispa facetada en la coronilla. */}
         <path
           className="alexia-avatar-spark"
           d="M46.2 9.2 48 13.4 46.2 17.6 44.4 13.4Z"
-          fill="#F5F3FF"
+          fill="#F3F6FB"
         />
-        <circle cx="46.2" cy="13.4" r="1.15" fill="#C4B5FD" />
+        <circle cx="46.2" cy="13.4" r="1.15" fill="#D6BD80" />
 
         <g className="alexia-avatar-eyes">
           {/* Dos cápsulas, la derecha un poco más alta: mirada amable, no humana. */}
           <rect x="17.2" y="30.2" width="12.4" height="7.2" rx="3.6" fill="#FFFFFF" transform="rotate(-8 23.4 33.8)" />
           <rect x="34.2" y="28.4" width="12.4" height="7.2" rx="3.6" fill="#FFFFFF" transform="rotate(-8 40.4 32)" />
-          <circle cx="21.2" cy="32.6" r="1.15" fill="#EDE9FE" opacity="0.9" />
-          <circle cx="38.2" cy="30.8" r="1.15" fill="#EDE9FE" opacity="0.9" />
+          <circle cx="21.2" cy="32.6" r="1.15" fill="#E9EEF7" opacity="0.9" />
+          <circle cx="38.2" cy="30.8" r="1.15" fill="#E9EEF7" opacity="0.9" />
         </g>
       </g>
 
@@ -94,7 +94,7 @@ export function AlexiaAvatar({
         cy="32"
         r="30"
         fill="none"
-        stroke="#C4B5FD"
+        stroke="#D6BD80"
         strokeWidth="1.4"
         opacity="0"
       />

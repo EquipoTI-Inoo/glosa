@@ -126,7 +126,7 @@ export function HomeView() {
   return (
     <>
       {/* ============ 1. HERO ============ */}
-      <section className="relative overflow-hidden bg-[#120E1B] pt-[104px] text-white lg:pt-[120px]">
+      <section className="relative overflow-hidden bg-[#0A1428] pt-[104px] text-white lg:pt-[120px]">
         <Image
           src="/fotos/hero-ciudad-atardecer.jpg"
           alt=""
@@ -141,14 +141,14 @@ export function HomeView() {
           className="absolute inset-0"
           style={{
             background:
-              "linear-gradient(180deg, rgba(18,14,27,0.62) 0%, rgba(18,14,27,0.22) 28%, rgba(18,14,27,0.38) 55%, rgba(24,14,40,0.88) 82%, #120E1B 100%), linear-gradient(90deg, rgba(20,12,32,0.78) 0%, rgba(20,12,32,0.3) 50%, rgba(20,12,32,0.05) 80%)",
+              "linear-gradient(180deg, rgba(10,20,40,0.62) 0%, rgba(10,20,40,0.22) 28%, rgba(10,20,40,0.38) 55%, rgba(10,20,40,0.88) 82%, #0A1428 100%), linear-gradient(90deg, rgba(10,20,40,0.78) 0%, rgba(10,20,40,0.3) 50%, rgba(10,20,40,0.05) 80%)",
           }}
         />
         <Container className="relative pb-12 lg:pb-16">
           <div className="grid gap-10 lg:grid-cols-[1.2fr_0.8fr] lg:items-center lg:gap-12">
             <div>
               <span className="inline-flex items-center gap-2.5 rounded-full border border-white/18 bg-white/10 px-4 py-1.5 text-[13px] font-medium text-white/95 backdrop-blur-md">
-                <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[linear-gradient(100deg,#FFC49A,#F49AB6_48%,#B98AF0)] text-[#1B1626]">
+                <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[linear-gradient(100deg,#BFD0EA,#DCCFA6_48%,#C2A15A)] text-[#111D36]">
                   <Check size={10} strokeWidth={3} aria-hidden="true" />
                 </span>
                 Inteligencia jurídica para estudios en el Perú
@@ -223,7 +223,7 @@ export function HomeView() {
               <li
                 key={`${e.short}-${i}`}
                 aria-hidden={i >= FEATURED_ENTITIES.length || undefined}
-                className="entity-chip group inline-flex h-[72px] shrink-0 items-center gap-2.5 rounded-[14px] border border-transparent bg-transparent px-3 py-2 font-display text-[13px] font-bold text-[#3B3448] transition-all duration-300 hover:border-[color:var(--p-line)] hover:bg-[rgba(27,22,38,0.035)] dark:border-black/5 dark:bg-[#E9E2D8] dark:text-[#3B3448] dark:hover:border-[color:var(--p-accent)] dark:hover:bg-[#F3EEE8]"
+                className="entity-chip group inline-flex h-[72px] shrink-0 items-center gap-2.5 rounded-[14px] border border-transparent bg-transparent px-3 py-2 font-display text-[13px] font-bold text-[#343E52] transition-all duration-300 hover:border-[color:var(--p-line)] hover:bg-[rgba(17,29,54,0.035)] dark:border-black/5 dark:bg-[#E9E2D8] dark:text-[#343E52] dark:hover:border-[color:var(--p-accent)] dark:hover:bg-[#F3EEE8]"
               >
                 <EntityLogoMark short={e.short} decorative />
                 {entityLogoNeedsLabel(e.short) ? e.short : <span className="sr-only">{e.short}</span>}
@@ -245,7 +245,7 @@ export function HomeView() {
             <div>
               <p className="v6-eyebrow">Plataforma</p>
               <h2 className="pub-h2 mt-4">¿Qué es LexIA?</h2>
-              <p className="mt-5 rounded-[16px] border-l-4 border-[#B98AF0] bg-[var(--p-lav)] px-5 py-4 text-[17px] leading-[1.7]">
+              <p className="mt-5 rounded-[16px] border-l-4 border-[#C2A15A] bg-[var(--p-lav)] px-5 py-4 text-[17px] leading-[1.7]">
                 {ENTITY_DEFINITION}
               </p>
               <p className="mt-4 text-[15px] leading-[1.7] pub-ink-2">
@@ -257,12 +257,12 @@ export function HomeView() {
               <div className="absolute inset-0 overflow-hidden rounded-[22px]">
                 <Image src="/fotos/profesional-oficina.jpg" alt="Profesional trabajando en una oficina, fotografía ilustrativa" fill sizes="(min-width: 1024px) 45vw, 100vw" className="object-cover" />
               </div>
-              <div className="absolute bottom-4 left-4 right-4 rounded-[18px] border border-[#1B1626]/10 bg-white p-4 text-[#1B1626] shadow-[0_24px_50px_-24px_rgba(0,0,0,0.55)] sm:left-auto sm:w-[330px]">
+              <div className="absolute bottom-4 left-4 right-4 rounded-[18px] border border-[#111D36]/10 bg-white p-4 text-[#111D36] shadow-[0_24px_50px_-24px_rgba(0,0,0,0.55)] sm:left-auto sm:w-[330px]">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-display text-[13px] font-bold">Cláusula 9.ª · Datos personales</span>
                   <span className="badge-risk badge-risk-medium">Media</span>
                 </div>
-                <p className="mt-2 text-[13px] leading-[1.55] text-[#4A4356]">
+                <p className="mt-2 text-[13px] leading-[1.55] text-[#434B5B]">
                   El contrato no informa la finalidad del tratamiento de datos del arrendatario <span className="cite">[3]</span>.
                 </p>
                 <p className="mt-2 text-[11px] font-bold uppercase tracking-[0.1em] text-[#8A5210]">Ejemplo</p>
@@ -293,8 +293,8 @@ export function HomeView() {
       </section>
 
       {/* ============ 4. DEMO INTERACTIVA ============ */}
-      <section id="demo" className="relative scroll-mt-20 overflow-hidden bg-[#120E1B] py-16 text-white lg:py-24">
-        <div aria-hidden="true" className="absolute -right-40 top-10 h-[420px] w-[420px] rounded-full bg-[#6D3BE6]/25 blur-[120px]" />
+      <section id="demo" className="relative scroll-mt-20 overflow-hidden bg-[#0A1428] py-16 text-white lg:py-24">
+        <div aria-hidden="true" className="absolute -right-40 top-10 h-[420px] w-[420px] rounded-full bg-[#1B2F5B]/25 blur-[120px]" />
         <Container className="relative">
           <div className="mx-auto max-w-[760px] text-center">
             <p className="v6-eyebrow-dark justify-center">Así trabaja LexIA</p>
@@ -321,11 +321,11 @@ export function HomeView() {
             </h2>
           </div>
           <div className="relative mt-12" data-reveal>
-            <div aria-hidden="true" className="pub-line-draw absolute left-[6%] right-[6%] top-[22px] hidden h-[2px] bg-gradient-to-r from-[#FFC49A] via-[#F49AB6] to-[#B98AF0] md:block" />
+            <div aria-hidden="true" className="pub-line-draw absolute left-[6%] right-[6%] top-[22px] hidden h-[2px] bg-gradient-to-r from-[#BFD0EA] via-[#DCCFA6] to-[#C2A15A] md:block" />
             <ol className="relative grid gap-6 md:grid-cols-4">
               {HOW_STEPS.map((s, i) => (
                 <li key={s.title} className="relative">
-                  <span className="relative grid h-11 w-11 place-items-center rounded-[12px] bg-[#1B1626] font-display text-[15px] font-extrabold text-white ring-4 ring-[var(--p-lav)]">
+                  <span className="relative grid h-11 w-11 place-items-center rounded-[12px] bg-[#111D36] font-display text-[15px] font-extrabold text-white ring-4 ring-[var(--p-lav)]">
                     {i + 1}
                   </span>
                   <h3 className="mt-4 font-display text-[18px] font-extrabold tracking-[-0.02em]">{s.title}</h3>
@@ -338,8 +338,8 @@ export function HomeView() {
       </section>
 
       {/* ============ 6. ALEXIA: EQUIPO IA + EXTENSIÓN ============ */}
-      <section id="alexia" className="relative scroll-mt-20 overflow-hidden bg-[#120E1B] py-16 text-white lg:py-24">
-        <div aria-hidden="true" className="absolute -left-32 bottom-0 h-[360px] w-[360px] rounded-full bg-[#FFC49A]/10 blur-[110px]" />
+      <section id="alexia" className="relative scroll-mt-20 overflow-hidden bg-[#0A1428] py-16 text-white lg:py-24">
+        <div aria-hidden="true" className="absolute -left-32 bottom-0 h-[360px] w-[360px] rounded-full bg-[#BFD0EA]/10 blur-[110px]" />
         <Container className="relative">
           <div className="max-w-[760px]" data-reveal>
             <p className="v6-eyebrow-dark">Alexia</p>
@@ -351,13 +351,13 @@ export function HomeView() {
             </div>
             <p className="mt-4 text-[16px] leading-[1.7] text-white/78">
               Alexia lee el expediente, cruza fuentes y prepara propuestas que tú apruebas. Además, puedes armar tu propio equipo de agentes y
-              llevarla al navegador. <Link href="/alexia" className="font-semibold text-[#E3C3F6] underline underline-offset-4">Conoce a Alexia</Link>.
+              llevarla al navegador. <Link href="/alexia" className="font-semibold text-[#D9C089] underline underline-offset-4">Conoce a Alexia</Link>.
             </p>
           </div>
 
           <div className="mt-12 grid gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:items-center" data-reveal>
             <div>
-              <span className="inline-flex items-center gap-2 rounded-[10px] bg-white/[0.07] px-3 py-1.5 text-[13px] font-semibold text-[#E3C3F6]">
+              <span className="inline-flex items-center gap-2 rounded-[10px] bg-white/[0.07] px-3 py-1.5 text-[13px] font-semibold text-[#D9C089]">
                 <Bot size={15} aria-hidden="true" /> Equipo IA
               </span>
               <h3 className="mt-4 font-display text-[26px] font-extrabold leading-tight tracking-[-0.03em] sm:text-[30px]">
@@ -379,10 +379,10 @@ export function HomeView() {
             <AgentStepper />
           </div>
 
-          <div id="extension" className="mt-16 scroll-mt-24 rounded-[28px] border border-white/10 bg-[#251C33] p-6 sm:p-10" data-reveal>
+          <div id="extension" className="mt-16 scroll-mt-24 rounded-[28px] border border-white/10 bg-[#1A2A4A] p-6 sm:p-10" data-reveal>
             <div className="grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
               <div>
-                <span className="inline-flex items-center gap-2 rounded-[10px] bg-white/[0.07] px-3 py-1.5 text-[13px] font-semibold text-[#E3C3F6]">
+                <span className="inline-flex items-center gap-2 rounded-[10px] bg-white/[0.07] px-3 py-1.5 text-[13px] font-semibold text-[#D9C089]">
                   <PanelRight size={15} aria-hidden="true" /> Extensión de Chrome
                 </span>
                 <h3 className="mt-4 font-display text-[26px] font-extrabold leading-tight tracking-[-0.03em] sm:text-[30px]">Alexia en tu navegador</h3>
@@ -391,15 +391,15 @@ export function HomeView() {
                   convierte reuniones en notas del caso.
                 </p>
                 <ul className="mt-5 space-y-3 text-[14.5px] text-white/88">
-                  <li className="flex gap-3"><PanelRight size={18} className="mt-0.5 shrink-0 text-[#FFC49A]" aria-hidden="true" /> Panel lateral de Alexia sobre cualquier página.</li>
-                  <li className="flex gap-3"><Scissors size={18} className="mt-0.5 shrink-0 text-[#F49AB6]" aria-hidden="true" /> Recorte de páginas jurídicas para guardarlas en un caso.</li>
-                  <li className="flex gap-3"><Mic size={18} className="mt-0.5 shrink-0 text-[#B98AF0]" aria-hidden="true" /> Captura de reuniones de Google Meet y Zoom como notas del expediente.</li>
+                  <li className="flex gap-3"><PanelRight size={18} className="mt-0.5 shrink-0 text-[#BFD0EA]" aria-hidden="true" /> Panel lateral de Alexia sobre cualquier página.</li>
+                  <li className="flex gap-3"><Scissors size={18} className="mt-0.5 shrink-0 text-[#DCCFA6]" aria-hidden="true" /> Recorte de páginas jurídicas para guardarlas en un caso.</li>
+                  <li className="flex gap-3"><Mic size={18} className="mt-0.5 shrink-0 text-[#C2A15A]" aria-hidden="true" /> Captura de reuniones de Google Meet y Zoom como notas del expediente.</li>
                 </ul>
                 <Link href="/demo" className="v6-btn-violet mt-7">Solicitar demostración</Link>
               </div>
-              <div className="relative h-[340px] overflow-hidden rounded-[18px] border border-white/10 bg-[#F6F1EC] text-[#1B1626]">
-                <div className="flex items-center gap-2 border-b border-[#1B1626]/8 bg-white px-3 py-2 text-[11.5px] text-[#665F72]">
-                  <span className="h-2 w-2 rounded-full bg-[#F49AB6]" /><span className="h-2 w-2 rounded-full bg-[#FFC49A]" /><span className="h-2 w-2 rounded-full bg-[#B98AF0]" />
+              <div className="relative h-[340px] overflow-hidden rounded-[18px] border border-white/10 bg-[#F6F1EC] text-[#111D36]">
+                <div className="flex items-center gap-2 border-b border-[#111D36]/8 bg-white px-3 py-2 text-[11.5px] text-[#576072]">
+                  <span className="h-2 w-2 rounded-full bg-[#DCCFA6]" /><span className="h-2 w-2 rounded-full bg-[#BFD0EA]" /><span className="h-2 w-2 rounded-full bg-[#C2A15A]" />
                   <span className="ml-2 truncate rounded-[6px] bg-[#F6F1EC] px-2 py-0.5">portal-normativo.ejemplo.pe/ley</span>
                   <span className="ml-auto rounded-[6px] border border-[#EED0A2] bg-[#FDF3E3] px-1.5 py-0.5 font-display text-[10px] font-bold uppercase tracking-[0.1em] text-[#8A5210]">Ejemplo</span>
                 </div>
@@ -407,21 +407,21 @@ export function HomeView() {
                   <div className="space-y-2 p-4">
                     <p className="font-display text-[13px] font-bold">Artículo de norma consultada</p>
                     {[92, 84, 96, 70, 88, 60].map((w, i) => (
-                      <span key={i} className={`block h-2 rounded-full ${i === 2 || i === 3 ? "bg-[#F49AB6]/45" : "bg-[#1B1626]/10"}`} style={{ width: `${w}%` }} />
+                      <span key={i} className={`block h-2 rounded-full ${i === 2 || i === 3 ? "bg-[#DCCFA6]/45" : "bg-[#111D36]/10"}`} style={{ width: `${w}%` }} />
                     ))}
-                    <div className="mt-4 inline-flex items-center gap-1.5 rounded-[8px] bg-[#1B1626] px-2 py-1 text-[11px] text-white">
+                    <div className="mt-4 inline-flex items-center gap-1.5 rounded-[8px] bg-[#111D36] px-2 py-1 text-[11px] text-white">
                       <Scissors size={11} aria-hidden="true" /> Recorte guardado<span className="hidden sm:inline">&nbsp;en EXP-2026-0142</span>
                     </div>
                   </div>
-                  <div className="border-l border-[#1B1626]/8 bg-white p-3">
+                  <div className="border-l border-[#111D36]/8 bg-white p-3">
                     <div className="flex items-center gap-2">
                       <AlexiaAvatar size="xs" mood="idle" label="" />
                       <p className="font-display text-[12px] font-bold">Alexia</p>
                     </div>
-                    <p className="mt-2 rounded-[10px] bg-[#F1ECF4] p-2 text-[11.5px] leading-[1.5]">Este artículo se relaciona con la cláusula 9.ª del contrato <span className="cite">[1]</span>.</p>
-                    <div className="mt-2 rounded-[10px] border border-[#1B1626]/8 p-2 text-[11px] leading-[1.45]">
+                    <p className="mt-2 rounded-[10px] bg-[#E8EDF5] p-2 text-[11.5px] leading-[1.5]">Este artículo se relaciona con la cláusula 9.ª del contrato <span className="cite">[1]</span>.</p>
+                    <div className="mt-2 rounded-[10px] border border-[#111D36]/8 p-2 text-[11px] leading-[1.45]">
                       <p className="flex items-center gap-1 font-semibold"><Mic size={11} aria-hidden="true" /> Reunión · Meet</p>
-                      <p className="text-[#665F72]">3 acuerdos y 1 plazo detectados</p>
+                      <p className="text-[#576072]">3 acuerdos y 1 plazo detectados</p>
                     </div>
                   </div>
                 </div>
@@ -451,7 +451,7 @@ export function HomeView() {
           </div>
           <div className="relative h-[420px] overflow-hidden rounded-[22px] lg:h-[560px]" data-reveal>
             <Image src="/fotos/equipo-reunion.jpg" alt="Equipo de trabajo reunido alrededor de una mesa, fotografía ilustrativa" fill sizes="(min-width: 1024px) 40vw, 100vw" className="object-cover" />
-            <div className="absolute bottom-4 left-4 inline-flex items-center gap-2 rounded-[12px] bg-[#120E1B]/80 px-3 py-2 text-[13px] text-white backdrop-blur">
+            <div className="absolute bottom-4 left-4 inline-flex items-center gap-2 rounded-[12px] bg-[#0A1428]/80 px-3 py-2 text-[13px] text-white backdrop-blur">
               <Users size={15} aria-hidden="true" /> Accesos por equipo y por perfil
             </div>
           </div>
@@ -473,7 +473,7 @@ export function HomeView() {
             </p>
             <ul className="mt-6 flex flex-wrap gap-2" aria-label="Entidades de referencia del directorio">
               {COVERAGE_CHIPS.map((c) => (
-                <li key={c.short} className="entity-chip group inline-flex items-center gap-1.5 rounded-[10px] border border-transparent bg-transparent px-2 py-1 font-display text-[13px] font-bold text-[#3B3448] transition-all duration-300 hover:border-[color:var(--p-line)] hover:bg-[rgba(27,22,38,0.035)] dark:border-black/5 dark:bg-[#E9E2D8] dark:text-[#3B3448] dark:hover:border-[color:var(--p-accent)] dark:hover:bg-[#F3EEE8]">
+                <li key={c.short} className="entity-chip group inline-flex items-center gap-1.5 rounded-[10px] border border-transparent bg-transparent px-2 py-1 font-display text-[13px] font-bold text-[#343E52] transition-all duration-300 hover:border-[color:var(--p-line)] hover:bg-[rgba(17,29,54,0.035)] dark:border-black/5 dark:bg-[#E9E2D8] dark:text-[#343E52] dark:hover:border-[color:var(--p-accent)] dark:hover:bg-[#F3EEE8]">
                   <EntityLogoMark short={c.mark} size="chip" decorative />
                   {c.short}
                 </li>
@@ -488,10 +488,10 @@ export function HomeView() {
             </Link>
           </div>
           <div className="relative mx-auto w-full max-w-[460px]" data-reveal>
-            <PeruMap className="h-auto w-full drop-shadow-[0_30px_40px_rgba(109,59,230,0.18)]" />
-            <div className="absolute right-0 top-6 rounded-[16px] border border-[#1B1626]/10 bg-white p-3 text-[#1B1626] shadow-[0_20px_40px_-20px_rgba(0,0,0,0.4)]">
+            <PeruMap className="h-auto w-full drop-shadow-[0_30px_40px_rgba(52,80,138,0.18)]" />
+            <div className="absolute right-0 top-6 rounded-[16px] border border-[#111D36]/10 bg-white p-3 text-[#111D36] shadow-[0_20px_40px_-20px_rgba(0,0,0,0.4)]">
               <p className="font-display text-[24px] font-extrabold leading-none tracking-[-0.03em]">{DIRECTORY_COUNT_LABEL}</p>
-              <p className="mt-1 text-[12px] text-[#4A4356]">entidades en el directorio</p>
+              <p className="mt-1 text-[12px] text-[#434B5B]">entidades en el directorio</p>
             </div>
           </div>
         </Container>
@@ -500,7 +500,7 @@ export function HomeView() {
       {/* ============ 9. CIFRAS DEL PRODUCTO ============ */}
       <section className="pub-bg py-16 lg:py-20">
         <Container>
-          <div className="relative overflow-hidden rounded-[28px] bg-[linear-gradient(110deg,#FFC49A_0%,#F49AB6_50%,#B98AF0_100%)] p-8 text-[#120E1B] sm:p-12" data-reveal>
+          <div className="relative overflow-hidden rounded-[28px] bg-[linear-gradient(110deg,#BFD0EA_0%,#DCCFA6_50%,#C2A15A_100%)] p-8 text-[#0A1428] sm:p-12" data-reveal>
             <h2 className="max-w-[640px] font-display text-[28px] font-extrabold leading-[1.08] tracking-[-0.035em] sm:text-[38px]">
               Lo que puedes comprobar hoy en LexIA
             </h2>
@@ -538,7 +538,7 @@ export function HomeView() {
           <div data-reveal>
             <p className="v6-eyebrow">Principios</p>
             <h2 className="pub-h2 mt-4">¿Alexia sustituye el criterio del abogado?</h2>
-            <p className="mt-5 rounded-[16px] border-l-4 border-[#B98AF0] bg-[var(--p-lav)] px-5 py-4 text-[17px] leading-[1.7]">
+            <p className="mt-5 rounded-[16px] border-l-4 border-[#C2A15A] bg-[var(--p-lav)] px-5 py-4 text-[17px] leading-[1.7]">
               No. Alexia acelera la lectura, el contraste normativo y la detección de inconsistencias, pero cada conclusión muestra su pasaje
               exacto. Toda modificación o escrito requiere revisión y aprobación humana: <strong>Alexia propone, el abogado decide.</strong>
             </p>
@@ -558,7 +558,7 @@ export function HomeView() {
       </section>
 
       {/* ============ 11. SEGURIDAD ============ */}
-      <section className="relative overflow-hidden bg-[#120E1B] py-16 text-white lg:py-24">
+      <section className="relative overflow-hidden bg-[#0A1428] py-16 text-white lg:py-24">
         <Container className="grid gap-10 lg:grid-cols-[1fr_1fr] lg:items-center">
           <div data-reveal>
             <p className="v6-eyebrow-dark">Seguridad</p>
@@ -581,7 +581,7 @@ export function HomeView() {
               { icon: MessageSquareText, t: "Derechos ARCO", d: "Acceso, rectificación, cancelación y oposición conforme a la Ley N.º 29733." },
             ].map((item) => (
               <li key={item.t} className="flex gap-4 rounded-[18px] border border-white/10 bg-white/[0.04] p-4">
-                <item.icon size={20} className="mt-0.5 shrink-0 text-[#E3C3F6]" aria-hidden="true" />
+                <item.icon size={20} className="mt-0.5 shrink-0 text-[#D9C089]" aria-hidden="true" />
                 <div>
                   <h3 className="font-display text-[16px] font-bold">{item.t}</h3>
                   <p className="mt-1 text-[14px] leading-[1.6] text-white/72">{item.d}</p>

@@ -249,7 +249,7 @@ function FaceEditor({ look, onChange }: { look: AgentLook; onChange: (look: Agen
                 style={{ background: hex }}
                 onClick={() => onChange({ ...look, color: index })}
               >
-                {look.color === index ? <Check size={16} className="text-[#1B1626]" aria-hidden /> : null}
+                {look.color === index ? <Check size={16} className="text-[#111D36]" aria-hidden /> : null}
               </button>
             ))}
           </div>

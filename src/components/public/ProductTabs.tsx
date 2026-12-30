@@ -76,16 +76,16 @@ export function ProductTabs() {
             onClick={() => select(i)}
             className={cn(
               "relative inline-flex shrink-0 items-center gap-2 overflow-hidden rounded-[12px] border px-3.5 py-2.5 font-display text-[13.5px] font-bold transition",
-              i === active ? "border-white/25 bg-white text-[#1B1626]" : "border-white/12 bg-white/[0.05] text-white/85 hover:bg-white/[0.1]",
+              i === active ? "border-white/25 bg-white text-[#111D36]" : "border-white/12 bg-white/[0.05] text-white/85 hover:bg-white/[0.1]",
             )}
           >
-            <span aria-hidden="true" className={i === active ? "text-[#6D3BE6]" : "text-[#E3C3F6]"}>{tab.icon}</span>
+            <span aria-hidden="true" className={i === active ? "text-[#1B2F5B]" : "text-[#D9C089]"}>{tab.icon}</span>
             {tab.label}
             {i === active && auto && (
               <span
                 key={`p-${active}`}
                 aria-hidden="true"
-                className="pub-progress absolute inset-x-0 bottom-0 h-[3px] bg-gradient-to-r from-[#FFC49A] via-[#F49AB6] to-[#B98AF0]"
+                className="pub-progress absolute inset-x-0 bottom-0 h-[3px] bg-gradient-to-r from-[#BFD0EA] via-[#DCCFA6] to-[#C2A15A]"
                 style={{ animationDuration: `${INTERVAL}ms` }}
               />
             )}
