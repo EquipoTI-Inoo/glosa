@@ -13,15 +13,20 @@ export function SaveToCase({
   body,
   href,
   disabled = false,
+  linkContext = false,
 }: {
   kind: CaseItemKind;
   title: string;
   body: string;
   href: string;
   disabled?: boolean;
+  /** Si es true, el selector es también el caso en contexto (activeMatterId): lo refleja y lo cambia. */
+  linkContext?: boolean;
 }) {
-  const { cases, activeMatter, saveCaseItem } = useWorkspace();
-  const [caseId, setCaseId] = useState(activeMatter.id);
+  const { cases, activeMatter, saveCaseItem, setActiveMatterId } = useWorkspace();
+  const [localCaseId, setLocalCaseId] = useState(activeMatter.id);
+  const caseId = linkContext ? activeMatter.id : localCaseId;
+  const selectLabel = linkContext ? "Caso de la revisión y de destino" : "Caso de destino";
   const [saved, setSaved] = useState(false);
   const selectId = useId();
 
@@ -31,13 +36,17 @@ export function SaveToCase({
       <div className="flex h-9 min-w-0 max-w-full items-center gap-1.5 rounded-md border border-line bg-surface pl-2 focus-within:ring-2 focus-within:ring-primary/40 sm:h-8">
         <Briefcase className="h-4 w-4 shrink-0 text-ink-2" aria-hidden="true" />
         <label htmlFor={selectId} className="sr-only">
-          Caso de destino
+          {selectLabel}
         </label>
         <select
           id={selectId}
           value={caseId}
-          title="Caso de destino"
-          onChange={(event) => setCaseId(event.target.value)}
+          title={selectLabel}
+          onChange={(event) => {
+            if (linkContext) setActiveMatterId(event.target.value);
+            else setLocalCaseId(event.target.value);
+            setSaved(false);
+          }}
           className="h-full w-[150px] min-w-0 max-w-full truncate rounded-r-md border-0 bg-transparent pr-1 text-xs text-ink focus:outline-none"
         >
           {cases.map((item) => (

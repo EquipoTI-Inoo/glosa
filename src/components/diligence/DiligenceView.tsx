@@ -1,5 +1,6 @@
 "use client";
 
+import { CaseContextSelect } from "@/components/cases/CaseContextSelect";
 import { useMemo, useState } from "react";
 import { diligenceDocs } from "@/lib/data/diligence";
 import { diligenceCsv, reviewDiligenceDoc } from "@/lib/modules/diligence";
@@ -50,6 +51,7 @@ export function DiligenceView() {
         <div>
           <h1 className="font-serif text-[26px] leading-tight sm:text-[28px]">Due diligence</h1>
           <p className="mt-1 text-sm text-ink-2">Compara contratos del caso; cada celda abre su extracto.</p>
+          <CaseContextSelect className="mt-2" />
         </div>
         <button
           type="button"
