@@ -7,6 +7,7 @@ import { ClientAvatar } from "@/components/identidad/ClientAvatar";
 import { Page, PageHeader } from "@/components/ui/PageHeader";
 import { clientSearchHaystack } from "@/lib/cases/display";
 import { syncFromServer, useWorkspace, workspaceSync } from "@/lib/store/workspace";
+import { MasonryList } from "@/components/ui/MasonryList";
 import { LoadError, SkeletonRows } from "@/components/ui/LoadState";
 import { compactErrors, emailError, hasErrors, phoneError, requiredText, taxIdError, type FieldErrors } from "@/lib/forms/validate";
 import type { Client, ClientKind } from "@/lib/types";
@@ -152,12 +153,12 @@ export function ClientsView() {
           <p className="mt-5 rounded-[12px] border border-dashed border-border px-4 py-6 text-center text-sm text-ink-3">Aún no hay clientes registrados.</p>
         )
       ) : null}
-      <ul className="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+      <MasonryList>
         {visible.map((client) => {
           const linked = cases.filter((matter) => matter.clientId === client.id);
           return (
-            <li key={client.id}>
-              <Link href={`/clientes/${client.id}`} className="block h-full rounded-[12px] border border-border bg-card p-4 hover:bg-surface-2">
+            <li key={client.id} className="min-w-0">
+              <Link href={`/clientes/${client.id}`} className="block min-w-0 max-w-full rounded-[12px] [overflow-wrap:anywhere] border border-border bg-card p-4 hover:bg-surface-2">
                 <div className="flex min-w-0 items-start gap-3">
                   <ClientAvatar name={client.name} logoAssetId={client.logoAssetId} size="md" decorative />
                   <div className="min-w-0">
@@ -179,7 +180,7 @@ export function ClientsView() {
             </li>
           );
         })}
-      </ul>
+      </MasonryList>
     </Page>
   );
 }
