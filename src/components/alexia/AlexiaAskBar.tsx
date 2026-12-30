@@ -32,6 +32,7 @@ export function AlexiaAskBar() {
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-3 z-40 flex justify-center px-3 lg:bottom-5">
       <form
+        data-tour="alexia-bar"
         onSubmit={onSubmit}
         className="alexia-ask-pill pointer-events-auto flex w-full max-w-[720px] items-center gap-2 rounded-full border border-[#1B2F5B]/25 bg-white/95 px-2 py-1.5 shadow-lg backdrop-blur-md transition-[border-color,box-shadow] focus-within:border-[#1B2F5B] focus-within:ring-2 focus-within:ring-[#1B2F5B]/20"
       >

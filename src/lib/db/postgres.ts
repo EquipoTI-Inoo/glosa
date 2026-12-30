@@ -383,6 +383,14 @@ const postgresCore: Omit<
     return result.rowCount ?? 0;
   },
 
+  async getUserTourState(userId) {
+    const result = await getPool().query("SELECT tour_state FROM users WHERE id = $1", [userId]);
+    return result.rows[0]?.tour_state ?? {};
+  },
+  async setUserTourState(userId, tourState) {
+    await getPool().query("UPDATE users SET tour_state = $2::jsonb WHERE id = $1", [userId, JSON.stringify(tourState ?? {})]);
+  },
+
   async updateUserProfile(userId, patch) {
     const result = await getPool().query("UPDATE users SET name = $2, job_title = $3 WHERE id = $1 RETURNING id", [
       userId,

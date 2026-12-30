@@ -138,6 +138,10 @@ export type DataStore = {
   enableUserTotp(userId: string, secretEnc: string, lastStep: number, codes: RecoveryCodeRecord[]): Promise<void>;
   /** Desactiva el TOTP y borra secreto, pendiente y códigos de recuperación. */
   disableUserTotp(userId: string): Promise<void>;
+
+  // Recorridos guiados de Alexia (JSON por usuario)
+  getUserTourState(userId: string): Promise<unknown>;
+  setUserTourState(userId: string, state: unknown): Promise<void>;
   /** Anti-replay: registra el paso solo si es posterior al último aceptado. Devuelve false si ya se usó. */
   claimTotpStep(userId: string, step: number): Promise<boolean>;
   replaceRecoveryCodes(userId: string, codes: RecoveryCodeRecord[]): Promise<void>;

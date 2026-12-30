@@ -3,6 +3,7 @@
 import { Menu, MessageSquare, Moon, Search, Sun } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { shouldHideAskBar } from "@/lib/alexia/suggestions";
+import { TourHelpButton } from "@/components/tour/TourHelpButton";
 import { useWorkspace } from "@/lib/store/workspace";
 
 export function Topbar() {
@@ -64,6 +65,7 @@ export function Topbar() {
           <MessageSquare size={15} />
         </button>
         )}
+        <TourHelpButton />
         <button
           type="button"
           onClick={toggleTheme}

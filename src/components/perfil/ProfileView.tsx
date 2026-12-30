@@ -15,6 +15,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { ChangePasswordDialog } from "@/components/auth/ChangePasswordDialog";
+import { TourSettings } from "@/components/tour/TourSettings";
 import { Page, PageHeader } from "@/components/ui/PageHeader";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import type { Session } from "@/lib/auth/session";
@@ -656,6 +657,7 @@ function SettingsSection() {
   return (
     <div className="space-y-5 pt-2">
       <h2 className="font-display text-[18px] font-bold text-ink">Ajustes</h2>
+      <TourSettings />
       <Section
         icon={<Puzzle size={17} />}
         title="Extensión de Google Chrome"

@@ -69,6 +69,7 @@ type MemoryState = {
   totp: Record<string, UserTotpState>;
   recoveryCodes: Array<{ id: string; userId: string; codeHash: string; usedAt: string | null }>;
   loginChallenges: LoginChallengeRecord[];
+  tourStates: Record<string, unknown>;
 };
 
 /** Las cuentas demo existen en memoria fuera de producción o con LEXIA_DEMO_MODE=true. */
@@ -98,6 +99,7 @@ function emptyState(): MemoryState {
     totp: {},
     recoveryCodes: [],
     loginChallenges: [],
+    tourStates: {},
   };
 }
 
@@ -293,6 +295,13 @@ export const memoryStore: DataStore = {
     const before = state.sessions.length;
     state.sessions = state.sessions.filter((item) => new Date(item.expiresAt).getTime() > now);
     return before - state.sessions.length;
+  },
+
+  async getUserTourState(userId) {
+    return state.tourStates[userId] ?? {};
+  },
+  async setUserTourState(userId, tourState) {
+    state.tourStates[userId] = tourState;
   },
 
   async updateUserProfile(userId, patch) {
