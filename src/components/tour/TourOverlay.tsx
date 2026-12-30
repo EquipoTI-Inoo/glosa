@@ -172,8 +172,9 @@ export function TourOverlay({
     return () => observer.disconnect();
   }, [step, mobile, typed, celebrating]);
 
+  const mobileTop = Boolean(mobile && spot && spot.top + spot.height / 2 > viewport.h * 0.55);
   const desired = mobile
-    ? { top: Math.max(12, viewport.h - cardSize.h), left: 0 }
+    ? { top: mobileTop ? 12 : Math.max(12, viewport.h - cardSize.h), left: 0 }
     : placeCard(spot, viewport, { w: Math.min(cardSize.w, viewport.w - 24), h: cardSize.h });
 
   useEffect(() => {
@@ -388,7 +389,9 @@ export function TourOverlay({
         aria-describedby={bodyId}
         className={
           mobile
-            ? "tour-card fixed inset-x-0 bottom-0 max-h-[74dvh] overflow-y-auto overflow-x-hidden rounded-t-[18px] border-t border-border bg-card/95 p-3 pb-[max(16px,env(safe-area-inset-bottom))] text-ink shadow-2xl"
+            ? mobileTop
+              ? "tour-card fixed inset-x-0 top-0 max-h-[74dvh] overflow-y-auto overflow-x-hidden rounded-b-[18px] border-b border-border bg-card/95 p-3 pt-[max(12px,env(safe-area-inset-top))] text-ink shadow-2xl"
+              : "tour-card fixed inset-x-0 bottom-0 max-h-[74dvh] overflow-y-auto overflow-x-hidden rounded-t-[18px] border-t border-border bg-card/95 p-3 pb-[max(56px,env(safe-area-inset-bottom))] text-ink shadow-2xl"
             : "tour-card fixed left-0 top-0 max-w-[calc(100vw-24px)] bg-transparent text-ink"
         }
         style={cardStyle}
@@ -396,7 +399,7 @@ export function TourOverlay({
         <div className="flex items-end gap-2">
           <span
             ref={avatarRef}
-            className="mb-8 inline-flex shrink-0"
+            className="mb-2 inline-flex shrink-0"
             onMouseEnter={() => setHoverHappy(true)}
             onMouseLeave={() => setHoverHappy(false)}
           >

@@ -66,5 +66,16 @@ export function placeCard(
     c.left + card.w > rect.left &&
     c.top < rect.top + rect.height &&
     c.top + card.h > rect.top;
-  return candidates.find((c) => fits(c) && !overlaps(c)) ?? { left: viewport.w - card.w - 16, top: viewport.h - card.h - 16 };
+  const picked = candidates.find((c) => fits(c) && !overlaps(c));
+  if (picked) return picked;
+  const above = { left: clampX(rect.left), top: rect.top - card.h - gap };
+  if (above.top >= margin) return above;
+  const below = { left: clampX(rect.left), top: rect.top + rect.height + gap };
+  if (below.top + card.h <= viewport.h - margin) return below;
+  return { left: clampX(viewport.w - card.w - margin), top: clampY(viewport.h - card.h - margin) };
+}
+
+export function cardOverlaps(card: { left: number; top: number; w: number; h: number }, rect: Rect | null): boolean {
+  if (!rect) return false;
+  return card.left < rect.left + rect.width && card.left + card.w > rect.left && card.top < rect.top + rect.height && card.top + card.h > rect.top;
 }

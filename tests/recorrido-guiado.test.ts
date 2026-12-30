@@ -27,7 +27,7 @@ import {
   welcomeTour,
 } from "../src/lib/tour/tours";
 import { eyePath } from "../src/lib/tour/eyes";
-import { isTourShortcut, lerpRect, placeCard, springStep } from "../src/lib/tour/motion";
+import { cardOverlaps, isTourShortcut, lerpRect, placeCard, springStep } from "../src/lib/tour/motion";
 import { lookToward, speakingMood, spokenText, typedSlice } from "../src/lib/tour/speech";
 
 function patch(body: unknown) {
@@ -113,6 +113,14 @@ describe("recorrido guiado: movimiento y ojos", () => {
 
   it("coloca la tarjeta centrada si no hay objetivo", () => {
     expect(placeCard(null, { w: 1280, h: 800 }, { w: 360, h: 240 })).toEqual({ top: 280, left: 460 });
+  });
+
+  it("no tapa la barra de Alexia cuando el objetivo está abajo", () => {
+    const target = { top: 720, left: 274, width: 732, height: 66 };
+    const card = { w: 440, h: 220 };
+    const pos = placeCard(target, { w: 1280, h: 800 }, card);
+    expect(cardOverlaps({ ...pos, ...card }, target)).toBe(false);
+    expect(pos.top + card.h).toBeLessThanOrEqual(target.top);
   });
 
   it("reconoce ⌘K y Ctrl+K", () => {
