@@ -57,7 +57,7 @@ export function FeatureTemplate({ page, parent = { name: "Funcionalidades", path
                     <ul className="mt-4 space-y-2">
                       {s.bullets.map((b) => (
                         <li key={b} className="flex gap-3 text-[15.5px] leading-[1.65] pub-ink-2">
-                          <span aria-hidden="true" className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#B98AF0]" />
+                          <span aria-hidden="true" className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#C2A15A]" />
                           {b}
                         </li>
                       ))}
@@ -85,7 +85,7 @@ export function FeatureTemplate({ page, parent = { name: "Funcionalidades", path
                 </li>
               </ul>
             </div>
-            <div className="rounded-[20px] bg-[#120E1B] p-5 text-white">
+            <div className="rounded-[20px] bg-[#0A1428] p-5 text-white">
               <p className="font-display text-[17px] font-extrabold">¿Lo vemos con tus documentos?</p>
               <p className="mt-1.5 text-[14px] leading-[1.6] text-white/75">Coordinamos una demostración con ejemplos o documentos anonimizados.</p>
               <Link href="/demo" className="v6-btn-violet mt-4 w-full">Solicitar demostración</Link>

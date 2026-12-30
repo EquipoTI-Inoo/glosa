@@ -146,7 +146,7 @@ export default function FuncionalidadesPage() {
               <ul className="mt-5 space-y-2">
                 {row.bullets.map((b) => (
                   <li key={b} className="flex gap-3 text-[15px] pub-ink-2">
-                    <span aria-hidden="true" className="mt-[8px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#B98AF0]" />
+                    <span aria-hidden="true" className="mt-[8px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#C2A15A]" />
                     {b}
                   </li>
                 ))}

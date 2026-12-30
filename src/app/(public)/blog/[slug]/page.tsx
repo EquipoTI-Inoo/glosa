@@ -55,11 +55,11 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
 
   return (
     <>
-      <section className="relative overflow-hidden bg-[#120E1B] pb-12 pt-[108px] text-white lg:pt-[128px]">
-        <div aria-hidden="true" className="absolute -right-24 -top-24 h-[380px] w-[380px] rounded-full bg-[#6D3BE6]/25 blur-[110px]" />
+      <section className="relative overflow-hidden bg-[#0A1428] pb-12 pt-[108px] text-white lg:pt-[128px]">
+        <div aria-hidden="true" className="absolute -right-24 -top-24 h-[380px] w-[380px] rounded-full bg-[#1B2F5B]/25 blur-[110px]" />
         <Container className="relative max-w-[1000px]">
           <Breadcrumbs items={[{ name: "Blog", path: "/blog" }, { name: post.shortTitle, path }]} />
-          <p className="mt-6 inline-flex rounded-[8px] bg-white/10 px-2.5 py-1 font-display text-[12px] font-bold uppercase tracking-[0.12em] text-[#E3C3F6]">
+          <p className="mt-6 inline-flex rounded-[8px] bg-white/10 px-2.5 py-1 font-display text-[12px] font-bold uppercase tracking-[0.12em] text-[#D9C089]">
             {post.category}
           </p>
           <h1 className="mt-4 font-display text-[32px] font-extrabold leading-[1.08] tracking-[-0.04em] sm:text-[44px] lg:text-[50px]">{post.title}</h1>
@@ -104,7 +104,7 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
           <div className="min-w-0 max-w-[740px]">
             <p className="text-[18px] leading-[1.75] pub-ink">{post.intro}</p>
 
-            <div className="mt-8 rounded-[18px] border border-[#B98AF0]/40 bg-[var(--p-lav)] p-5 sm:p-6">
+            <div className="mt-8 rounded-[18px] border border-[#C2A15A]/40 bg-[var(--p-lav)] p-5 sm:p-6">
               <p className="flex items-center gap-2 font-display text-[13px] font-bold uppercase tracking-[0.12em] pub-accent">
                 <Zap size={15} aria-hidden="true" /> Respuesta rápida
               </p>

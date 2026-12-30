@@ -52,7 +52,7 @@ export function Markdown({ content, citations, onCite, onNavigate }: Props) {
             <button
               key={k}
               type="button"
-              className="mx-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-[12px] border border-[#6D3BE6]/30 bg-[#7C4DF0] px-1 align-baseline font-mono text-[11px] font-medium text-white"
+              className="mx-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-[12px] border border-[#1B2F5B]/30 bg-[#34508A] px-1 align-baseline font-mono text-[11px] font-medium text-white"
               onClick={() => onCite(citation)}
               aria-label={`Abrir cita ${node.n}: ${citation.title}`}
             >
@@ -125,7 +125,7 @@ export function Markdown({ content, citations, onCite, onNavigate }: Props) {
         );
       case "blockquote":
         return (
-          <blockquote key={key} className="space-y-2 border-l-2 border-[#B98AF0] pl-3 text-ink-2">
+          <blockquote key={key} className="space-y-2 border-l-2 border-[#C2A15A] pl-3 text-ink-2">
             {block.children.map((child, index) => renderBlock(child, `${key}-${index}`))}
           </blockquote>
         );

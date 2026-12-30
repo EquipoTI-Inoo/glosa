@@ -73,7 +73,7 @@ export function AlexiaHeroDemo() {
   return (
     <div
       ref={ref}
-      className="relative flex h-[500px] w-full flex-col overflow-hidden rounded-[22px] border border-white/14 bg-[#16101F]/80 p-4 text-white shadow-[0_40px_80px_-40px_rgba(0,0,0,0.8)] backdrop-blur-xl sm:h-[450px] sm:p-5"
+      className="relative flex h-[500px] w-full flex-col overflow-hidden rounded-[22px] border border-white/14 bg-[#0C172E]/80 p-4 text-white shadow-[0_40px_80px_-40px_rgba(0,0,0,0.8)] backdrop-blur-xl sm:h-[450px] sm:p-5"
       aria-label="Ejemplo ilustrativo de una consulta a Alexia con citas numeradas"
       role="img"
     >
@@ -85,19 +85,19 @@ export function AlexiaHeroDemo() {
             <p className="text-[11px] text-white/60">Expediente EXP-2026-0142</p>
           </div>
         </div>
-        <span className="rounded-[6px] border border-[#FFC49A]/40 bg-[#FFC49A]/12 px-1.5 py-0.5 font-display text-[10px] font-bold uppercase tracking-[0.1em] text-[#FFD7B8]">
+        <span className="rounded-[6px] border border-[#BFD0EA]/40 bg-[#BFD0EA]/12 px-1.5 py-0.5 font-display text-[10px] font-bold uppercase tracking-[0.1em] text-[#E6D3A6]">
           Ejemplo
         </span>
       </div>
 
-      <div className="mt-4 ml-auto max-w-[92%] rounded-[14px] rounded-tr-[4px] bg-white px-3.5 py-2.5 text-[13px] leading-[1.55] text-[#1B1626]">
+      <div className="mt-4 ml-auto max-w-[92%] rounded-[14px] rounded-tr-[4px] bg-white px-3.5 py-2.5 text-[13px] leading-[1.55] text-[#111D36]">
         <span>{QUERY.slice(0, typed)}</span>
         <span className="opacity-0">{QUERY.slice(typed)}</span>
       </div>
 
       <div className="relative mt-3 h-[22px]">
         <p className={cn("absolute inset-0 flex items-center gap-2 text-[12.5px] transition-opacity duration-300", phase === 1 ? "opacity-100" : "opacity-0")} aria-hidden="true">
-          <Sparkles size={13} className="text-[#F49AB6]" />
+          <Sparkles size={13} className="text-[#DCCFA6]" />
           <span className="pub-shimmer font-medium">Alexia está revisando el contrato…</span>
         </p>
         <p className={cn("absolute inset-0 flex items-center gap-2 text-[12px] text-white/65 transition-opacity duration-300", phase >= 2 ? "opacity-100" : "opacity-0")}>
@@ -112,14 +112,14 @@ export function AlexiaHeroDemo() {
             className={cn(
               "flex items-start gap-2 rounded-[12px] border px-3 py-2 text-[13px] leading-[1.5] transition-[opacity,transform] duration-500",
               i < shownLines ? "translate-y-0 opacity-100" : "translate-y-1.5 opacity-0",
-              cite === line.cite ? "border-[#B98AF0]/60 bg-white/[0.08]" : "border-white/10 bg-white/[0.03]",
+              cite === line.cite ? "border-[#C2A15A]/60 bg-white/[0.08]" : "border-white/10 bg-white/[0.03]",
             )}
           >
             <span className="min-w-0 flex-1">{line.text}</span>
             <span
               className={cn(
                 "mt-0.5 inline-flex h-[19px] min-w-[24px] shrink-0 items-center justify-center rounded-[6px] font-mono text-[11px] font-semibold transition-colors",
-                cite === line.cite ? "bg-[#B98AF0] text-[#120E1B]" : "bg-white/10 text-[#E3C3F6]",
+                cite === line.cite ? "bg-[#C2A15A] text-[#0A1428]" : "bg-white/10 text-[#D9C089]",
               )}
             >
               [{line.cite}]
@@ -130,15 +130,15 @@ export function AlexiaHeroDemo() {
 
       <div
         className={cn(
-          "mt-auto rounded-[14px] border border-white/12 bg-[#251C33] p-3 transition-[opacity,transform] duration-500",
+          "mt-auto rounded-[14px] border border-white/12 bg-[#1A2A4A] p-3 transition-[opacity,transform] duration-500",
           phase >= 5 ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0",
         )}
       >
         <p className="flex items-center gap-2 text-[11.5px] font-semibold text-white/75">
-          <span className="inline-flex h-[18px] min-w-[22px] items-center justify-center rounded-[5px] bg-[#B98AF0] font-mono text-[10.5px] text-[#120E1B]">[{cite || 2}]</span>
+          <span className="inline-flex h-[18px] min-w-[22px] items-center justify-center rounded-[5px] bg-[#C2A15A] font-mono text-[10.5px] text-[#0A1428]">[{cite || 2}]</span>
           {source.title}
         </p>
-        <p className="mt-1.5 font-mono text-[11.5px] leading-[1.55] text-[#FFE3CF]">{source.quote}</p>
+        <p className="mt-1.5 font-mono text-[11.5px] leading-[1.55] text-[#F1E6CC]">{source.quote}</p>
       </div>
     </div>
   );

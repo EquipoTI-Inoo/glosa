@@ -37,10 +37,10 @@ export function AlexiaFab() {
         onClick={reopen}
         title="Abrir Alexia"
         aria-label="Abrir Alexia"
-        className="group pointer-events-auto relative inline-flex h-14 w-14 items-center justify-center rounded-full border border-[#7C5CFF]/35 bg-card shadow-[0_12px_28px_-12px_rgba(91,61,245,0.55)] ring-2 ring-[#C4B5FD]/50 transition hover:ring-[#7C5CFF]/70"
+        className="group pointer-events-auto relative inline-flex h-14 w-14 items-center justify-center rounded-full border border-[#34508A]/35 bg-card shadow-[0_12px_28px_-12px_rgba(52,80,138,0.55)] ring-2 ring-[#B7C8E8]/50 transition hover:ring-[#34508A]/70"
       >
         <AlexiaAvatar size="md" mood="idle" label="" />
-        <span className="pointer-events-none absolute bottom-full right-0 mb-2 whitespace-nowrap rounded-md bg-[#1B1626] px-2 py-1 text-[12px] font-medium text-white opacity-0 shadow-md transition group-hover:opacity-100 group-focus-visible:opacity-100">
+        <span className="pointer-events-none absolute bottom-full right-0 mb-2 whitespace-nowrap rounded-md bg-[#111D36] px-2 py-1 text-[12px] font-medium text-white opacity-0 shadow-md transition group-hover:opacity-100 group-focus-visible:opacity-100">
           Abrir Alexia
         </span>
       </button>

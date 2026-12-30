@@ -101,7 +101,7 @@ export function Sidebar() {
   }, [pathname]);
 
   const content = (
-    <div className="relative flex h-full flex-col overflow-hidden bg-[#120E1B] text-white">
+    <div className="relative flex h-full flex-col overflow-hidden bg-[#0A1428] text-white">
 
       {/* Brand header */}
       <div className="relative z-10 flex h-[60px] shrink-0 items-center justify-between px-5">
@@ -172,7 +172,7 @@ export function Sidebar() {
                         className={cn(
                           "relative flex items-center gap-2.5 rounded-[10px] px-3 py-2 text-[13.5px] transition",
                           active
-                            ? "bg-white/10 font-medium text-white before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-full before:bg-[#B98AF0]"
+                            ? "bg-white/10 font-medium text-white before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-full before:bg-[#C2A15A]"
                             : "text-white/70 hover:bg-white/[0.06] hover:text-white",
                           collapsed && "justify-center px-2",
                         )}
@@ -185,7 +185,7 @@ export function Sidebar() {
                         {expanded && <span className="truncate">{item.label}</span>}
                         {expanded && item.href === "/equipo-ia" && pendingProposals > 0 && (
                           <span
-                            className="ml-auto rounded-full bg-[#6D3BE6] px-1.5 py-0.5 text-[12px] font-semibold leading-none text-white"
+                            className="ml-auto rounded-full bg-[#1B2F5B] px-1.5 py-0.5 text-[12px] font-semibold leading-none text-white"
                             aria-label={`${pendingProposals} propuestas pendientes`}
                           >
                             {pendingProposals}
@@ -207,8 +207,8 @@ export function Sidebar() {
         {session && (
           <div className={cn("flex items-center gap-3", collapsed && "justify-center")}>
             <div
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] font-display text-[12px] font-bold text-[#120E1B]"
-              style={{ background: "linear-gradient(100deg, #FFC49A 0%, #F49AB6 48%, #B98AF0 100%)" }}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] font-display text-[12px] font-bold text-[#0A1428]"
+              style={{ background: "linear-gradient(100deg, #BFD0EA 0%, #DCCFA6 48%, #C2A15A 100%)" }}
             >
               {initialsFrom(session.name)}
             </div>

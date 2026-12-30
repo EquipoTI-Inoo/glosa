@@ -116,9 +116,9 @@ export function DemoRequestForm({
   }
 
   const field =
-    "mt-1.5 w-full rounded-[12px] border bg-white px-3.5 py-2.5 text-[15px] text-[#1B1626] outline-none transition placeholder:text-[#8A8296] focus:border-[#6D3BE6] focus:ring-2 focus:ring-[#6D3BE6]/20";
+    "mt-1.5 w-full rounded-[12px] border bg-white px-3.5 py-2.5 text-[15px] text-[#111D36] outline-none transition placeholder:text-[#808899] focus:border-[#1B2F5B] focus:ring-2 focus:ring-[#1B2F5B]/20";
   const cls = (f: DemoField) => cn(field, errors[f] ? "border-[#B42318]" : "border-[#D9D0C6]");
-  const label = cn("text-[13.5px] font-semibold", tone === "card" ? "pub-ink" : "text-[#1B1626]");
+  const label = cn("text-[13.5px] font-semibold", tone === "card" ? "pub-ink" : "text-[#111D36]");
   const err = (f: DemoField) =>
     errors[f] ? (
       <p id={`${id(f)}-error`} className="mt-1 text-[12.5px] text-[#B42318]">
@@ -188,7 +188,7 @@ export function DemoRequestForm({
           {serverError}
         </p>
       )}
-      <p className={cn("text-[12.5px] leading-[1.6]", tone === "card" ? "pub-ink-3" : "text-[#4A4356]")}>
+      <p className={cn("text-[12.5px] leading-[1.6]", tone === "card" ? "pub-ink-3" : "text-[#434B5B]")}>
         Al enviar aceptas el tratamiento de estos datos para atender tu solicitud. Consulta la{" "}
         <Link href="/privacidad" className="underline">política de privacidad</Link>.
       </p>

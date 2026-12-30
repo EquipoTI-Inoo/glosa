@@ -18,14 +18,14 @@ const LINKS = [
 
 export default function NotFound() {
   return (
-    <main className="relative grid min-h-dvh place-items-center overflow-hidden bg-[#120E1B] px-4 py-16 text-white">
-      <div aria-hidden="true" className="absolute -right-24 -top-24 h-[380px] w-[380px] rounded-full bg-[#6D3BE6]/30 blur-[110px]" />
-      <div aria-hidden="true" className="absolute -bottom-24 -left-24 h-[300px] w-[300px] rounded-full bg-[#FFC49A]/15 blur-[100px]" />
+    <main className="relative grid min-h-dvh place-items-center overflow-hidden bg-[#0A1428] px-4 py-16 text-white">
+      <div aria-hidden="true" className="absolute -right-24 -top-24 h-[380px] w-[380px] rounded-full bg-[#1B2F5B]/30 blur-[110px]" />
+      <div aria-hidden="true" className="absolute -bottom-24 -left-24 h-[300px] w-[300px] rounded-full bg-[#BFD0EA]/15 blur-[100px]" />
       <div className="relative w-full max-w-2xl">
         <Link href="/" aria-label="LexIA, inicio">
           <Logo force="dark" />
         </Link>
-        <p className="mt-10 font-display text-[12px] font-bold uppercase tracking-[0.14em] text-[#E3C3F6]">Error 404</p>
+        <p className="mt-10 font-display text-[12px] font-bold uppercase tracking-[0.14em] text-[#D9C089]">Error 404</p>
         <h1 className="mt-3 font-display text-[40px] font-extrabold leading-[1.05] tracking-[-0.04em] sm:text-[54px]">
           No encontramos esta página
         </h1>
@@ -40,7 +40,7 @@ export default function NotFound() {
                   <span className="block font-display text-[16px] font-bold">{l.label}</span>
                   <span className="mt-1 block text-[13.5px] text-white/70">{l.text}</span>
                 </span>
-                <ArrowRight size={16} className="mt-1 shrink-0 text-[#E3C3F6]" aria-hidden="true" />
+                <ArrowRight size={16} className="mt-1 shrink-0 text-[#D9C089]" aria-hidden="true" />
               </Link>
             </li>
           ))}

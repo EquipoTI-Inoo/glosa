@@ -25,12 +25,12 @@ export function PeruMap({ className }: { className?: string }) {
     <svg viewBox="0 0 540 770" className={className} role="img" aria-label="Silueta estilizada del Perú con sus principales ciudades">
       <defs>
         <linearGradient id="peru-fill" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#FFC49A" />
-          <stop offset="50%" stopColor="#F49AB6" />
-          <stop offset="100%" stopColor="#B98AF0" />
+          <stop offset="0%" stopColor="#BFD0EA" />
+          <stop offset="50%" stopColor="#DCCFA6" />
+          <stop offset="100%" stopColor="#C2A15A" />
         </linearGradient>
         <pattern id="peru-dots" width="14" height="14" patternUnits="userSpaceOnUse">
-          <circle cx="2" cy="2" r="1.4" fill="#120E1B" opacity="0.18" />
+          <circle cx="2" cy="2" r="1.4" fill="#0A1428" opacity="0.18" />
         </pattern>
       </defs>
       <path d={PATH} fill="url(#peru-fill)" opacity="0.92" />
@@ -38,9 +38,9 @@ export function PeruMap({ className }: { className?: string }) {
       <path d={PATH} fill="none" stroke="#FFFFFF" strokeOpacity="0.55" strokeWidth="2" />
       {CITIES.map(([name, x, y, main]) => (
         <g key={name}>
-          {main && <circle cx={x} cy={y} r="16" fill="#6D3BE6" opacity="0.35" className="pub-pulse" style={{ transformOrigin: `${x}px ${y}px` }} />}
-          <circle cx={x} cy={y} r={main ? 7 : 4.5} fill={main ? "#6D3BE6" : "#1B1626"} stroke="#FFFFFF" strokeWidth="2" />
-          <text x={x + 10} y={y + 4} fontSize={main ? 17 : 13} fontWeight={main ? 800 : 600} fill="#1B1626" fontFamily="var(--font-display)">
+          {main && <circle cx={x} cy={y} r="16" fill="#1B2F5B" opacity="0.35" className="pub-pulse" style={{ transformOrigin: `${x}px ${y}px` }} />}
+          <circle cx={x} cy={y} r={main ? 7 : 4.5} fill={main ? "#1B2F5B" : "#111D36"} stroke="#FFFFFF" strokeWidth="2" />
+          <text x={x + 10} y={y + 4} fontSize={main ? 17 : 13} fontWeight={main ? 800 : 600} fill="#111D36" fontFamily="var(--font-display)">
             {name}
           </text>
         </g>

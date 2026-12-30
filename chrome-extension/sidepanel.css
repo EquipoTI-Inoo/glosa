@@ -1,8 +1,8 @@
 :root {
   color-scheme: light;
   --bg: #f6f1ec;
-  --ink: #1b1626;
-  --violet: #6d3be6;
+  --ink: #111d36;
+  --violet: #1b2f5b;
   --card: #ffffff;
 }
 * { box-sizing: border-box; }
@@ -16,7 +16,7 @@ header {
   display: flex;
   justify-content: space-between;
   padding: 12px 14px;
-  background: #120e1b;
+  background: #0a1428;
   color: white;
 }
 section { padding: 12px 14px; border-bottom: 1px solid #e6ddd4; }
@@ -36,7 +36,7 @@ button {
   cursor: pointer;
   font-weight: 700;
 }
-.hint { color: #665f72; font-size: 12px; }
+.hint { color: #576072; font-size: 12px; }
 .inline { display: flex; align-items: center; gap: 6px; font-weight: 500; }
 .inline input { width: auto; }
 #messages {
@@ -49,4 +49,4 @@ button {
   margin-bottom: 8px;
 }
 .msg { margin: 0 0 8px; }
-.msg strong { display: block; font-size: 11px; color: #665f72; }
+.msg strong { display: block; font-size: 11px; color: #576072; }

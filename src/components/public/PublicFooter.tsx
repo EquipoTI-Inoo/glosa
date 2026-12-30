@@ -6,7 +6,7 @@ import { POSTS } from "@/lib/blog/posts";
 
 export function PublicFooter() {
   return (
-    <footer className="relative overflow-hidden bg-[#120E1B] text-white">
+    <footer className="relative overflow-hidden bg-[#0A1428] text-white">
       <div className="mx-auto max-w-[1240px] px-4 pb-8 pt-16 sm:px-6 lg:px-10">
         <div className="grid gap-10 md:grid-cols-[1.3fr_repeat(3,1fr)] lg:grid-cols-[1.4fr_repeat(4,1fr)]">
           <div>

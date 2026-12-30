@@ -471,7 +471,7 @@ export function WordEditor({
           <button
             type="button"
             aria-label="Cerrar vista amplia"
-            className="absolute inset-0 bg-[#120E1B]/45 backdrop-blur-sm"
+            className="absolute inset-0 bg-[#0A1428]/45 backdrop-blur-sm"
             onClick={closeExpanded}
           />
           <div

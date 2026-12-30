@@ -8,7 +8,7 @@ export function BlogCard({ post, headingLevel = "h3", featured = false }: { post
   const Heading = headingLevel;
   return (
     <article
-      className={cn("group pub-card relative flex h-full flex-col overflow-hidden transition hover:-translate-y-0.5 hover:shadow-[0_24px_50px_-30px_rgba(27,22,38,0.45)]", featured && "lg:flex-row")}
+      className={cn("group pub-card relative flex h-full flex-col overflow-hidden transition hover:-translate-y-0.5 hover:shadow-[0_24px_50px_-30px_rgba(17,29,54,0.45)]", featured && "lg:flex-row")}
       data-category={post.category}
     >
       <div className={cn("relative aspect-[16/9] w-full overflow-hidden", featured && "lg:aspect-auto lg:w-[55%]")}>
@@ -19,7 +19,7 @@ export function BlogCard({ post, headingLevel = "h3", featured = false }: { post
           sizes={featured ? "(min-width: 1024px) 680px, 100vw" : "(min-width: 1024px) 380px, (min-width: 640px) 50vw, 100vw"}
           className="object-cover transition duration-500 group-hover:scale-[1.03]"
         />
-        <span className="absolute left-3 top-3 rounded-[8px] bg-[#120E1B]/80 px-2 py-1 font-display text-[11px] font-bold uppercase tracking-[0.1em] text-white backdrop-blur">
+        <span className="absolute left-3 top-3 rounded-[8px] bg-[#0A1428]/80 px-2 py-1 font-display text-[11px] font-bold uppercase tracking-[0.1em] text-white backdrop-blur">
           {post.category}
         </span>
       </div>

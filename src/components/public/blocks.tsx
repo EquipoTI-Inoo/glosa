@@ -43,7 +43,7 @@ export function PageHero({
   aside?: ReactNode;
 }) {
   return (
-    <section className="relative overflow-hidden bg-[#120E1B] pb-14 pt-[108px] text-white lg:pb-20 lg:pt-[128px]">
+    <section className="relative overflow-hidden bg-[#0A1428] pb-14 pt-[108px] text-white lg:pb-20 lg:pt-[128px]">
       {photo && (
         <>
           <Image src={photo} alt="" fill priority sizes="100vw" className="object-cover object-center opacity-45" />
@@ -52,15 +52,15 @@ export function PageHero({
             className="absolute inset-0"
             style={{
               background:
-                "linear-gradient(180deg, rgba(18,14,27,0.7) 0%, rgba(18,14,27,0.55) 40%, rgba(18,14,27,0.92) 85%, #120E1B 100%), linear-gradient(90deg, rgba(18,14,27,0.85) 0%, rgba(18,14,27,0.3) 70%)",
+                "linear-gradient(180deg, rgba(10,20,40,0.7) 0%, rgba(10,20,40,0.55) 40%, rgba(10,20,40,0.92) 85%, #0A1428 100%), linear-gradient(90deg, rgba(10,20,40,0.85) 0%, rgba(10,20,40,0.3) 70%)",
             }}
           />
         </>
       )}
       {!photo && (
         <>
-          <div aria-hidden="true" className="absolute -right-24 -top-24 h-[380px] w-[380px] rounded-full bg-[#6D3BE6]/25 blur-[110px]" />
-          <div aria-hidden="true" className="absolute -left-24 bottom-0 h-[260px] w-[260px] rounded-full bg-[#FFC49A]/12 blur-[100px]" />
+          <div aria-hidden="true" className="absolute -right-24 -top-24 h-[380px] w-[380px] rounded-full bg-[#1B2F5B]/25 blur-[110px]" />
+          <div aria-hidden="true" className="absolute -left-24 bottom-0 h-[260px] w-[260px] rounded-full bg-[#BFD0EA]/12 blur-[100px]" />
         </>
       )}
       <Container className="relative">
@@ -107,7 +107,7 @@ export function DirectAnswer({ id, question, answer, children }: { id?: string; 
   return (
     <div id={id} className="scroll-mt-28">
       <h2 className="pub-h2 pub-ink">{question}</h2>
-      <p className="mt-5 rounded-[16px] border-l-4 border-[#B98AF0] bg-[var(--p-lav)] px-5 py-4 text-[17px] leading-[1.7] pub-ink">
+      <p className="mt-5 rounded-[16px] border-l-4 border-[#C2A15A] bg-[var(--p-lav)] px-5 py-4 text-[17px] leading-[1.7] pub-ink">
         {answer}
       </p>
       {children}
@@ -174,9 +174,9 @@ export function CtaFinal({
   return (
     <section className="pub-bg py-16 lg:py-20" data-reveal>
       <Container>
-        <div className="relative overflow-hidden rounded-[28px] bg-[#120E1B] px-6 py-14 text-center text-white sm:px-12 lg:py-20">
-          <div aria-hidden="true" className="absolute -left-20 -top-24 h-72 w-72 rounded-full bg-[#6D3BE6]/45 blur-[90px]" />
-          <div aria-hidden="true" className="absolute -bottom-28 -right-16 h-80 w-80 rounded-full bg-[#FFC49A]/25 blur-[100px]" />
+        <div className="relative overflow-hidden rounded-[28px] bg-[#0A1428] px-6 py-14 text-center text-white sm:px-12 lg:py-20">
+          <div aria-hidden="true" className="absolute -left-20 -top-24 h-72 w-72 rounded-full bg-[#1B2F5B]/45 blur-[90px]" />
+          <div aria-hidden="true" className="absolute -bottom-28 -right-16 h-80 w-80 rounded-full bg-[#BFD0EA]/25 blur-[100px]" />
           <div className="relative mx-auto max-w-[720px]">
             <h2 id={headingId} className="font-display text-[32px] font-extrabold leading-[1.05] tracking-[-0.04em] sm:text-[46px]">
               {title.includes("LexIA") ? (
