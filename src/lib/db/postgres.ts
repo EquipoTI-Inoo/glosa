@@ -17,7 +17,9 @@ import type {
   CaseDeadlineRecord,
   CaseNoteRecord,
   DataStore,
+  LoginChallengeRecord,
   PublicUserRecord,
+  RecoveryCodeRecord,
   SessionRecord,
   ThreadRecord,
   UserPatch,
@@ -83,7 +85,28 @@ function mapUser(row: QueryResultRow): UserRecord {
     firmName: row.firm_name,
     active: row.active !== false,
     createdAt: row.created_at ? new Date(row.created_at).toISOString() : undefined,
+    jobTitle: typeof row.job_title === "string" ? row.job_title : null,
+    twoFactorEnabled: Boolean(row.totp_enabled_at && row.totp_secret_enc),
   };
+}
+
+function iso(value: unknown) {
+  return value ? new Date(value as string).toISOString() : null;
+}
+
+async function insertRecoveryCodes(
+  client: { query: (text: string, values?: unknown[]) => Promise<unknown> },
+  userId: string,
+  codes: RecoveryCodeRecord[],
+) {
+  await client.query("DELETE FROM user_recovery_codes WHERE user_id = $1", [userId]);
+  for (const code of codes) {
+    await client.query("INSERT INTO user_recovery_codes (id, user_id, code_hash) VALUES ($1, $2, $3)", [
+      code.id,
+      userId,
+      code.codeHash,
+    ]);
+  }
 }
 
 function mapPublicUser(row: QueryResultRow): PublicUserRecord {
@@ -358,6 +381,165 @@ const postgresCore: Omit<
   async pruneExpiredSessions() {
     const result = await getPool().query("DELETE FROM sessions WHERE expires_at <= NOW()");
     return result.rowCount ?? 0;
+  },
+
+  async updateUserProfile(userId, patch) {
+    const result = await getPool().query("UPDATE users SET name = $2, job_title = $3 WHERE id = $1 RETURNING id", [
+      userId,
+      patch.name,
+      patch.jobTitle,
+    ]);
+    if (!result.rowCount) return null;
+    return this.findUserById(userId);
+  },
+  async updateUserEmail(userId, email) {
+    const normalized = email.trim().toLowerCase();
+    const taken = await getPool().query("SELECT 1 FROM users WHERE lower(email) = lower($1) AND id <> $2", [
+      normalized,
+      userId,
+    ]);
+    if (taken.rowCount) return "conflict";
+    try {
+      const result = await getPool().query("UPDATE users SET email = $2 WHERE id = $1", [userId, normalized]);
+      return result.rowCount ? "ok" : "not_found";
+    } catch (error) {
+      // 23505 = violación de índice único (carrera con otro alta o cambio de correo).
+      if ((error as { code?: string }).code === "23505") return "conflict";
+      throw error;
+    }
+  },
+  async getUserTotp(userId) {
+    const result = await getPool().query(
+      `SELECT totp_secret_enc, totp_enabled_at, totp_last_step, totp_pending_secret_enc, totp_pending_created_at
+       FROM users WHERE id = $1`,
+      [userId],
+    );
+    const row = result.rows[0];
+    if (!row) return null;
+    return {
+      secretEnc: row.totp_secret_enc ?? null,
+      enabledAt: iso(row.totp_enabled_at),
+      lastStep: row.totp_last_step === null || row.totp_last_step === undefined ? null : Number(row.totp_last_step),
+      pendingSecretEnc: row.totp_pending_secret_enc ?? null,
+      pendingCreatedAt: iso(row.totp_pending_created_at),
+    };
+  },
+  async setUserTotpPending(userId, pendingSecretEnc) {
+    await getPool().query(
+      `UPDATE users SET totp_pending_secret_enc = $2,
+         totp_pending_created_at = CASE WHEN $2::text IS NULL THEN NULL ELSE NOW() END
+       WHERE id = $1`,
+      [userId, pendingSecretEnc],
+    );
+  },
+  async enableUserTotp(userId, secretEnc, lastStep, codes) {
+    const client = await getPool().connect();
+    try {
+      await client.query("BEGIN");
+      await client.query(
+        `UPDATE users SET totp_secret_enc = $2, totp_enabled_at = NOW(), totp_last_step = $3,
+           totp_pending_secret_enc = NULL, totp_pending_created_at = NULL
+         WHERE id = $1`,
+        [userId, secretEnc, lastStep],
+      );
+      await insertRecoveryCodes(client, userId, codes);
+      await client.query("COMMIT");
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
+  },
+  async disableUserTotp(userId) {
+    const client = await getPool().connect();
+    try {
+      await client.query("BEGIN");
+      await client.query(
+        `UPDATE users SET totp_secret_enc = NULL, totp_enabled_at = NULL, totp_last_step = NULL,
+           totp_pending_secret_enc = NULL, totp_pending_created_at = NULL
+         WHERE id = $1`,
+        [userId],
+      );
+      await client.query("DELETE FROM user_recovery_codes WHERE user_id = $1", [userId]);
+      await client.query("DELETE FROM login_challenges WHERE user_id = $1", [userId]);
+      await client.query("COMMIT");
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
+  },
+  async claimTotpStep(userId, step) {
+    const result = await getPool().query(
+      `UPDATE users SET totp_last_step = $2
+       WHERE id = $1 AND totp_secret_enc IS NOT NULL AND (totp_last_step IS NULL OR totp_last_step < $2)`,
+      [userId, step],
+    );
+    return (result.rowCount ?? 0) > 0;
+  },
+  async replaceRecoveryCodes(userId, codes) {
+    const client = await getPool().connect();
+    try {
+      await client.query("BEGIN");
+      await insertRecoveryCodes(client, userId, codes);
+      await client.query("COMMIT");
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
+  },
+  async consumeRecoveryCode(userId, codeHash) {
+    const result = await getPool().query(
+      `UPDATE user_recovery_codes SET used_at = NOW()
+       WHERE user_id = $1 AND code_hash = $2 AND used_at IS NULL`,
+      [userId, codeHash],
+    );
+    return (result.rowCount ?? 0) > 0;
+  },
+  async countRecoveryCodes(userId) {
+    const result = await getPool().query(
+      "SELECT COUNT(*)::int AS count FROM user_recovery_codes WHERE user_id = $1 AND used_at IS NULL",
+      [userId],
+    );
+    return result.rows[0]?.count ?? 0;
+  },
+  async createLoginChallenge(challenge: LoginChallengeRecord) {
+    await getPool().query(
+      `INSERT INTO login_challenges (id, user_id, token_hash, attempts, expires_at) VALUES ($1, $2, $3, $4, $5)`,
+      [challenge.id, challenge.userId, challenge.tokenHash, challenge.attempts, challenge.expiresAt],
+    );
+  },
+  async findLoginChallenge(tokenHash) {
+    const result = await getPool().query(
+      "SELECT * FROM login_challenges WHERE token_hash = $1 AND expires_at > NOW()",
+      [tokenHash],
+    );
+    const row = result.rows[0];
+    if (!row) return null;
+    return {
+      id: row.id,
+      userId: row.user_id,
+      tokenHash: row.token_hash,
+      attempts: Number(row.attempts ?? 0),
+      expiresAt: new Date(row.expires_at).toISOString(),
+    };
+  },
+  async incrementLoginChallengeAttempts(id) {
+    const result = await getPool().query(
+      "UPDATE login_challenges SET attempts = attempts + 1 WHERE id = $1 RETURNING attempts",
+      [id],
+    );
+    return result.rows[0] ? Number(result.rows[0].attempts) : Number.POSITIVE_INFINITY;
+  },
+  async deleteLoginChallenge(id) {
+    await getPool().query("DELETE FROM login_challenges WHERE id = $1", [id]);
+  },
+  async deleteUserLoginChallenges(userId) {
+    await getPool().query("DELETE FROM login_challenges WHERE user_id = $1 OR expires_at <= NOW()", [userId]);
   },
 
   async listClients(firmId) {

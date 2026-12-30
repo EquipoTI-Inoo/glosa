@@ -23,9 +23,11 @@ import type {
   CaseNoteRecord,
   DataStore,
   FirmRecord,
+  LoginChallengeRecord,
   SessionRecord,
   ThreadRecord,
   UserRecord,
+  UserTotpState,
 } from "@/lib/db/types";
 
 /**
@@ -64,6 +66,9 @@ type MemoryState = {
   jobs: AgentJobRecord[];
   meetings: MeetingRecord[];
   extensionTokens: ExtensionTokenRecord[];
+  totp: Record<string, UserTotpState>;
+  recoveryCodes: Array<{ id: string; userId: string; codeHash: string; usedAt: string | null }>;
+  loginChallenges: LoginChallengeRecord[];
 };
 
 /** Las cuentas demo existen en memoria fuera de producción o con LEXIA_DEMO_MODE=true. */
@@ -90,6 +95,9 @@ function emptyState(): MemoryState {
     jobs: [],
     meetings: [],
     extensionTokens: [],
+    totp: {},
+    recoveryCodes: [],
+    loginChallenges: [],
   };
 }
 
@@ -285,6 +293,111 @@ export const memoryStore: DataStore = {
     const before = state.sessions.length;
     state.sessions = state.sessions.filter((item) => new Date(item.expiresAt).getTime() > now);
     return before - state.sessions.length;
+  },
+
+  async updateUserProfile(userId, patch) {
+    const user = state.users.find((item) => item.id === userId);
+    if (!user) return null;
+    user.name = patch.name;
+    user.jobTitle = patch.jobTitle;
+    return clone(user);
+  },
+  async updateUserEmail(userId, email) {
+    const user = state.users.find((item) => item.id === userId);
+    if (!user) return "not_found";
+    const normalized = email.trim().toLowerCase();
+    if (state.users.some((item) => item.id !== userId && item.email.toLowerCase() === normalized)) return "conflict";
+    user.email = normalized;
+    return "ok";
+  },
+  async getUserTotp(userId) {
+    if (!state.users.some((item) => item.id === userId)) return null;
+    return clone(
+      state.totp[userId] ?? { secretEnc: null, enabledAt: null, lastStep: null, pendingSecretEnc: null, pendingCreatedAt: null },
+    );
+  },
+  async setUserTotpPending(userId, pendingSecretEnc) {
+    const current = state.totp[userId] ?? {
+      secretEnc: null,
+      enabledAt: null,
+      lastStep: null,
+      pendingSecretEnc: null,
+      pendingCreatedAt: null,
+    };
+    state.totp[userId] = {
+      ...current,
+      pendingSecretEnc,
+      pendingCreatedAt: pendingSecretEnc ? new Date().toISOString() : null,
+    };
+  },
+  async enableUserTotp(userId, secretEnc, lastStep, codes) {
+    const user = state.users.find((item) => item.id === userId);
+    if (!user) return;
+    state.totp[userId] = {
+      secretEnc,
+      enabledAt: new Date().toISOString(),
+      lastStep,
+      pendingSecretEnc: null,
+      pendingCreatedAt: null,
+    };
+    user.twoFactorEnabled = true;
+    await memoryStore.replaceRecoveryCodes(userId, codes);
+  },
+  async disableUserTotp(userId) {
+    const user = state.users.find((item) => item.id === userId);
+    if (user) user.twoFactorEnabled = false;
+    delete state.totp[userId];
+    state.recoveryCodes = state.recoveryCodes.filter((item) => item.userId !== userId);
+    state.loginChallenges = state.loginChallenges.filter((item) => item.userId !== userId);
+  },
+  async claimTotpStep(userId, step) {
+    const current = state.totp[userId];
+    if (!current) return false;
+    if (current.lastStep !== null && current.lastStep >= step) return false;
+    current.lastStep = step;
+    return true;
+  },
+  async replaceRecoveryCodes(userId, codes) {
+    state.recoveryCodes = [
+      ...state.recoveryCodes.filter((item) => item.userId !== userId),
+      ...codes.map((code) => ({ id: code.id, userId, codeHash: code.codeHash, usedAt: null })),
+    ];
+  },
+  async consumeRecoveryCode(userId, codeHash) {
+    const code = state.recoveryCodes.find(
+      (item) => item.userId === userId && item.codeHash === codeHash && item.usedAt === null,
+    );
+    if (!code) return false;
+    code.usedAt = new Date().toISOString();
+    return true;
+  },
+  async countRecoveryCodes(userId) {
+    return state.recoveryCodes.filter((item) => item.userId === userId && item.usedAt === null).length;
+  },
+  async createLoginChallenge(challenge) {
+    state.loginChallenges.push({ ...challenge });
+  },
+  async findLoginChallenge(tokenHash) {
+    const now = Date.now();
+    const found = state.loginChallenges.find(
+      (item) => item.tokenHash === tokenHash && new Date(item.expiresAt).getTime() > now,
+    );
+    return found ? clone(found) : null;
+  },
+  async incrementLoginChallengeAttempts(id) {
+    const found = state.loginChallenges.find((item) => item.id === id);
+    if (!found) return Number.POSITIVE_INFINITY;
+    found.attempts += 1;
+    return found.attempts;
+  },
+  async deleteLoginChallenge(id) {
+    state.loginChallenges = state.loginChallenges.filter((item) => item.id !== id);
+  },
+  async deleteUserLoginChallenges(userId) {
+    const now = Date.now();
+    state.loginChallenges = state.loginChallenges.filter(
+      (item) => item.userId !== userId && new Date(item.expiresAt).getTime() > now,
+    );
   },
 
   async listClients(firmId) {
