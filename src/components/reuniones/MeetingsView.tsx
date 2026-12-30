@@ -8,6 +8,7 @@ import { meetingExamples } from "@/lib/data/meetings";
 import type { MeetingAnalysisResult, MeetingRecord } from "@/lib/meetings/types";
 import type { Agreement } from "@/lib/modules/types";
 import { useOps } from "@/lib/store/ops";
+import { LoadError, SkeletonRows, type LoadStatus } from "@/components/ui/LoadState";
 import { useWorkspace } from "@/lib/store/workspace";
 
 type ExtensionTokenSummary = {
@@ -26,6 +27,8 @@ export function MeetingsView() {
   const { cases, clients, activeMatter, setActiveMatterId } = useWorkspace();
   const { deadlines, setDeadlines } = useOps();
   const [meetings, setMeetings] = useState<MeetingRecord[]>([]);
+  const [meetingsStatus, setMeetingsStatus] = useState<LoadStatus>("loading");
+  const [attempt, setAttempt] = useState(0);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [clientFilter, setClientFilter] = useState("todos");
   const [caseFilter, setCaseFilter] = useState("todos");
@@ -69,19 +72,22 @@ export function MeetingsView() {
       .then(async (response) => {
         if (cancelled) return;
         if (!response.ok) {
-          setError("No se pudo cargar el historial de reuniones.");
+          setMeetingsStatus("error");
           return;
         }
         const data = (await response.json()) as { meetings: MeetingRecord[] };
-        if (!cancelled) setMeetings(data.meetings);
+        if (!cancelled) {
+          setMeetings(data.meetings);
+          setMeetingsStatus("ready");
+        }
       })
       .catch(() => {
-        if (!cancelled) setError("No hay conexión con el servidor.");
+        if (!cancelled) setMeetingsStatus("error");
       });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [attempt]);
 
   async function revokeToken(id: string) {
     if (!window.confirm("¿Revocar este token? La extensión que lo use dejará de funcionar.")) return;
@@ -398,7 +404,18 @@ export function MeetingsView() {
       <div className="mt-4 grid min-w-0 gap-4 lg:grid-cols-[280px_1fr]">
         <aside className="min-w-0 rounded-[12px] border border-border bg-card">
           <p className="border-b border-border px-3 py-2 text-xs font-medium">Historial</p>
-          {visible.length === 0 ? (
+          {meetingsStatus === "loading" && !meetings.length ? (
+            <SkeletonRows className="p-3" count={3} label="Cargando reuniones…" />
+          ) : meetingsStatus === "error" && !meetings.length ? (
+            <LoadError
+              className="m-3"
+              message="No se pudo cargar el historial."
+              onRetry={() => {
+                setMeetingsStatus("loading");
+                setAttempt((value) => value + 1);
+              }}
+            />
+          ) : visible.length === 0 ? (
             <p className="px-3 py-3 text-sm text-ink-2">Aún no hay reuniones guardadas.</p>
           ) : (
             <ul>

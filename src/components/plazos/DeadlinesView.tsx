@@ -4,7 +4,8 @@ import { CircleCheck, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { countdown, deadlineStatus, extractDeadlines, statusLabel } from "@/lib/modules/deadlines";
 import type { DeadlineKind, DeadlineStatus } from "@/lib/modules/types";
-import { useOps } from "@/lib/store/ops";
+import { opsSync, syncDeadlinesFromServer, useOps } from "@/lib/store/ops";
+import { LoadError } from "@/components/ui/LoadState";
 import { casePrimaryLabel } from "@/lib/cases/display";
 import { useWorkspace } from "@/lib/store/workspace";
 import { Page, PageHeader } from "@/components/ui/PageHeader";
@@ -17,6 +18,13 @@ export function DeadlinesView() {
   // Cuenta regresiva contra la fecha real de hoy en America/Lima.
   const [TODAY] = useState(() => limaToday());
   const { deadlines, createDeadline, toggleDeadline, removeDeadline } = useOps();
+  const syncStatus = opsSync.useStatus();
+  // Sin plazos aún confirmados por el servidor: no se muestra «No hay plazos».
+  const pendingSync = !deadlines.length && syncStatus !== "ready";
+  const retrySync = () => {
+    opsSync.set("loading");
+    void syncDeadlinesFromServer();
+  };
   const [status, setStatus] = useState<"todos" | DeadlineStatus>("todos");
   const [kind, setKind] = useState<"todos" | DeadlineKind>("todos");
   const [materia, setMateria] = useState("todas");
@@ -124,7 +132,13 @@ export function DeadlinesView() {
             {rows.length === 0 && (
               <tr>
                 <td colSpan={7} className="px-4 py-6 text-center text-sm text-ink-2">
-                  No hay plazos registrados con estos filtros.
+                  {pendingSync && syncStatus === "loading" ? (
+                    <span role="status" aria-busy="true">Cargando plazos…</span>
+                  ) : pendingSync ? (
+                    <LoadError message="No se pudieron cargar los plazos." onRetry={retrySync} />
+                  ) : (
+                    "No hay plazos registrados con estos filtros."
+                  )}
                 </td>
               </tr>
             )}
@@ -193,7 +207,11 @@ export function DeadlinesView() {
       </div>
 
       <ul className="mt-4 space-y-3 md:hidden">
-        {rows.length === 0 && <li className="rounded-[12px] border border-border bg-card p-4 text-sm text-ink-2">No hay plazos con estos filtros.</li>}
+        {rows.length === 0 && (
+          <li className="rounded-[12px] border border-border bg-card p-4 text-sm text-ink-2">
+            {pendingSync && syncStatus === "loading" ? "Cargando plazos…" : pendingSync ? <LoadError message="No se pudieron cargar los plazos." onRetry={retrySync} /> : "No hay plazos con estos filtros."}
+          </li>
+        )}
         {rows.map((item) => {
           const current = deadlineStatus(item, TODAY);
           const left = countdown(item, TODAY);

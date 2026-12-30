@@ -9,6 +9,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
+import { createSyncTracker } from "@/lib/store/sync-status";
 import { onAuthReset, useAuth } from "@/lib/auth/AuthProvider";
 import { readSession } from "@/lib/auth/session";
 import { normalizeMatter } from "@/lib/cases/display";
@@ -103,12 +104,15 @@ function currentScopeKey(): string {
   return session ? `${STORAGE_PREFIX}:${session.firmId}:${session.id}` : `${STORAGE_PREFIX}:anon`;
 }
 
+export const workspaceSync = createSyncTracker();
+
 function emit() {
   listeners.forEach((listener) => listener());
 }
 
 export function resetWorkspaceCache() {
   hydratedScope = null;
+  workspaceSync.set("loading");
   snapshot = { ...serverSnapshot, conversations: [defaultConversation()] };
   emit();
 }
@@ -217,14 +221,17 @@ function uid(prefix: string) {
   return `${prefix}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
-async function syncFromServer() {
+export async function syncFromServer() {
   try {
     const [clientsRes, casesRes, chatRes] = await Promise.all([
       fetch("/api/clients", { credentials: "include" }),
       fetch("/api/cases", { credentials: "include" }),
       fetch("/api/chat", { credentials: "include" }),
     ]);
-    if (!clientsRes.ok || !casesRes.ok) return;
+    if (!clientsRes.ok || !casesRes.ok) {
+      workspaceSync.set("error");
+      return;
+    }
     const clientsData = (await clientsRes.json()) as { clients?: Client[] };
     const casesData = (await casesRes.json()) as { cases?: Matter[] };
     const chatData = chatRes.ok ? ((await chatRes.json()) as { conversations?: Conversation[] }) : {};
@@ -260,7 +267,9 @@ async function syncFromServer() {
       activeMatterId: validActiveMatter,
       activeConversationId: validActiveConv,
     });
+    workspaceSync.set("ready");
   } catch {
+    workspaceSync.set("error");
     /* fallback caché del usuario actual */
   }
 }
