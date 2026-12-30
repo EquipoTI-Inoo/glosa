@@ -3,6 +3,13 @@
  * Lógica pura (sin DOM) para poder probarla.
  */
 
+export type TourStepAction = {
+  /** Invitación corta: «Prueba ⌘K», «Haz clic en el menú». */
+  hint: string;
+  /** Atajo que completa el paso, además del clic en el objetivo. */
+  shortcut?: "mod+k";
+};
+
 export type TourStep = {
   id: string;
   title: string;
@@ -12,6 +19,8 @@ export type TourStep = {
    * Sin objetivo: el globo se muestra centrado.
    */
   targets?: string[];
+  /** Si existe, el paso invita a hacer la acción real y avanza al cumplirla. */
+  action?: TourStepAction;
 };
 
 export type TourDef = {
@@ -36,48 +45,51 @@ export const welcomeTour: TourDef = {
     {
       id: "saludo",
       title: "Hola, soy Alexia",
-      body: "Te muestro la plataforma en pocos pasos. Puedes saltarlo cuando quieras y repetirlo desde Mi perfil.",
+      body: "Te enseño lo esencial. Puedes saltarlo o repetirlo desde Mi perfil.",
     },
     {
       id: "menu",
-      title: "Tu menú de trabajo",
-      body: "A la izquierda tienes todos los módulos, agrupados por tipo de trabajo. Empieza por Inicio: ahí ves lo que tienes para atender hoy.",
+      title: "Tu menú",
+      body: "Aquí están los módulos. Empieza por Inicio.",
       targets: ['.fixed.lg\\:hidden nav[aria-label="Módulos de LexIA"], aside nav[aria-label="Módulos de LexIA"]', 'button[aria-label="Abrir menú"]'],
+      action: { hint: "Haz clic en el menú" },
     },
     {
       id: "alexia",
-      title: "Pregúntame cuando quieras",
-      body: "Desde esta barra me escribes un encargo en cualquier pantalla. Respondo con fuentes y me adapto al módulo en el que estás.",
+      title: "Pregúntame",
+      body: "Escríbeme desde esta barra, en cualquier pantalla.",
       targets: ['[data-tour="alexia-bar"]', ".alexia-ask-pill", 'button[aria-label="Abrir Alexia"]'],
+      action: { hint: "Haz clic en la barra" },
     },
     {
       id: "busqueda",
       title: "Búsqueda rápida",
-      body: "Con ⌘K (o Ctrl+K) encuentras casos, clientes, documentos y cualquier módulo sin salir de donde estás.",
+      body: "Encuentra casos, clientes y módulos sin salir de aquí.",
       targets: ['button[aria-label="Buscar en el caso o normativa"]'],
+      action: { hint: "Prueba ⌘K", shortcut: "mod+k" },
     },
     {
       id: "expedientes",
       title: "Clientes y Casos",
-      body: "Registra a tus clientes y abre un caso por expediente. Todo lo que trabajes se puede guardar dentro de su caso.",
+      body: "Un cliente, un expediente. Lo que trabajes se guarda en su caso.",
       targets: navGroup("expedientes", "/casos"),
     },
     {
       id: "documentos",
       title: "Redactor y Revisor",
-      body: "En el Redactor armas escritos desde plantillas; en el Revisor subes un contrato y te marco riesgos y correcciones.",
+      body: "Plantillas para escritos. Contratos con riesgos marcados.",
       targets: navGroup("documentos", "/redactor"),
     },
     {
       id: "equipo",
       title: "Equipo IA",
-      body: "Arma agentes que revisan, avisan y proponen acciones. Ellos proponen; tú decides.",
+      body: "Los agentes proponen. Tú decides.",
       targets: nav("/equipo-ia"),
     },
     {
       id: "perfil",
       title: "Mi perfil",
-      body: "Cambia tu contraseña o correo, activa la verificación en dos pasos y descarga la extensión de Chrome. Cuando quieras, aquí repites este recorrido.",
+      body: "Contraseña, 2FA y este recorrido, cuando quieras.",
       targets: ['a[aria-label="Mi perfil"]', 'button[aria-label="Abrir menú"]'],
     },
   ],
@@ -88,18 +100,18 @@ export const moduleTours: Record<string, TourDef> = {
     id: "inicio",
     kind: "module",
     steps: [
-      { id: "resumen", title: "Tu día en un vistazo", body: "Inicio reúne lo urgente: plazos por vencer, audiencias y propuestas pendientes.", targets: ['nav[aria-label="Accesos principales"]', "#contenido-principal h1"] },
-      { id: "accesos", title: "Accesos directos", body: "Desde aquí saltas directo a redactar un escrito, revisar un contrato o buscar jurisprudencia.", targets: ['nav[aria-label="Accesos principales"]'] },
-      { id: "alexia", title: "Alexia siempre a mano", body: "Pregúntame por un caso o pídeme un borrador desde la barra de abajo.", targets: [".alexia-ask-pill", 'button[aria-label="Abrir Alexia"]'] },
+      { id: "resumen", title: "Tu día", body: "Plazos, audiencias y propuestas pendientes.", targets: ['nav[aria-label="Accesos principales"]', "#contenido-principal h1"] },
+      { id: "accesos", title: "Accesos", body: "Redactar, revisar o buscar, en un clic.", targets: ['nav[aria-label="Accesos principales"]'], action: { hint: "Haz clic en un acceso" } },
+      { id: "alexia", title: "Alexia a mano", body: "Pídeme un caso o un borrador desde la barra.", targets: [".alexia-ask-pill", 'button[aria-label="Abrir Alexia"]'] },
     ],
   },
   chat: {
     id: "chat",
     kind: "module",
     steps: [
-      { id: "encargo", title: "Escríbeme tu encargo", body: "Cuéntame qué necesitas: una consulta, un análisis o un borrador. Mientras más contexto, mejor.", targets: ['textarea[placeholder^="Escribe un encargo"]', 'input[placeholder^="Escribe un encargo"]'] },
-      { id: "adjuntar", title: "Adjunta documentos", body: "Sube un contrato o escrito y lo reviso junto con tu pregunta.", targets: ['button[aria-label="Adjuntar archivo"]'] },
-      { id: "fuentes", title: "Respuestas con fuentes", body: "Cuando cito normas o jurisprudencia, las ves en el panel de fuentes para verificarlas.", targets: ["#contenido-principal"] },
+      { id: "encargo", title: "Tu encargo", body: "Consulta, análisis o borrador. Más contexto, mejor.", targets: ['textarea[placeholder^="Escribe un encargo"]', 'input[placeholder^="Escribe un encargo"]'], action: { hint: "Haz clic para escribir" } },
+      { id: "adjuntar", title: "Adjunta", body: "Sube un contrato o escrito y lo reviso contigo.", targets: ['button[aria-label="Adjuntar archivo"]'] },
+      { id: "fuentes", title: "Con fuentes", body: "Si cito una norma, la ves en el panel para verificarla.", targets: ["#contenido-principal"] },
     ],
   },
   "equipo-ia": {
@@ -116,7 +128,7 @@ export const moduleTours: Record<string, TourDef> = {
     kind: "module",
     steps: [
       { id: "nuevo", title: "Registra a tus clientes", body: "Crea un cliente con sus datos de contacto y documentos.", targets: ['#contenido-principal header'] },
-      { id: "buscar", title: "Encuéntralos rápido", body: "Busca por nombre, RUC, DNI, contacto o correo.", targets: ['input[aria-label="Buscar cliente"]'] },
+      { id: "buscar", title: "Búscalos", body: "Nombre, RUC, DNI, contacto o correo.", targets: ['input[aria-label="Buscar cliente"]'], action: { hint: "Haz clic en el buscador" } },
       { id: "ficha", title: "Ficha del cliente", body: "Abre un cliente para ver sus casos y todo lo vinculado a él." },
     ],
   },
@@ -125,7 +137,7 @@ export const moduleTours: Record<string, TourDef> = {
     kind: "module",
     steps: [
       { id: "nuevo", title: "Abre un caso", body: "Cada caso guarda su cliente, la parte que representas, documentos, plazos y escritos.", targets: ["#contenido-principal header"] },
-      { id: "buscar", title: "Busca y filtra", body: "Busca por cliente, tag, parte o expediente, y filtra por estado.", targets: ['input[aria-label="Buscar caso"]'] },
+      { id: "buscar", title: "Busca y filtra", body: "Cliente, tag, parte o expediente.", targets: ['input[aria-label="Buscar caso"]'], action: { hint: "Haz clic en el buscador" } },
       { id: "filtros", title: "Filtra por cliente o parte", body: "Acota la lista por cliente o por la parte representada.", targets: ['select[aria-label="Cliente"]', 'select[aria-label="Estado"]'] },
     ],
   },
@@ -168,8 +180,8 @@ export const moduleTours: Record<string, TourDef> = {
     id: "revisor",
     kind: "module",
     steps: [
-      { id: "subir", title: "Sube el contrato", body: "Carga un archivo Word, PDF o texto, o prueba con un ejemplo.", targets: ['label[title="Subir archivo"]', "#contenido-principal h1"] },
-      { id: "revisar", title: "Revisa el contrato", body: "Pulsa Revisar y te marco riesgos, cláusulas faltantes y correcciones sugeridas.", targets: ['[data-tour="revisor-revisar"], button[title="Revisar contrato"]'] },
+      { id: "subir", title: "Sube el contrato", body: "Word, PDF o texto. También puedes probar un ejemplo.", targets: ['label[title="Subir archivo"]', "#contenido-principal h1"], action: { hint: "Haz clic para subir" } },
+      { id: "revisar", title: "Revisa", body: "Pulsa Revisar y te marco riesgos y correcciones.", targets: ['[data-tour="revisor-revisar"], button[title="Revisar contrato"]'] },
       { id: "hallazgos", title: "Documento y hallazgos", body: "Arrastra la barra del medio para dar más espacio al documento o a los hallazgos.", targets: ['[aria-label="Ajustar espacio entre documento y hallazgos"]', "#contenido-principal h1"] },
       { id: "historial", title: "Historial", body: "Vuelve a revisiones anteriores desde el historial.", targets: ['button[aria-label^="Historial de revisiones"]'] },
     ],
@@ -186,7 +198,7 @@ export const moduleTours: Record<string, TourDef> = {
     id: "jurisprudencia",
     kind: "module",
     steps: [
-      { id: "buscar", title: "Busca jurisprudencia y normas", body: 'Escribe tu búsqueda. Puedes usar Y, O y NO, y "frases exactas".', targets: ['input[placeholder*="cláusula penal"]', "#contenido-principal h1"] },
+      { id: "buscar", title: "Busca", body: "Usa Y, O, NO y frases exactas.", targets: ['input[placeholder*="cláusula penal"]', "#contenido-principal h1"], action: { hint: "Haz clic para buscar" } },
       { id: "facetas", title: "Afina los resultados", body: "Filtra por materia, sentido del fallo u otros criterios.", targets: ['aside[aria-label="Facetas de resultados"]'] },
     ],
   },
