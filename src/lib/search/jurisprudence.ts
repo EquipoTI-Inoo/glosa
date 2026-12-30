@@ -42,16 +42,27 @@ type QueryGroup = {
 /**
  * Parses a legal search query supporting:
  * - Exact phrases in quotes: "clausula penal"
- * - Boolean OR between clauses: desalojo OR arrendamiento
- * - Boolean NOT or leading minus: contrato NOT laboral / contrato -laboral
- * - Implicit or explicit AND within a clause
+ * - Boolean O (or OR) between clauses: desalojo O arrendamiento
+ * - Boolean NO (or NOT) or leading minus: contrato NO laboral / contrato -laboral
+ * - Implicit or explicit Y (or AND) within a clause
+ * Spanish operators must be uppercase; lowercase Spanish words remain search terms.
+ * Legacy English operators remain case-insensitive for compatibility.
  */
 export function parseBooleanQuery(raw: string): QueryGroup[] {
   const trimmed = raw.trim();
   if (!trimmed) return [];
 
-  // Split by uppercase OR (or spaced " or " outside quotes)
-  const orParts = trimmed.split(/\s+OR\s+/i);
+  // Split alternatives only outside exact quoted phrases.
+  const orParts: string[] = [];
+  const separator = /"[^"]+"|\s+(?:O|[Oo][Rr])\s+/g;
+  let start = 0;
+  let segment: RegExpExecArray | null;
+  while ((segment = separator.exec(trimmed)) !== null) {
+    if (segment[0].startsWith('"')) continue;
+    orParts.push(trimmed.slice(start, segment.index));
+    start = separator.lastIndex;
+  }
+  orParts.push(trimmed.slice(start));
   const groups: QueryGroup[] = [];
 
   for (const part of orParts) {
@@ -73,8 +84,8 @@ export function parseBooleanQuery(raw: string): QueryGroup[] {
         }
       } else if (match[3] !== undefined) {
         const token = match[3];
-        if (/^AND$/i.test(token)) continue;
-        if (/^NOT$/i.test(token)) {
+        if (token === "Y" || /^AND$/i.test(token)) continue;
+        if (token === "NO" || /^NOT$/i.test(token)) {
           negateNext = true;
           continue;
         }
