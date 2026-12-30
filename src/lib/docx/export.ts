@@ -1,7 +1,11 @@
 import {
   AlignmentType,
+  BorderStyle,
   Document,
+  Footer,
+  Header,
   HeadingLevel,
+  ImageRun,
   LevelFormat,
   Packer,
   Paragraph,
@@ -9,12 +13,116 @@ import {
   TableCell,
   TableRow,
   TextRun,
+  VerticalAlign,
   WidthType,
   type ILevelsOptions,
 } from "docx";
 
+/** Encabezado y pie generados con el logo y los datos guardados (sin .docx base). */
+export type GeneratedLetterhead = {
+  /** Nombre principal (razón social del estudio o del cliente). */
+  name: string;
+  /** Líneas bajo el nombre, p. ej. «RUC 20…». */
+  lines: string[];
+  /** Pie: dirección, teléfono, correo, web. */
+  footer: string[];
+  logo?: { data: Buffer; type: "png" | "jpg"; width: number; height: number } | null;
+};
+
+export type DocxExportOptions = {
+  /** Título en negrita al inicio (por defecto sí, salvo con hoja membretada). */
+  includeTitle?: boolean;
+  letterhead?: GeneratedLetterhead | null;
+};
+
+const NO_BORDER = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" };
+const NO_BORDERS = { top: NO_BORDER, bottom: NO_BORDER, left: NO_BORDER, right: NO_BORDER };
+const GOLD = "C2A15A";
+const NAVY = "1B2F5B";
+
+function generatedHeader(letterhead: GeneratedLetterhead) {
+  const logo = letterhead.logo;
+  const logoHeight = 52;
+  const logoWidth = logo ? Math.min(190, Math.round((logo.width / Math.max(1, logo.height)) * logoHeight)) : 0;
+  const textParagraphs = [
+    new Paragraph({
+      alignment: AlignmentType.RIGHT,
+      children: [new TextRun({ text: letterhead.name, bold: true, font: "Georgia", size: 24, color: NAVY })],
+    }),
+    ...letterhead.lines.map(
+      (line) =>
+        new Paragraph({
+          alignment: AlignmentType.RIGHT,
+          children: [new TextRun({ text: line, font: "Arial", size: 16, color: "5B6578" })],
+        }),
+    ),
+  ];
+  const logoParagraph = new Paragraph({
+    children: logo
+      ? [
+          new ImageRun({
+            type: logo.type,
+            data: logo.data,
+            transformation: { width: logoWidth, height: logoHeight },
+            altText: { name: "Logo", title: "Logo", description: `Logo de ${letterhead.name}` },
+          }),
+        ]
+      : [],
+  });
+  return new Header({
+    children: [
+      new Table({
+        width: { size: 100, type: WidthType.PERCENTAGE },
+        borders: { ...NO_BORDERS, insideHorizontal: NO_BORDER, insideVertical: NO_BORDER },
+        rows: [
+          new TableRow({
+            children: [
+              new TableCell({
+                width: { size: 40, type: WidthType.PERCENTAGE },
+                borders: NO_BORDERS,
+                verticalAlign: VerticalAlign.CENTER,
+                children: [logoParagraph],
+              }),
+              new TableCell({
+                width: { size: 60, type: WidthType.PERCENTAGE },
+                borders: NO_BORDERS,
+                verticalAlign: VerticalAlign.CENTER,
+                children: textParagraphs,
+              }),
+            ],
+          }),
+        ],
+      }),
+      new Paragraph({
+        spacing: { after: 120 },
+        border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: GOLD, space: 4 } },
+        children: [],
+      }),
+    ],
+  });
+}
+
+function generatedFooter(letterhead: GeneratedLetterhead) {
+  return new Footer({
+    children: [
+      new Paragraph({
+        alignment: AlignmentType.CENTER,
+        border: { top: { style: BorderStyle.SINGLE, size: 6, color: GOLD, space: 4 } },
+        children: [
+          new TextRun({
+            text: letterhead.footer.filter(Boolean).join("  ·  "),
+            font: "Arial",
+            size: 15,
+            color: "5B6578",
+          }),
+        ],
+      }),
+    ],
+  });
+}
+
 type Mark = { type: string; attrs?: Record<string, unknown> };
-type DocNode = {
+export type DocNode = {
   type: string;
   attrs?: Record<string, unknown> | null;
   content?: DocNode[];
@@ -172,12 +280,14 @@ const numberingLevels: ILevelsOptions[] = [0, 1, 2, 3, 4, 5].map((level) => ({
   alignment: AlignmentType.LEFT,
 }));
 
-export async function textToDocx(title: string, body: string) {
-  return jsonToDocx(title, null, body);
+export async function textToDocx(title: string, body: string, options: DocxExportOptions = {}) {
+  return jsonToDocx(title, null, body, options);
 }
 
-export async function jsonToDocx(title: string, json: DocNode | null, fallbackText = "") {
+export async function jsonToDocx(title: string, json: DocNode | null, fallbackText = "", options: DocxExportOptions = {}) {
   const children = json?.content?.length ? blocksFrom(json.content) : textParagraphs(fallbackText);
+  const includeTitle = options.includeTitle ?? true;
+  const letterhead = options.letterhead ?? null;
   const doc = new Document({
     creator: "LexIA",
     title,
@@ -189,21 +299,27 @@ export async function jsonToDocx(title: string, json: DocNode | null, fallbackTe
       {
         properties: {
           page: {
-            margin: { top: 1134, bottom: 1134, left: 1418, right: 1418 },
+            margin: { top: 1134, bottom: 1134, left: 1418, right: 1418, header: 567, footer: 567 },
           },
         },
+        headers: letterhead ? { default: generatedHeader(letterhead) } : undefined,
+        footers: letterhead && letterhead.footer.some(Boolean) ? { default: generatedFooter(letterhead) } : undefined,
         children: [
-          new Paragraph({
-            spacing: { after: 300 },
-            children: [
-              new TextRun({
-                text: title,
-                bold: true,
-                font: "Times New Roman",
-                size: 28,
-              }),
-            ],
-          }),
+          ...(includeTitle
+            ? [
+                new Paragraph({
+                  spacing: { after: 300 },
+                  children: [
+                    new TextRun({
+                      text: title,
+                      bold: true,
+                      font: "Times New Roman",
+                      size: 28,
+                    }),
+                  ],
+                }),
+              ]
+            : []),
           ...children,
         ],
       },

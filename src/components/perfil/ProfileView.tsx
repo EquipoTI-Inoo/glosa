@@ -12,8 +12,10 @@ import {
   RefreshCw,
   ShieldCheck,
   ShieldOff,
+  Stamp,
   UserRound,
 } from "lucide-react";
+import Link from "next/link";
 import { ChangePasswordDialog } from "@/components/auth/ChangePasswordDialog";
 import { Page, PageHeader } from "@/components/ui/PageHeader";
 import { useAuth } from "@/lib/auth/AuthProvider";
@@ -656,6 +658,16 @@ function SettingsSection() {
   return (
     <div className="space-y-5 pt-2">
       <h2 className="font-display text-[18px] font-bold text-ink">Ajustes</h2>
+      <Section
+        icon={<Stamp size={17} />}
+        title="Identidad y plantillas"
+        description="Logo y datos de membrete del estudio, logos de clientes, hojas membretadas y plantillas para tus oficios y escritos."
+      >
+        <Link href="/identidad" className={primaryBtn}>
+          <Stamp size={15} aria-hidden="true" />
+          Abrir identidad y plantillas
+        </Link>
+      </Section>
       <Section
         icon={<Puzzle size={17} />}
         title="Extensión de Google Chrome"

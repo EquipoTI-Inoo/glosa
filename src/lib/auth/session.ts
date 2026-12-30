@@ -40,6 +40,7 @@ const ALL_PATHS = [
   "/herramientas",
   "/agenda",
   "/equipo-ia",
+  "/identidad",
   "/perfil",
 ];
 
@@ -64,6 +65,7 @@ export const roleAccess: Record<RoleId, string[]> = {
     "/herramientas",
     "/agenda",
     "/equipo-ia",
+    "/identidad",
     "/perfil",
   ],
 };
@@ -85,6 +87,15 @@ export function canCreateUsers(role: RoleId) {
 /** Ejecutar agentes, decidir propuestas y usar el Revisor: todos menos el practicante. */
 export function canOperateAgents(role: RoleId) {
   return role !== "practicante";
+}
+
+/**
+ * Identidad del estudio, hojas membretadas y plantillas: las editan el
+ * administrador y el socio (los mismos perfiles gestores de canManageUsers);
+ * el resto de perfiles las ve y las usa al redactar.
+ */
+export function canManageBranding(role: RoleId) {
+  return role === "admin" || role === "socio";
 }
 
 export const MIN_PASSWORD_LENGTH = 10;

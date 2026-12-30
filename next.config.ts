@@ -32,6 +32,8 @@ const PRIVATE_ROUTES = [
   "/playbook",
   "/horas",
   "/usuarios",
+  "/perfil",
+  "/identidad",
 ] as const;
 
 const NOINDEX_HEADER = { key: "X-Robots-Tag", value: "noindex, nofollow" } as const;

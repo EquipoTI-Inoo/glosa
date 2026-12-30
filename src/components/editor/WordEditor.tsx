@@ -42,6 +42,11 @@ import { CitationMark } from "@/lib/editor/extensions";
 import { readSession } from "@/lib/auth/session";
 import { countWords, htmlToPlainText, textToHtml } from "@/lib/editor/html";
 import { ActionMenu } from "@/components/ui/ActionMenu";
+import { EditorBrandingTools, readStoredLetterhead, storeLetterhead } from "@/components/identidad/EditorBrandingTools";
+import { useLetterheadParts } from "@/components/identidad/Letterhead";
+import { useBranding } from "@/lib/identidad/client-store";
+import type { LetterheadChoice } from "@/lib/identidad/types";
+import { useWorkspace } from "@/lib/store/workspace";
 import { cn } from "@/lib/cn";
 
 export function editorStorageKey(docId: string): string {
@@ -90,6 +95,8 @@ type WordEditorProps = {
   compactPage?: boolean;
   /** Solo en /redactor: abre el mismo editor en una vista amplia. */
   allowExpand?: boolean;
+  /** Caso del documento, para completar campos {{…}} y ofrecer el membrete de su cliente. */
+  matterId?: string;
 };
 
 const FONTS = ["Times New Roman", "Georgia", "Newsreader", "Inter", "Calibri"];
@@ -104,6 +111,7 @@ export function WordEditor({
   onChange,
   compactPage = false,
   allowExpand = false,
+  matterId,
 }: WordEditorProps) {
   const storageKey = editorStorageKey(docId);
   const [saved, setSaved] = useState("Guardado");
@@ -118,6 +126,24 @@ export function WordEditor({
   const expandButtonRef = useRef<HTMLButtonElement | null>(null);
   const wasExpanded = useRef(false);
   const saveTimer = useRef<number | null>(null);
+  const [letterheadState, setLetterheadState] = useState<{ key: string; choice: LetterheadChoice } | null>(null);
+  const branding = useBranding();
+  const { clients } = useWorkspace();
+
+  // La hoja membretada elegida se recuerda por documento; se lee al cambiar de documento sin efectos.
+  const letterhead: LetterheadChoice =
+    letterheadState?.key === storageKey
+      ? letterheadState.choice
+      : typeof window !== "undefined"
+        ? readStoredLetterhead(storageKey)
+        : { source: "none" };
+
+  const letterheadParts = useLetterheadParts(letterhead, branding, clients);
+
+  function changeLetterhead(choice: LetterheadChoice) {
+    setLetterheadState({ key: storageKey, choice });
+    storeLetterhead(storageKey, choice);
+  }
 
   const startHtml = useMemo(() => {
     if (typeof window !== "undefined") {
@@ -245,7 +271,7 @@ export function WordEditor({
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title, text: editor.getText(), json: editor.getJSON() }),
+        body: JSON.stringify({ title, text: editor.getText(), json: editor.getJSON(), letterhead }),
       });
       if (!response.ok) {
         const payload = (await response.json().catch(() => ({}))) as { error?: string };
@@ -435,6 +461,16 @@ export function WordEditor({
             }}
           />
           <button type="button" className={tool} onClick={() => setFindOpen((value) => !value)} aria-label="Buscar y reemplazar"><Search size={14} /></button>
+          <EditorBrandingTools
+            matterId={matterId}
+            letterhead={letterhead}
+            onLetterheadChange={changeLetterhead}
+            hasContent={() => editor.getText().trim().length > 0}
+            onLoadTemplate={(html) => {
+              editor.commands.setContent(html);
+              editor.commands.focus("start");
+            }}
+          />
           <button type="button" className={cn(tool, showRuler && "bg-surface-3")} onClick={() => setShowRuler((value) => !value)} aria-label="Regla" aria-pressed={showRuler} title="Mostrar u ocultar regla"><Ruler size={14} aria-hidden="true" /></button>
           <label className="ml-auto flex items-center gap-1 text-[11px] text-ink-2">
             Zoom
@@ -492,8 +528,19 @@ export function WordEditor({
           </div>
         )}
         <div className="mx-auto w-full max-w-[210mm]" style={{ zoom: zoom / 100 }}>
-          <div className={cn("word-page", compactPage && "w-full min-h-[60vh] px-4 py-5")}>
+          {letterhead.source !== "none" && (
+            <p className="no-print mb-2 flex flex-wrap items-center gap-2 text-[11px] text-ink-2" role="status">
+              <span className="inline-flex items-center rounded-full border border-[#C2A15A]/60 bg-[#C2A15A]/10 px-2 py-0.5 text-ink">
+                Hoja membretada: {letterheadParts.label}
+              </span>
+              {letterheadParts.status === "loading" && <span>Cargando…</span>}
+              {letterheadParts.status === "error" && <span className="text-alto">No se pudo mostrar la hoja membretada.</span>}
+            </p>
+          )}
+          <div className={cn("word-page", compactPage && "w-full min-h-[60vh] px-4 py-5", letterhead.source !== "none" && "letterhead-applied")}>
+            {letterheadParts.header ? <div className="letterhead-editor-header mb-6" aria-hidden="false">{letterheadParts.header}</div> : null}
             <EditorContent editor={editor} />
+            {letterheadParts.footer ? <div className="letterhead-editor-footer mt-8">{letterheadParts.footer}</div> : null}
           </div>
         </div>
       </div>

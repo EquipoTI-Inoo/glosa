@@ -71,5 +71,6 @@ export const config = {
     "/jurisprudencia/:path*",
     "/usuarios/:path*",
     "/perfil/:path*",
+    "/identidad/:path*",
   ],
 };
