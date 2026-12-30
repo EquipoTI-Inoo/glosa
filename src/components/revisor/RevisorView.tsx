@@ -290,7 +290,7 @@ export function RevisorView() {
             setHistoryOpen((value) => !value);
           }}
         />
-        <IconButton label="Revisar contrato" variant="primary" icon={<ScanSearch />} text="Revisar" onClick={() => void analyze()} />
+        <IconButton data-tour="revisor-revisar" label="Revisar contrato" variant="primary" icon={<ScanSearch />} text="Revisar" onClick={() => void analyze()} />
         <SaveToCase kind="escrito" title="Contrato revisado" body={text} href="/revisor" linkContext />
         </div>
       </div>

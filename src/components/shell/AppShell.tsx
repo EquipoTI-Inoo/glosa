@@ -10,6 +10,7 @@ import { MatterRouteSync } from "@/components/shell/MatterRouteSync";
 import { Sidebar } from "@/components/shell/Sidebar";
 import { SourcePanel } from "@/components/shell/SourcePanel";
 import { Topbar } from "@/components/shell/Topbar";
+import { TourProvider } from "@/components/tour/TourProvider";
 import { shouldHideAskBar } from "@/lib/alexia/suggestions";
 import { cn } from "@/lib/cn";
 import { OpsProvider } from "@/lib/store/ops";
@@ -42,6 +43,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <WorkspaceProvider>
       <OpsProvider>
+        <TourProvider>
         <a href="#contenido-principal" className="skip-link">
           Ir al contenido principal
         </a>
@@ -64,6 +66,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <AlexiaDrawer />
         <MatterRouteSync />
         <CommandPalette />
+        </TourProvider>
       </OpsProvider>
     </WorkspaceProvider>
   );

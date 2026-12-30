@@ -77,6 +77,7 @@ type MemoryState = {
   totp: Record<string, UserTotpState>;
   recoveryCodes: Array<{ id: string; userId: string; codeHash: string; usedAt: string | null }>;
   loginChallenges: LoginChallengeRecord[];
+  tourStates: Record<string, unknown>;
   identities: Record<string, FirmIdentity>;
   assets: BrandAssetRecord[];
   templates: DocTemplateRecord[];
@@ -109,6 +110,7 @@ function emptyState(): MemoryState {
     totp: {},
     recoveryCodes: [],
     loginChallenges: [],
+    tourStates: {},
     identities: {},
     assets: [],
     templates: [],
@@ -320,6 +322,13 @@ export const memoryStore: DataStore = {
     const before = state.sessions.length;
     state.sessions = state.sessions.filter((item) => new Date(item.expiresAt).getTime() > now);
     return before - state.sessions.length;
+  },
+
+  async getUserTourState(userId) {
+    return state.tourStates[userId] ?? {};
+  },
+  async setUserTourState(userId, tourState) {
+    state.tourStates[userId] = tourState;
   },
 
   async updateUserProfile(userId, patch) {
