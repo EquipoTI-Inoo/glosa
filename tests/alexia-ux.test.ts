@@ -13,7 +13,11 @@ describe("personaje y controles de Alexia", () => {
     const css = read("src/app/globals.css");
     expect(avatar).toContain('size?: AlexiaAvatarSize');
     expect(avatar).toContain('"xs" | "sm" | "md" | "lg" | "xl"');
-    expect(avatar).toContain('"idle" | "thinking" | "active"');
+    expect(avatar).toContain('"idle" | "thinking" | "active" | "happy" | "curious"');
+    expect(avatar).toContain("eyePath");
+    expect(css).toContain(".alexia-avatar.is-happy");
+    expect(css).toContain(".alexia-avatar.is-curious");
+    expect(css).toContain(".tour-speech::before");
     expect(avatar).not.toMatch(/emoji|robot|avatar humano/i);
     expect(css).toContain("prefers-reduced-motion: reduce");
     expect(css).toContain(".alexia-avatar.is-idle");

@@ -593,6 +593,9 @@ html, body { min-height: 100%; }
 .alexia-avatar.is-thinking .alexia-avatar-gaze { transform: translate(1.8px, -2px); animation: alexia-gaze 3.6s ease-in-out infinite; }
 .alexia-avatar.is-active .alexia-avatar-eyes { animation: alexia-blink 4.2s ease-in-out infinite; }
 .alexia-avatar.is-active .alexia-avatar-gaze { animation: alexia-active 1.8s ease-in-out infinite; }
+.alexia-avatar.is-happy .alexia-avatar-eyes { animation: alexia-blink 4.8s ease-in-out infinite; }
+.alexia-avatar.is-happy .alexia-avatar-body { animation: alexia-happy 0.7s cubic-bezier(0.22, 1, 0.36, 1); }
+.alexia-avatar.is-curious .alexia-avatar-eyes { animation: alexia-blink 4.6s ease-in-out infinite; }
 @keyframes alexia-blink {
   0%, 44%, 49%, 100% { transform: scaleY(1); }
   46.5% { transform: scaleY(0.12); }
@@ -604,6 +607,50 @@ html, body { min-height: 100%; }
 @keyframes alexia-active {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-0.8px); }
+}
+@keyframes alexia-happy {
+  0% { transform: translateY(0); }
+  40% { transform: translateY(-1.4px); }
+  100% { transform: translateY(0); }
+}
+.tour-spotlight { will-change: transform, width, height; }
+.tour-card { will-change: transform; }
+.tour-speech::before {
+  content: "";
+  position: absolute;
+  left: -7px;
+  bottom: 22px;
+  width: 12px;
+  height: 12px;
+  background: var(--card);
+  border-left: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  transform: rotate(45deg);
+}
+.tour-caret {
+  display: inline-block;
+  width: 1.5px;
+  height: 0.95em;
+  margin-left: 1px;
+  background: #1B2F5B;
+  vertical-align: -0.12em;
+  animation: tour-caret 0.9s steps(1) infinite;
+}
+@keyframes tour-caret {
+  50% { opacity: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tour-step-copy { animation: tour-copy-in 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
+}
+@keyframes tour-copy-in {
+  from { opacity: 0; transform: translate3d(0, 8px, 0); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tour-step-copy,
+  .tour-spotlight,
+  .tour-card,
+  .tour-caret { animation: none !important; transition: none !important; }
 }
 @media (prefers-reduced-motion: reduce) {
   .alexia-avatar,

@@ -1,9 +1,11 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
+import { eyePath, type EyeMood } from "@/lib/tour/eyes";
 
 export type AlexiaAvatarSize = "xs" | "sm" | "md" | "lg" | "xl";
-export type AlexiaAvatarMood = "idle" | "thinking" | "active";
+export type AlexiaAvatarMood = "idle" | "thinking" | "active" | "happy" | "curious";
 
 const SIZE_PX: Record<AlexiaAvatarSize, number> = {
   xs: 20,
@@ -13,22 +15,75 @@ const SIZE_PX: Record<AlexiaAvatarSize, number> = {
   xl: 72,
 };
 
+function reducedMotion() {
+  return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+function eyeMoodOf(mood: AlexiaAvatarMood): EyeMood {
+  if (mood === "happy") return "happy";
+  if (mood === "thinking") return "thinking";
+  if (mood === "curious") return "curious";
+  return "idle";
+}
+
 /** Personaje abstracto de Alexia: un documento con la esquina doblada y una mirada atenta. */
 export function AlexiaAvatar({
   size = "md",
   mood = "idle",
+  look,
   className,
   label = "Alexia",
 }: {
   size?: AlexiaAvatarSize;
   mood?: AlexiaAvatarMood;
+  /** Desplazamiento de la mirada, en unidades del viewBox. */
+  look?: { x: number; y: number };
   className?: string;
   /** Texto accesible. Cadena vacía si el nombre ya está junto al icono. */
   label?: string;
 }) {
   const px = SIZE_PX[size];
   const decorative = label.length === 0;
-  const thinking = mood === "thinking";
+  const target = eyeMoodOf(mood);
+  const [shape, setShape] = useState<{ from: EyeMood; to: EyeMood; t: number }>({ from: target, to: target, t: 1 });
+  const shapeRef = useRef(shape);
+
+  useEffect(() => {
+    let frame = 0;
+    let last = performance.now();
+    let started = false;
+    const tick = (now: number) => {
+      const current = shapeRef.current;
+      if (!started) {
+        started = true;
+        const visual = current.t >= 1 ? current.to : current.from;
+        const next = { from: visual, to: target, t: reducedMotion() ? 1 : 0 };
+        shapeRef.current = next;
+        setShape(next);
+        if (next.t < 1) frame = requestAnimationFrame(tick);
+        return;
+      }
+      if (reducedMotion()) {
+        const next = { from: target, to: target, t: 1 };
+        shapeRef.current = next;
+        setShape(next);
+        return;
+      }
+      const dt = Math.min(0.032, (now - last) / 1000);
+      last = now;
+      const next = { from: current.from, to: target, t: Math.min(1, current.t + dt * 7) };
+      shapeRef.current = next;
+      setShape(next);
+      if (next.t < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [target]);
+
+  const gazeStyle =
+    look && mood !== "thinking"
+      ? { transform: `translate(${look.x}px, ${look.y}px)`, transition: reducedMotion() ? undefined : "transform 280ms cubic-bezier(0.22, 1, 0.36, 1)" }
+      : undefined;
 
   return (
     <svg
@@ -50,10 +105,10 @@ export function AlexiaAvatar({
         />
         <path d="M41.5 2.5v11c0 2.2 1.3 3.5 3.5 3.5h11.8L41.5 2.5Z" fill="#718BB9" stroke="#718BB9" strokeWidth="1" strokeLinejoin="round" />
 
-        <g className="alexia-avatar-gaze">
+        <g className="alexia-avatar-gaze" style={gazeStyle}>
           <g className="alexia-avatar-eyes" fill="#F5F0E6">
-            <rect x="20.5" y="27" width="7.5" height="17" rx="3.75" />
-            <rect x="35" y={thinking ? 25 : 27} width="7.5" height={thinking ? 19 : 17} rx="3.75" />
+            <path d={eyePath("left", shape.from, shape.to, shape.t)} />
+            <path d={eyePath("right", shape.from, shape.to, shape.t)} />
           </g>
         </g>
       </g>

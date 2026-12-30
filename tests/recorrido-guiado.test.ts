@@ -26,6 +26,9 @@ import {
   resolveSteps,
   welcomeTour,
 } from "../src/lib/tour/tours";
+import { eyePath } from "../src/lib/tour/eyes";
+import { isTourShortcut, lerpRect, placeCard, springStep } from "../src/lib/tour/motion";
+import { lookToward, speakingMood, spokenText, typedSlice } from "../src/lib/tour/speech";
 
 function patch(body: unknown) {
   return tourPatch(
@@ -82,6 +85,55 @@ describe("recorrido guiado: orden y filtrado de pasos", () => {
 
   it("el progreso se muestra como «2 de 7»", () => {
     expect(progressLabel(1, 7)).toBe("2 de 7");
+  });
+
+  it("invita a acciones reales en búsqueda, menú y barra de Alexia", () => {
+    const byId = Object.fromEntries(welcomeTour.steps.map((step) => [step.id, step]));
+    expect(byId.busqueda.action).toEqual({ hint: "Prueba ⌘K", shortcut: "mod+k" });
+    expect(byId.menu.action?.hint).toBe("Haz clic en el menú");
+    expect(byId.alexia.action?.hint).toBe("Haz clic en la barra");
+  });
+});
+
+describe("recorrido guiado: movimiento y ojos", () => {
+  it("interpola el spotlight entre dos rectángulos", () => {
+    const mid = lerpRect(
+      { top: 0, left: 0, width: 10, height: 10 },
+      { top: 20, left: 40, width: 30, height: 50 },
+      0.5,
+    );
+    expect(mid).toEqual({ top: 10, left: 20, width: 20, height: 30 });
+  });
+
+  it("el resorte se acerca al destino", () => {
+    const next = springStep(0, 0, 100, 0.016);
+    expect(next.pos).toBeGreaterThan(0);
+    expect(next.pos).toBeLessThan(100);
+  });
+
+  it("coloca la tarjeta centrada si no hay objetivo", () => {
+    expect(placeCard(null, { w: 1280, h: 800 }, { w: 360, h: 240 })).toEqual({ top: 280, left: 460 });
+  });
+
+  it("reconoce ⌘K y Ctrl+K", () => {
+    expect(isTourShortcut({ metaKey: true, ctrlKey: false, key: "k" } as KeyboardEvent, "mod+k")).toBe(true);
+    expect(isTourShortcut({ metaKey: false, ctrlKey: true, key: "K" } as KeyboardEvent, "mod+k")).toBe(true);
+    expect(isTourShortcut({ metaKey: false, ctrlKey: false, key: "k" } as KeyboardEvent, "mod+k")).toBe(false);
+  });
+
+  it("los ojos felices son un arco distinto de la cápsula abierta", () => {
+    expect(eyePath("left", "idle", "happy", 0)).not.toBe(eyePath("left", "idle", "happy", 1));
+    expect(eyePath("left", "idle", "curious", 0.5)).toContain("C");
+  });
+
+  it("el texto hablado se recorta y el saludo pone a Alexia feliz", () => {
+    expect(typedSlice("Hola", 2)).toBe("Ho");
+    expect(spokenText({ title: "Hola", body: "Te enseño lo esencial." })).toBe("Te enseño lo esencial.");
+    expect(speakingMood({ celebrating: false, greeting: true, typing: true, hasTarget: false, hover: false })).toBe("happy");
+    expect(speakingMood({ celebrating: false, greeting: false, typing: true, hasTarget: true, hover: false })).toBe("curious");
+    expect(speakingMood({ celebrating: false, greeting: false, typing: true, hasTarget: false, hover: false })).toBe("thinking");
+    const look = lookToward({ x: 0, y: 0 }, { x: 10, y: 0 });
+    expect(look.x).toBeGreaterThan(0);
   });
 });
 
