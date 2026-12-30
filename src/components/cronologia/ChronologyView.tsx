@@ -1,5 +1,6 @@
 "use client";
 
+import { Download } from "lucide-react";
 import { useState } from "react";
 import { downloadText } from "@/lib/modules/timesheet";
 import { useOps } from "@/lib/store/ops";
@@ -32,9 +33,9 @@ export function ChronologyView() {
         <PageHeader
           title="Cronología"
           actions={
-            <button type="button" className="rounded-md border border-border bg-card px-3 py-1.5 text-sm hover:bg-surface-2" onClick={exportChronology}>
-              Exportar
-            </button>
+            <button type="button" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-line bg-surface hover:bg-surface-2 sm:h-8 sm:w-8 " aria-label="Exportar cronología (.txt)" title="Exportar cronología (.txt)" onClick={exportChronology}>
+<Download className="h-4 w-4" aria-hidden="true" />
+</button>
           }
         />
         <label className="mt-3 flex min-w-0 flex-wrap items-center gap-2 text-sm text-ink-2">

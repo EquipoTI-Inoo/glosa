@@ -1,5 +1,6 @@
 "use client";
 
+import { CircleCheck, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { countdown, deadlineStatus, extractDeadlines, statusLabel } from "@/lib/modules/deadlines";
 import type { DeadlineKind, DeadlineStatus } from "@/lib/modules/types";
@@ -163,25 +164,25 @@ export function DeadlinesView() {
                       {!item.done && (
                         <button
                           type="button"
-                          className="text-xs text-primary-text hover:underline"
+                          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-line bg-surface hover:bg-surface-2 sm:h-8 sm:w-8 text-primary-text" aria-label="Marcar cumplido" title="Marcar cumplido"
                           onClick={async () => {
                             const res = await toggleDeadline(item.id, true);
                             if (!res.ok) setActionError(res.error || "No se pudo marcar como cumplido.");
                           }}
                         >
-                          Marcar cumplido
-                        </button>
+<CircleCheck className="h-4 w-4" aria-hidden="true" />
+</button>
                       )}
                       <button
                         type="button"
-                        className="text-xs text-alto hover:underline"
+                        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-line bg-surface hover:bg-surface-2 sm:h-8 sm:w-8 text-alto" aria-label="Eliminar plazo" title="Eliminar plazo"
                         onClick={async () => {
                           const res = await removeDeadline(item.id);
                           if (!res.ok) setActionError(res.error || "No se pudo eliminar el plazo.");
                         }}
                       >
-                        Eliminar
-                      </button>
+<Trash2 className="h-4 w-4" aria-hidden="true" />
+</button>
                     </div>
                   </td>
                 </tr>
@@ -212,25 +213,25 @@ export function DeadlinesView() {
                 {!item.done && (
                   <button
                     type="button"
-                    className="text-sm text-primary-text"
+                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-line bg-surface hover:bg-surface-2 sm:h-8 sm:w-8 text-primary-text" aria-label="Marcar cumplido" title="Marcar cumplido"
                     onClick={async () => {
                       const res = await toggleDeadline(item.id, true);
                       if (!res.ok) setActionError(res.error || "No se pudo marcar como cumplido.");
                     }}
                   >
-                    Marcar cumplido
-                  </button>
+<CircleCheck className="h-4 w-4" aria-hidden="true" />
+</button>
                 )}
                 <button
                   type="button"
-                  className="text-sm text-alto"
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-line bg-surface hover:bg-surface-2 sm:h-8 sm:w-8 text-alto" aria-label="Eliminar plazo" title="Eliminar plazo"
                   onClick={async () => {
                     const res = await removeDeadline(item.id);
                     if (!res.ok) setActionError(res.error || "No se pudo eliminar el plazo.");
                   }}
                 >
-                  Eliminar
-                </button>
+<Trash2 className="h-4 w-4" aria-hidden="true" />
+</button>
               </div>
             </li>
           );

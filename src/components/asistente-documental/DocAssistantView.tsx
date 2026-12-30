@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { FileSearch, GitCompare, FileUp, Send, CheckCircle2 } from "lucide-react";
+import { FileSearch, GitCompare, FileUp, Send, CheckCircle2, Library } from "lucide-react";
 import { DemoBadge, Page, PageHeader } from "@/components/ui/PageHeader";
 import {
   analyzeDocument,
@@ -11,6 +11,7 @@ import {
   seedDocRequests,
   type DocRequestItem,
 } from "@/lib/modules/doc-assistant";
+import { ActionMenu } from "@/components/ui/ActionMenu";
 import { SaveToCase } from "@/components/cases/SaveToCase";
 import { useWorkspace } from "@/lib/store/workspace";
 
@@ -157,20 +158,24 @@ export function DocAssistantView() {
               </div>
             </div>
 
-            <div className="mt-3 flex flex-wrap gap-1.5">
-              {sampleAssistantDocs.map((sample) => (
-                <button
-                  key={sample.id}
-                  type="button"
-                  onClick={() => {
-                    setDocTitle(sample.title);
-                    setDocText(sample.text);
-                  }}
-                  className="rounded border border-border bg-surface-2 px-2 py-1 text-[12px] text-ink-2 hover:text-ink"
-                >
-                  Cargar: {sample.title.split("—")[1]?.trim() ?? sample.title}
-                </button>
-              ))}
+            <div className="mt-3">
+              <ActionMenu
+                label="Cargar un documento de ejemplo"
+                menuLabel="Documentos de ejemplo"
+                icon={<Library />}
+                text="Ejemplos"
+                align="start"
+                items={sampleAssistantDocs.map((sample) => ({
+                  id: sample.id,
+                  name: sample.title.split("—")[1]?.trim() ?? sample.title,
+                }))}
+                onSelect={(id) => {
+                  const sample = sampleAssistantDocs.find((item) => item.id === id);
+                  if (!sample) return;
+                  setDocTitle(sample.title);
+                  setDocText(sample.text);
+                }}
+              />
             </div>
 
             <label className="mt-3 block text-xs text-ink-2">
@@ -217,7 +222,7 @@ export function DocAssistantView() {
                     type="button"
                     onClick={sendSummaryToChat}
                     disabled={analysis.wordCount === 0}
-                    className="rounded-md bg-primary px-2.5 py-1 text-xs text-primary-fg disabled:cursor-not-allowed disabled:opacity-50"
+                    className="inline-flex h-9 items-center rounded-md bg-primary px-3 text-xs text-primary-fg disabled:cursor-not-allowed disabled:opacity-50 sm:h-8"
                   >
                     Consultar en chat
                   </button>

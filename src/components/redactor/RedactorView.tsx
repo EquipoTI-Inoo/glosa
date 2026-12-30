@@ -8,6 +8,8 @@ import {
   renderContract,
 } from "@/lib/contracts/render";
 import { errorLabels, unsafeDraftReasons, validateTemplate } from "@/lib/contracts/validate";
+import { Download, RotateCcw } from "lucide-react";
+import { IconButton } from "@/components/ui/IconButton";
 import { SaveToCase } from "@/components/cases/SaveToCase";
 import { clearEditorDraft, WordEditor } from "@/components/editor/WordEditor";
 import { cn } from "@/lib/cn";
@@ -286,23 +288,14 @@ export function RedactorView() {
                 : "Documento editable"}
           </p>
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              className="rounded-md border border-line px-3 py-1.5 text-sm disabled:cursor-not-allowed disabled:opacity-50"
-              onClick={regenerate}
-              disabled={errorCount > 0}
-            >
-              Regenerar desde la plantilla
-            </button>
-            <button
-              type="button"
-              className="rounded-md border border-line px-3 py-1.5 text-sm disabled:cursor-not-allowed disabled:opacity-50"
+            <IconButton label="Regenerar desde la plantilla" icon={<RotateCcw />} onClick={regenerate} disabled={errorCount > 0} />
+            <IconButton
+              label="Descargar .md"
+              icon={<Download />}
               onClick={downloadMarkdown}
               disabled={blocked}
               title={blocked ? "Corrige los datos antes de exportar" : undefined}
-            >
-              Descargar .md
-            </button>
+            />
             <SaveToCase kind="escrito" title={template.name} body={draft} href="/redactor" disabled={blocked} />
           </div>
         </div>

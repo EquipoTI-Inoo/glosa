@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { BookA, Calculator, Copy, Languages, Mic, MicOff, Send } from "lucide-react";
+import { BookA, Calculator, Check, Copy, Languages, Mic, MicOff, Send } from "lucide-react";
 import { DemoBadge, Page, PageHeader } from "@/components/ui/PageHeader";
 import {
   convertCurrencyOrUnit,
@@ -300,10 +300,11 @@ export function ToolsView() {
                 <button
                   type="button"
                   onClick={copyTranslated}
-                  className="inline-flex items-center gap-1 rounded border border-border bg-surface px-2 py-1 text-xs text-ink hover:bg-surface-2"
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-line bg-surface text-ink hover:bg-surface-2 sm:h-8 sm:w-8"
+                  aria-label={copiedTrans ? "Traducción copiada" : "Copiar traducción"}
+                  title={copiedTrans ? "Traducción copiada" : "Copiar traducción"}
                 >
-                  <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                  {copiedTrans ? "Copiado" : "Copiar"}
+                  {copiedTrans ? <Check className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
                 </button>
               </div>
               <div className="mt-2 min-h-[176px] rounded-md border border-border bg-surface-2 p-3 text-sm leading-6 text-ink">
@@ -502,10 +503,11 @@ export function ToolsView() {
               <button
                 type="button"
                 onClick={() => navigator.clipboard.writeText(transcript)}
-                className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1.5 text-xs text-ink hover:bg-surface-2"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-line bg-surface text-ink hover:bg-surface-2 sm:h-8 sm:w-8"
+                aria-label="Copiar borrador"
+                title="Copiar borrador"
               >
-                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                Copiar borrador
+                <Copy className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
           </section>

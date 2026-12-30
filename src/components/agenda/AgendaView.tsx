@@ -320,11 +320,11 @@ export function AgendaView() {
             <button
               type="button"
               onClick={downloadIcs}
-              className="inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm text-ink-2 hover:bg-surface-2 hover:text-ink"
-              title="Compatible con Google Calendar y Outlook"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-line bg-surface text-ink hover:bg-surface-2 sm:h-8 sm:w-8"
+              aria-label="Exportar .ics"
+              title="Exportar .ics (compatible con Google Calendar y Outlook)"
             >
               <Download className="h-4 w-4" aria-hidden="true" />
-              Exportar .ics
             </button>
           </>
         }

@@ -10,6 +10,7 @@ import {
   type LibraryCategory,
   type LibraryWork,
 } from "@/lib/modules/library";
+import { IconButton } from "@/components/ui/IconButton";
 import { SaveToCase } from "@/components/cases/SaveToCase";
 
 const CATEGORIES: (LibraryCategory | "Todo")[] = [
@@ -217,19 +218,13 @@ export function LibraryView() {
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={toggleBookmark}
+                <IconButton
+                  label={isBookmarked ? "Marcador guardado" : "Añadir marcador"}
+                  icon={<Bookmark className={isBookmarked ? "fill-current" : undefined} />}
+                  variant={isBookmarked ? "active" : "default"}
                   aria-pressed={isBookmarked}
-                  className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs ${
-                    isBookmarked
-                      ? "border-primary bg-primary-subtle text-primary-text"
-                      : "border-border bg-surface text-ink hover:bg-surface-2"
-                  }`}
-                >
-                  <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />
-                  {isBookmarked ? "Marcador guardado" : "Añadir marcador"}
-                </button>
+                  onClick={toggleBookmark}
+                />
                 <SaveToCase
                   kind="literatura"
                   title={activeWork.title}

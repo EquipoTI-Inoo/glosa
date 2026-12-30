@@ -28,10 +28,20 @@ import {
   Underline as UnderlineIcon,
   Undo2,
   X,
+  Baseline,
+  BetweenHorizontalEnd,
+  BetweenVerticalEnd,
+  Columns3,
+  FileDown,
+  Highlighter,
+  Rows3,
+  Ruler,
+  Table2,
 } from "lucide-react";
 import { CitationMark } from "@/lib/editor/extensions";
 import { readSession } from "@/lib/auth/session";
 import { countWords, htmlToPlainText, textToHtml } from "@/lib/editor/html";
+import { ActionMenu } from "@/components/ui/ActionMenu";
 import { cn } from "@/lib/cn";
 
 export function editorStorageKey(docId: string): string {
@@ -263,7 +273,7 @@ export function WordEditor({
     return <div className="p-4 text-sm text-ink-2">Abriendo el editor…</div>;
   }
 
-  const tool = "rounded px-1.5 py-1 text-xs hover:bg-surface-3 disabled:opacity-40";
+  const tool = "inline-flex min-h-9 min-w-9 items-center justify-center rounded px-1.5 py-1 text-xs hover:bg-surface-3 disabled:opacity-40 sm:min-h-7 sm:min-w-7";
 
   function persistNow() {
     if (!editor) return;
@@ -287,13 +297,12 @@ export function WordEditor({
           <p className="min-w-0 flex-1 truncate text-sm font-medium text-ink">{title}</p>
           <button
             type="button"
-            className="inline-flex h-8 items-center gap-1 rounded-lg border border-border px-2 text-xs text-ink-2 hover:bg-surface-2 hover:text-ink"
+            className="inline-flex h-9 min-w-9 items-center justify-center gap-1 rounded-lg border border-border px-2 text-xs text-ink-2 hover:bg-surface-2 hover:text-ink"
             title="Contraer editor"
             aria-label="Contraer editor"
             onClick={closeExpanded}
           >
             <Minimize2 size={15} aria-hidden="true" />
-            <span className="hidden sm:inline">Contraer</span>
           </button>
           <button
             type="button"
@@ -363,12 +372,12 @@ export function WordEditor({
           <button type="button" className={cn(tool, editor.isActive("strike") && "bg-surface-3")} onClick={() => editor.chain().focus().toggleStrike().run()} aria-label="Tachado">
             <Strikethrough size={14} />
           </button>
-          <label className="flex items-center gap-1 text-[11px] text-ink-2">
-            Color
+          <label className="flex min-h-9 items-center gap-1 rounded px-1 text-ink-2 sm:min-h-7" title="Color de texto">
+            <Baseline size={14} aria-hidden="true" />
             <input type="color" aria-label="Color de texto" defaultValue="#141413" onChange={(event) => editor.chain().focus().setColor(event.target.value).run()} />
           </label>
-          <label className="flex items-center gap-1 text-[11px] text-ink-2">
-            Resaltar
+          <label className="flex min-h-9 items-center gap-1 rounded px-1 text-ink-2 sm:min-h-7" title="Resaltado">
+            <Highlighter size={14} aria-hidden="true" />
             <input type="color" aria-label="Resaltado" defaultValue="#fbf0d9" onChange={(event) => editor.chain().focus().toggleHighlight({ color: event.target.value }).run()} />
           </label>
           <button type="button" className={tool} onClick={() => editor.chain().focus().setTextAlign("left").run()} aria-label="Alinear a la izquierda"><AlignLeft size={14} /></button>
@@ -389,13 +398,30 @@ export function WordEditor({
           <button type="button" className={tool} onClick={() => editor.chain().focus().toggleOrderedList().run()} aria-label="Numeración"><ListOrdered size={14} /></button>
           <button type="button" className={tool} onClick={() => editor.chain().focus().sinkListItem("listItem").run()} aria-label="Aumentar sangría"><IndentIncrease size={14} /></button>
           <button type="button" className={tool} onClick={() => editor.chain().focus().liftListItem("listItem").run()} aria-label="Disminuir sangría"><IndentDecrease size={14} /></button>
-          <button type="button" className={tool} onClick={() => editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}>Tabla</button>
-          <button type="button" className={tool} onClick={() => editor.chain().focus().addRowAfter().run()}>+ fila</button>
-          <button type="button" className={tool} onClick={() => editor.chain().focus().deleteRow().run()}>- fila</button>
-          <button type="button" className={tool} onClick={() => editor.chain().focus().addColumnAfter().run()}>+ col</button>
-          <button type="button" className={tool} onClick={() => editor.chain().focus().deleteColumn().run()}>- col</button>
+          <ActionMenu
+            label="Tabla"
+            menuLabel="Operaciones de tabla"
+            icon={<Table2 />}
+            restoreFocus={false}
+            buttonClassName="h-9 min-w-9 border-transparent bg-transparent hover:bg-surface-3 sm:h-7 sm:min-w-7"
+            items={[
+              { id: "insert", name: "Insertar tabla", icon: <Table2 /> },
+              { id: "row+", name: "Añadir fila", icon: <BetweenHorizontalEnd /> },
+              { id: "row-", name: "Eliminar fila", icon: <Rows3 /> },
+              { id: "col+", name: "Añadir columna", icon: <BetweenVerticalEnd /> },
+              { id: "col-", name: "Eliminar columna", icon: <Columns3 /> },
+            ]}
+            onSelect={(id) => {
+              const chain = editor.chain().focus();
+              if (id === "insert") chain.insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run();
+              else if (id === "row+") chain.addRowAfter().run();
+              else if (id === "row-") chain.deleteRow().run();
+              else if (id === "col+") chain.addColumnAfter().run();
+              else chain.deleteColumn().run();
+            }}
+          />
           <button type="button" className={tool} onClick={() => setFindOpen((value) => !value)} aria-label="Buscar y reemplazar"><Search size={14} /></button>
-          <button type="button" className={tool} onClick={() => setShowRuler((value) => !value)}>Regla</button>
+          <button type="button" className={cn(tool, showRuler && "bg-surface-3")} onClick={() => setShowRuler((value) => !value)} aria-label="Regla" aria-pressed={showRuler} title="Mostrar u ocultar regla"><Ruler size={14} aria-hidden="true" /></button>
           <label className="ml-auto flex items-center gap-1 text-[11px] text-ink-2">
             Zoom
             <input type="range" min={70} max={130} value={zoom} onChange={(event) => setZoom(Number(event.target.value))} />
@@ -404,7 +430,7 @@ export function WordEditor({
           {allowExpand && !expanded && (
             <button
               type="button"
-              className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-xs text-ink hover:bg-surface-2"
+              className="inline-flex h-9 min-w-9 items-center justify-center rounded-md border border-border text-xs text-ink hover:bg-surface-2 sm:h-7 sm:min-w-7"
               title="Ampliar editor"
               aria-label="Ampliar editor"
               onClick={() => {
@@ -413,11 +439,11 @@ export function WordEditor({
               }}
             >
               <Maximize2 size={14} aria-hidden="true" />
-              <span className="hidden sm:inline">Ampliar</span>
             </button>
           )}
-          <button type="button" className="rounded-md bg-primary px-2 py-1 text-xs text-primary-foreground" onClick={() => void exportDocx()}>
-            Exportar .docx
+          <button type="button" className="inline-flex h-9 min-w-9 items-center justify-center gap-1 rounded-md bg-primary px-2 text-xs text-primary-foreground sm:h-7" onClick={() => void exportDocx()} aria-label="Exportar .docx" title="Exportar .docx">
+            <FileDown size={14} aria-hidden="true" />
+            <span aria-hidden="true">.docx</span>
           </button>
           <span className="text-[11px] text-ink-2">{saved}</span>
           <span className="text-[11px] tabular-nums text-ink-2">{words} palabras</span>
