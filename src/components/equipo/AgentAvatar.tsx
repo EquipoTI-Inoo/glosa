@@ -5,21 +5,22 @@ import { cn } from "@/lib/cn";
 
 /**
  * Cara de cada agente: un color, una forma y una mirada (port de resources/js/agents.tsx
- * de Nortia ERP). Los colores salen de la paleta LexIA v6 AGG (durazno → rosa → violeta)
- * en tonos claros, para que la tinta de los ojos se lea en modo claro y oscuro.
+ * de Nortia ERP). Los colores salen de la paleta LexIA azul noche con dorado sobrio, en
+ * tonos claros para que la tinta de los ojos (#111D36) se lea en modo claro y oscuro.
+ * Los looks se guardan por índice: el orden de COLORS no debe cambiar.
  */
 
 export const COLORS: [string, string][] = [
-  ["Lavanda", "#B98AF0"],
-  ["Durazno", "#FFC49A"],
-  ["Rosa", "#F49AB6"],
-  ["Jade", "#8CD6B1"],
-  ["Celeste", "#9CC9F5"],
-  ["Violeta", "#A68AF5"],
-  ["Ámbar", "#F5C76B"],
-  ["Coral", "#FF9E8A"],
-  ["Arena", "#E2CDB0"],
-  ["Niebla", "#C9C1D6"],
+  ["Acero", "#A9BCDD"], // antes Lavanda
+  ["Dorado", "#D9C089"], // antes Durazno
+  ["Pizarra", "#B4BFCF"], // antes Rosa
+  ["Jade", "#9FCBB5"],
+  ["Celeste", "#A8C6E6"],
+  ["Marino", "#8FA6CF"], // antes Violeta
+  ["Ámbar", "#E3C178"],
+  ["Plata", "#C9D0DA"], // antes Coral
+  ["Arena", "#DCCFB4"],
+  ["Niebla", "#C3CAD8"],
 ];
 
 export const SHAPES: [string, string][] = [

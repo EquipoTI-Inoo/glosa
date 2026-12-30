@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Mono, Inter, Plus_Jakarta_Sans } from "next/font/google";
 import { brand } from "@/lib/brand";
+import { brandAsset } from "@/lib/brand-assets";
 import { DEFAULT_OG, SITE_NAME, SITE_URL } from "@/lib/seo/site";
 import "./globals.css";
 
@@ -35,11 +36,11 @@ export const metadata: Metadata = {
   formatDetection: { telephone: false, email: false, address: false },
   icons: {
     icon: [
-      { url: "/brand/lexia-favicon.svg", type: "image/svg+xml" },
-      { url: "/brand/lexia-favicon-32.png", sizes: "32x32", type: "image/png" },
-      { url: "/brand/lexia-favicon-16.png", sizes: "16x16", type: "image/png" },
+      { url: brandAsset("/brand/lexia-favicon.svg"), type: "image/svg+xml" },
+      { url: brandAsset("/brand/lexia-favicon-32.png"), sizes: "32x32", type: "image/png" },
+      { url: brandAsset("/brand/lexia-favicon-16.png"), sizes: "16x16", type: "image/png" },
     ],
-    apple: "/brand/lexia-favicon-180.png",
+    apple: brandAsset("/brand/lexia-favicon-180.png"),
   },
 };
 

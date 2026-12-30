@@ -3,6 +3,7 @@
  * Genera las imágenes Open Graph 1200×630 de LexIA v6 (general y una por artículo)
  * renderizando HTML con Chrome headless y comprimiendo a JPG con sharp.
  *   node scripts/generate-og.mjs
+ * Tras regenerar, sube BRAND_ASSET_VERSION en src/lib/brand-assets.ts (cache busting).
  * Variables: CHROME_BIN (por defecto /usr/bin/google-chrome), LEXIA_FONTS_DIR (fuentes v6).
  */
 import { execFileSync } from "node:child_process";
@@ -36,7 +37,7 @@ function html({ eyebrow, title, grad, subtitle, photo }) {
   *{margin:0;box-sizing:border-box}
   html,body{width:1200px;height:630px;overflow:hidden;background:#0A1428}
   body{position:relative;font-family:"InterV",system-ui,sans-serif;color:#fff}
-  .photo{position:absolute;inset:0;background:url("${photo}") center/cover;opacity:.55}
+  .photo{position:absolute;inset:0;background:url("${photo}") center/cover;opacity:.55;filter:${/hero-ciudad-atardecer|ciudad-anochecer/.test(photo) ? "grayscale(1)" : "saturate(.45)"} contrast(1.03) brightness(.97)}
   .veil{position:absolute;inset:0;background:linear-gradient(90deg,#0A1428 0%,rgba(10,20,40,.94) 45%,rgba(10,20,40,.55) 100%),linear-gradient(180deg,rgba(10,20,40,0) 50%,#0A1428 100%)}
   .glow1{position:absolute;width:520px;height:520px;right:-140px;top:-180px;border-radius:50%;background:rgba(52,80,138,.45);filter:blur(110px)}
   .glow2{position:absolute;width:420px;height:420px;left:-120px;bottom:-200px;border-radius:50%;background:rgba(194,161,90,.28);filter:blur(110px)}

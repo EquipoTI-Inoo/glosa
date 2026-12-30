@@ -1,3 +1,4 @@
+import { brandAsset } from "@/lib/brand-assets";
 import { absoluteUrl, ENTITY_DEFINITION, SITE_LANG, SITE_NAME, SITE_URL } from "@/lib/seo/site";
 
 export type Faq = { q: string; a: string };
@@ -16,7 +17,7 @@ export function organizationLd(): Json {
     name: SITE_NAME,
     alternateName: ["LexIA Perú", "LexIA inteligencia jurídica"],
     url: `${SITE_URL}/`,
-    logo: { "@type": "ImageObject", url: absoluteUrl("/brand/lexia-logo-oscuro.svg") },
+    logo: { "@type": "ImageObject", url: absoluteUrl(brandAsset("/brand/lexia-logo-oscuro.svg")) },
     description:
       "Plataforma de inteligencia jurídica para estudios corporativos en Perú, con la asistente jurídica Alexia y fuentes verificables.",
     areaServed: { "@type": "Country", name: "Perú" },

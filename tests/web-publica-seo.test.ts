@@ -13,6 +13,7 @@ import { resetRateLimit, DEMO_RATE_LIMIT } from "@/lib/demo/rate-limit";
 import { memoryDemoRequests, resetMemoryDemoRequests } from "@/lib/demo/store";
 import { MAX_BODY_BYTES } from "@/lib/demo/validate";
 import { BLOG_SLUGS } from "@/lib/blog/slugs";
+import { BRAND_ASSET_VERSION } from "@/lib/brand-assets";
 import { getPost, POSTS, tableOfContents, wordCount } from "@/lib/blog/posts";
 import { HOME_FAQ } from "@/lib/public/content";
 import { FEATURE_PAGES } from "@/lib/public/features";
@@ -250,7 +251,7 @@ describe("metadata de páginas públicas", () => {
     expect(og.locale).toBe("es_PE");
     expect(og.url).toBe(`${SITE_URL}/seguridad`);
     const image = (og.images as { url: string; width: number; height: number }[])[0];
-    expect(image).toMatchObject({ url: `${SITE_URL}/og/lexia-og.jpg`, width: 1200, height: 630 });
+    expect(image).toMatchObject({ url: `${SITE_URL}/og/lexia-og.jpg?v=${BRAND_ASSET_VERSION}`, width: 1200, height: 630 });
     expect((m.twitter as Record<string, unknown>).card).toBe("summary_large_image");
     expect(absoluteUrl("/")).toBe(`${SITE_URL}/`);
     expect(SITE_URL.endsWith("/")).toBe(false);
@@ -308,7 +309,7 @@ describe("metadata de páginas públicas", () => {
       expect(og.type).toBe("article");
       expect(og.locale).toBe("es_PE");
       const image = (og.images as { url: string; width: number }[])[0];
-      expect(image.url).toBe(`${SITE_URL}/og/blog/${slug}.jpg`);
+      expect(image.url).toBe(`${SITE_URL}/og/blog/${slug}.jpg?v=${BRAND_ASSET_VERSION}`);
       expect(statSync(path.join(ROOT, "public", "og", "blog", `${slug}.jpg`)).size).toBeGreaterThan(10_000);
       expect(((m.title as { absolute: string }).absolute).length).toBeLessThanOrEqual(60);
       expect((m.description ?? "").length).toBeLessThanOrEqual(155);

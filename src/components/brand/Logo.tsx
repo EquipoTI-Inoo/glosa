@@ -1,5 +1,6 @@
 import { AlexiaAvatar, type AlexiaAvatarSize } from "@/components/alexia/AlexiaAvatar";
 import { brand } from "@/lib/brand";
+import { brandAsset } from "@/lib/brand-assets";
 import { cn } from "@/lib/cn";
 
 export function Logo({
@@ -11,11 +12,13 @@ export function Logo({
   force?: "light" | "dark";
   className?: string;
 }) {
-  const src = compact
-    ? "/brand/lexia-isotipo.svg"
-    : force === "dark"
-      ? "/brand/lexia-logo-claro.svg"
-      : "/brand/lexia-logo-oscuro.svg";
+  const src = brandAsset(
+    compact
+      ? "/brand/lexia-isotipo.svg"
+      : force === "dark"
+        ? "/brand/lexia-logo-claro.svg"
+        : "/brand/lexia-logo-oscuro.svg",
+  );
 
   return (
     <span className={cn("inline-flex items-center", compact ? "h-8 w-8" : "h-7", className)}>
@@ -32,7 +35,7 @@ export function Logo({
 export function BrandMark({ className }: { className?: string }) {
   return (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src="/brand/lexia-isotipo.svg" alt={brand.name} className={cn("h-8 w-8", className)} />
+    <img src={brandAsset("/brand/lexia-isotipo.svg")} alt={brand.name} className={cn("h-8 w-8", className)} />
   );
 }
 
