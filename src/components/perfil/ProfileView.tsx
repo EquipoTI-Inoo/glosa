@@ -348,7 +348,7 @@ function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () => void 
   }
 
   return (
-    <div className="rounded-[12px] border border-[#C2A15A]/50 bg-[#FBF7EC] p-4 text-[#111D36] dark:bg-[#1B2F5B]/30 dark:text-ink">
+    <div className="rounded-[12px] border border-[#C2A15A]/50 bg-surface p-4 text-[#111D36] dark:bg-[#1B2F5B]/30 dark:text-ink">
       <h3 ref={headingRef} tabIndex={-1} className="font-display text-[15px] font-bold outline-none">
         Guarda tus códigos de recuperación
       </h3>

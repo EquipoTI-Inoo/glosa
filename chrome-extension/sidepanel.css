@@ -1,6 +1,6 @@
 :root {
   color-scheme: light;
-  --bg: #f6f1ec;
+  --bg: #f4f6fa;
   --ink: #111d36;
   --brand: #1b2f5b;
   --card: #ffffff;
@@ -19,12 +19,12 @@ header {
   background: #0a1428;
   color: white;
 }
-section { padding: 12px 14px; border-bottom: 1px solid #e6ddd4; }
+section { padding: 12px 14px; border-bottom: 1px solid #e3e8ef; }
 label { display: block; margin-bottom: 8px; font-weight: 600; }
 input, select, textarea, button {
   width: 100%;
   margin-top: 4px;
-  border: 1px solid #d9cfc6;
+  border: 1px solid #cbd3df;
   border-radius: 10px;
   padding: 8px;
   font: inherit;

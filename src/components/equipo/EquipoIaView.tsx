@@ -593,26 +593,25 @@ export function EquipoIaView({ initial = null, waitForServer = false }: { initia
         }
       />
 
-      <div className="mt-4 flex flex-wrap gap-2" role="tablist" aria-label="Secciones del Equipo IA">
+      <div className="seg-tabs mt-4" role="tablist" aria-label="Secciones del Equipo IA">
         {(
           [
-            ["agentes", "Agentes"],
-            ["propuestas", `Propuestas (${pending.length})`],
-            ["ejecuciones", "Ejecuciones y costos"],
+            ["agentes", "Agentes", null],
+            ["propuestas", "Propuestas", pending.length],
+            ["ejecuciones", "Ejecuciones y costos", null],
           ] as const
-        ).map(([id, label]) => (
+        ).map(([id, label, count]) => (
           <button
             key={id}
             type="button"
             role="tab"
             aria-selected={tab === id}
             onClick={() => setTab(id)}
-            className={cn(
-              "rounded-full px-3.5 py-1.5 text-sm transition",
-              tab === id ? "bg-primary font-medium text-primary-fg" : "border border-border text-ink-2 hover:bg-surface-2 hover:text-ink",
-            )}
+            aria-label={count !== null ? `${label} (${count})` : undefined}
+            className="seg-tab"
           >
             {label}
+            {count !== null && <span className="count-badge" aria-hidden="true">{count}</span>}
           </button>
         ))}
       </div>
