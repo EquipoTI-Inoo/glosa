@@ -156,7 +156,7 @@ export function ClientsView() {
           const linked = cases.filter((matter) => matter.clientId === client.id);
           return (
             <li key={client.id}>
-              <Link href={`/clientes/${client.id}`} className="block rounded-[12px] border border-border bg-card p-4 hover:bg-surface-2">
+              <Link href={`/clientes/${client.id}`} className="block h-full rounded-[12px] border border-border bg-card p-4 hover:bg-surface-2">
                 <p className="text-xs text-ink-3">{client.kind}</p>
                 <h2 className="mt-1 font-serif text-xl leading-snug">{client.name}</h2>
                 <p className="mt-1 font-mono text-xs text-ink-3">{client.taxId || "Sin RUC/DNI"}</p>
