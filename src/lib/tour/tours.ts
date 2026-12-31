@@ -57,9 +57,9 @@ export const welcomeTour: TourDef = {
     {
       id: "alexia",
       title: "Pregúntame",
-      body: "Escríbeme desde esta barra, en cualquier pantalla.",
-      targets: ['[data-tour="alexia-bar"]', ".alexia-ask-pill", 'button[aria-label="Abrir Alexia"]'],
-      action: { hint: "Haz clic en la barra" },
+      body: "Ábreme con el botón junto al buscador o con ⌘J, en cualquier pantalla.",
+      targets: ['[data-tour="alexia-toggle"]', 'button[aria-label="Abrir Alexia"]', '[data-tour="alexia-panel"]'],
+      action: { hint: "Haz clic en el botón de Alexia" },
     },
     {
       id: "busqueda",
@@ -102,7 +102,7 @@ export const moduleTours: Record<string, TourDef> = {
     steps: [
       { id: "resumen", title: "Tu día", body: "Plazos, audiencias y propuestas pendientes.", targets: ['nav[aria-label="Accesos principales"]', "#contenido-principal h1"] },
       { id: "accesos", title: "Accesos", body: "Redactar, revisar o buscar, en un clic.", targets: ['nav[aria-label="Accesos principales"]'], action: { hint: "Haz clic en un acceso" } },
-      { id: "alexia", title: "Alexia a mano", body: "Pídeme un caso o un borrador desde la barra.", targets: [".alexia-ask-pill", 'button[aria-label="Abrir Alexia"]'] },
+      { id: "alexia", title: "Alexia a mano", body: "Pídeme un caso o un borrador desde el botón junto al buscador.", targets: ['[data-tour="alexia-toggle"]', 'button[aria-label="Abrir Alexia"]'] },
     ],
   },
   chat: {

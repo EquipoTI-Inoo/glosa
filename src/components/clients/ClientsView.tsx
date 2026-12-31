@@ -17,6 +17,7 @@ export function ClientsView() {
   const { clients, cases, saveClient } = useWorkspace();
   const workspaceStatus = workspaceSync.useStatus();
   const [query, setQuery] = useState("");
+  const [view, setView] = useState<"tabla" | "tarjetas">("tabla");
   const [creating, setCreating] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -80,13 +81,18 @@ export function ClientsView() {
         }
       />
 
+      <div className="lx-tabs mt-4" role="tablist" aria-label="Vistas de clientes">
+        <button type="button" role="tab" aria-selected={view === "tabla"} className="lx-tab" onClick={() => setView("tabla")}>Todos los clientes</button>
+        <button type="button" role="tab" aria-selected={view === "tarjetas"} className="lx-tab" onClick={() => setView("tarjetas")}>Tarjetas</button>
+      </div>
+
       <input
         type="search"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
-        placeholder="Buscar por nombre, RUC, DNI, contacto o correo"
+        placeholder="Buscar ( / )"
         aria-label="Buscar cliente"
-        className="lx-input mt-4"
+        className="lx-input mt-4 max-w-md"
       />
 
       {creating && (
@@ -159,6 +165,41 @@ export function ClientsView() {
           No hay resultados para «{query.trim()}».
         </EmptyState>
       ) : null}
+      {view === "tabla" && visible.length > 0 ? (
+        <div className="lx-table-wrap mt-4 hidden md:block">
+          <table className="lx-table">
+            <thead>
+              <tr>
+                <th>Nombre</th>
+                <th>Tipo</th>
+                <th>RUC / DNI</th>
+                <th>Contacto</th>
+                <th>Correo</th>
+                <th>Casos</th>
+              </tr>
+            </thead>
+            <tbody>
+              {visible.map((client) => {
+                const linked = cases.filter((matter) => matter.clientId === client.id);
+                return (
+                  <tr key={client.id}>
+                    <td>
+                      <Link href={`/clientes/${client.id}`} className="font-medium text-primary-text hover:underline">{client.name}</Link>
+                    </td>
+                    <td>{client.kind}</td>
+                    <td className="font-mono text-[13px]">{client.taxId || "—"}</td>
+                    <td>{client.contact || "—"}</td>
+                    <td>{client.email || "—"}</td>
+                    <td>{linked.length}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          <p className="border-t border-border px-3 py-2 text-sm text-ink-3">{visible.length} {visible.length === 1 ? "cliente" : "clientes"}</p>
+        </div>
+      ) : null}
+      <div className={view === "tabla" ? "md:hidden" : undefined}>
       <MasonryList>
         {visible.map((client) => {
           const linked = cases.filter((matter) => matter.clientId === client.id);
@@ -187,6 +228,7 @@ export function ClientsView() {
           );
         })}
       </MasonryList>
+      </div>
     </Page>
   );
 }

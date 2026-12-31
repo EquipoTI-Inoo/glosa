@@ -409,7 +409,7 @@ export function CaseDetailView({ caseId }: { caseId: string }) {
             <Link href={`/clientes/${owner.id}`} className="mt-3 flex min-w-0 items-center gap-3 hover:underline">
               <ClientAvatar name={owner.name} logoAssetId={owner.logoAssetId} size="md" decorative />
               <span className="min-w-0">
-                <span className="block truncate text-sm font-medium">{owner.name}</span>
+                <span className="block break-words text-sm font-medium">{owner.name}</span>
                 <span className="lx-help block">{owner.taxId || "Sin RUC/DNI"}</span>
               </span>
             </Link>

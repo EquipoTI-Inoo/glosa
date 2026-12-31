@@ -91,7 +91,7 @@ describe("recorrido guiado: orden y filtrado de pasos", () => {
     const byId = Object.fromEntries(welcomeTour.steps.map((step) => [step.id, step]));
     expect(byId.busqueda.action).toEqual({ hint: "Prueba ⌘K", shortcut: "mod+k" });
     expect(byId.menu.action?.hint).toBe("Haz clic en el menú");
-    expect(byId.alexia.action?.hint).toBe("Haz clic en la barra");
+    expect(byId.alexia.action?.hint).toBe("Haz clic en el botón de Alexia");
   });
 });
 

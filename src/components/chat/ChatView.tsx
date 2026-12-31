@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { ArrowRight, Copy, Paperclip, Send, SquarePen } from "lucide-react";
-import { AlexiaAvatar } from "@/components/alexia/AlexiaAvatar";
+import { AlexiaSpark } from "@/components/alexia/AlexiaSpark";
 import { CaseContextSelect } from "@/components/cases/CaseContextSelect";
 import { SaveToCase } from "@/components/cases/SaveToCase";
 import { SourceSelector } from "@/components/sources/SourceSelector";
@@ -309,9 +309,9 @@ export function ChatView({ variant = "page" }: { variant?: "page" | "drawer" }) 
     <div className={variant === "drawer" ? "flex h-full min-w-0 flex-col" : "grid h-full min-w-0 lg:grid-cols-[1fr_320px]"}>
       <div className="flex min-h-0 min-w-0 flex-col lg:border-r lg:border-border">
         {/* Alexia v7 header */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-card px-4 py-3.5 lg:px-8">
+        <div className={variant === "drawer" ? "hidden" : "flex flex-wrap items-center justify-between gap-3 border-b border-border bg-card px-4 py-3.5 lg:px-8"}>
           <div className="flex items-center gap-3">
-            <AlexiaAvatar size="md" mood={busy ? "thinking" : "idle"} label="" />
+            <AlexiaSpark size={32} />
             <div>
               <h1 className="text-[15px] font-medium text-ink">Alexia</h1>
               <p className="text-[12px] text-ink-3">
@@ -359,7 +359,7 @@ export function ChatView({ variant = "page" }: { variant?: "page" | "drawer" }) 
                 )}
               >
                 <div className="flex items-center gap-2">
-                  {message.role === "assistant" && <AlexiaAvatar size="xs" mood="idle" label="" />}
+                  {message.role === "assistant" && <AlexiaSpark size={16} />}
                   <p className="text-[12px] font-medium text-ink-3">
                     {message.role === "user"
                       ? "Tu consulta"
@@ -452,7 +452,7 @@ export function ChatView({ variant = "page" }: { variant?: "page" | "drawer" }) 
       </div>
 
       <form
-        className="border-t border-line bg-surface px-4 py-3 lg:px-8"
+        className={variant === "drawer" ? "border-t border-line bg-surface px-3 py-3" : "border-t border-line bg-surface px-4 py-3 lg:px-8"}
         onSubmit={(event) => {
           event.preventDefault();
           void send(composerValue);
@@ -466,6 +466,11 @@ export function ChatView({ variant = "page" }: { variant?: "page" | "drawer" }) 
         }}
       >
         <div className="mx-auto max-w-3xl">
+          {variant === "drawer" ? (
+            <div className="mb-2">
+              <CaseContextSelect allowNone className="w-full" />
+            </div>
+          ) : null}
           <div className="mb-2">
             <SourceSelector compact />
           </div>

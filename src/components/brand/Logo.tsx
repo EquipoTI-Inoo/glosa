@@ -1,4 +1,5 @@
-import { AlexiaAvatar, type AlexiaAvatarSize } from "@/components/alexia/AlexiaAvatar";
+import { AlexiaSpark } from "@/components/alexia/AlexiaSpark";
+import type { AlexiaAvatarSize } from "@/components/alexia/AlexiaAvatar";
 import { brand } from "@/lib/brand";
 import { brandAsset } from "@/lib/brand-assets";
 import { cn } from "@/lib/cn";
@@ -46,5 +47,6 @@ export function AlexiaMark({
   size?: Exclude<AlexiaAvatarSize, "xl">;
   className?: string;
 }) {
-  return <AlexiaAvatar size={size} className={className} label="" />;
+  const px = size === "xs" ? 16 : size === "sm" ? 24 : size === "lg" ? 48 : 32;
+  return <AlexiaSpark size={px} className={className} />;
 }

@@ -192,6 +192,7 @@ function hydrate() {
     activeConversationId,
     theme,
     askBarHidden: localStorage.getItem("lexia.askbar.hidden") === "1",
+    alexiaOpen: localStorage.getItem("lexia.alexia.open") === "1",
   };
 }
 
@@ -510,7 +511,12 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       setCollapsed: (collapsed) => update({ collapsed }),
       setCommandOpen: (open) => update({ commandOpen: open }),
       setPendingPrompt: (prompt) => update({ pendingPrompt: prompt }),
-      setAlexiaOpen: (open) => update({ alexiaOpen: open }),
+      setAlexiaOpen: (open) => {
+        if (typeof window !== "undefined") {
+          localStorage.setItem("lexia.alexia.open", open ? "1" : "0");
+        }
+        update({ alexiaOpen: open, askBarHidden: open ? false : getSnapshot().askBarHidden });
+      },
       setAskBarHidden: (hidden) => {
         if (typeof window !== "undefined") {
           localStorage.setItem("lexia.askbar.hidden", hidden ? "1" : "0");

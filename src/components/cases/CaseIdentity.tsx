@@ -30,7 +30,7 @@ export function CaseIdentity({
       <PartyBadge party={matter.representedParty} dark={dark} />
       <span className={cn("font-mono text-[12px]", dark ? "text-white/55" : "text-ink-3")}>{matter.code}</span>
       {!compact && matter.title !== caseTag(matter) ? (
-        <span className={cn("truncate text-[12px]", dark ? "text-white/55" : "text-ink-3")}>{matter.title}</span>
+        <span className={cn("min-w-0 break-words text-[12px]", dark ? "text-white/55" : "text-ink-3")}>{matter.title}</span>
       ) : null}
     </span>
   );

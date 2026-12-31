@@ -257,8 +257,11 @@ export function ClientDetailView({ clientId }: { clientId: string }) {
             <ul>
               {linked.map((matter) => (
                 <li key={matter.id} className="border-b border-border px-6 py-3 last:border-0 hover:bg-[var(--row-hover)]">
-                  <Link href={`/casos/${matter.id}`} onClick={() => setActiveMatterId(matter.id)} className="block">
-                    <CaseIdentity matter={matter} />
+                  <Link href={`/casos/${matter.id}`} onClick={() => setActiveMatterId(matter.id)} className="block min-w-0">
+                    <span className="block break-words text-sm font-medium text-ink">{matter.tag || matter.title}</span>
+                    <span className="mt-1 block">
+                      <CaseIdentity matter={matter} compact />
+                    </span>
                   </Link>
                 </li>
               ))}

@@ -22,6 +22,7 @@ export function CasesView() {
   const { cases, clients, caseItems, saveCase, setActiveMatterId } = useWorkspace();
   const workspaceStatus = workspaceSync.useStatus();
   const [query, setQuery] = useState("");
+  const [layout, setLayout] = useState<"tarjetas" | "tablero">("tarjetas");
   const [status, setStatus] = useState<(typeof statuses)[number]>("todos");
   const [clientId, setClientId] = useState("todos");
   const [party, setParty] = useState("todas");
@@ -115,6 +116,8 @@ export function CasesView() {
             {item === "todos" ? "Todos" : sentence(item)}
           </button>
         ))}
+        <button type="button" role="tab" aria-selected={layout === "tarjetas"} className="lx-tab" onClick={() => setLayout("tarjetas")}>Tarjetas</button>
+        <button type="button" role="tab" aria-selected={layout === "tablero"} className="lx-tab" onClick={() => setLayout("tablero")}>Tablero</button>
       </div>
 
       <div className="mt-4 flex flex-wrap gap-2">
@@ -242,6 +245,31 @@ export function CasesView() {
           No hay resultados con la búsqueda y los filtros aplicados.
         </EmptyState>
       ) : null}
+      {layout === "tablero" ? (
+        <div className="mt-4 grid gap-3 md:grid-cols-3">
+          {(["activo", "en espera", "cerrado"] as const).map((column) => {
+            const rows = visible.filter((item) => item.status === column);
+            return (
+              <section key={column} className="rounded-[8px] bg-[#F0F3F8] p-2">
+                <h2 className="flex h-9 items-center justify-between px-2 text-[14px] font-medium">
+                  <span>{sentence(column)}</span>
+                  <span className="text-ink-3">{rows.length}</span>
+                </h2>
+                <ul className="space-y-2">
+                  {rows.map((item) => (
+                    <li key={item.id}>
+                      <Link href={`/casos/${item.id}`} onClick={() => setActiveMatterId(item.id)} className="lx-card block p-3 hover:bg-surface-2">
+                        <CaseIdentity matter={item} compact />
+                        <p className="mt-2 text-sm text-ink-2">{item.area}</p>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            );
+          })}
+        </div>
+      ) : (
       <MasonryList>
         {visible.map((item) => {
           const count = caseItems.filter((entry) => entry.caseId === item.id).length;
@@ -271,6 +299,7 @@ export function CasesView() {
           );
         })}
       </MasonryList>
+      )}
     </Page>
   );
 }

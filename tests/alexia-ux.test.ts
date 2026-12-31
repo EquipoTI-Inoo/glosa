@@ -23,24 +23,20 @@ describe("personaje y controles de Alexia", () => {
     expect(css).toContain(".alexia-avatar.is-idle");
   });
 
-  it("compacta la cabecera del panel y deja un botón flotante al minimizar", () => {
-    const drawer = read("src/components/alexia/AlexiaDrawer.tsx");
-    const fab = read("src/components/alexia/AlexiaFab.tsx");
-    expect(drawer).toContain('aria-label="Nueva conversación"');
-    expect(drawer).toContain('aria-label="Abrir chat completo"');
-    expect(drawer).toContain('aria-label="Minimizar Alexia"');
-    expect(drawer).toContain('aria-label="Cerrar panel"');
-    expect(drawer).not.toContain("Conversación nueva");
-    expect(drawer).not.toContain("Ocultar barra");
-    expect(drawer).not.toContain("Ver completo");
-    expect(fab).toContain('aria-label="Abrir Alexia"');
-    expect(fab).toContain("setAlexiaOpen(true)");
-    expect(fab).toContain('href="/chat"');
+  it("acopla el panel de Alexia y lo abre desde la barra superior", () => {
+    const panel = read("src/components/alexia/AlexiaPanel.tsx");
+    const topbar = read("src/components/shell/Topbar.tsx");
+    expect(panel).toContain('aria-label="Cerrar panel"');
+    expect(panel).toContain('aria-label="Expandir Alexia"');
+    expect(panel).toContain("Alexia usa IA y puede cometer errores.");
+    expect(panel).toContain("<ChatView variant=\"drawer\" />");
+    expect(topbar).toContain('data-tour="alexia-toggle"');
+    expect(topbar).toContain("setAlexiaOpen");
   });
 
-  it("integra el personaje en el chat, la barra inferior y la web pública", () => {
-    expect(read("src/components/chat/ChatView.tsx")).toContain("<AlexiaAvatar");
-    expect(read("src/components/alexia/AlexiaAskBar.tsx")).toContain("<AlexiaAvatar");
+  it("usa el destello de Alexia en el chat y conserva el personaje en la web pública", () => {
+    expect(read("src/components/chat/ChatView.tsx")).toContain("<AlexiaSpark");
+    expect(read("src/components/alexia/AlexiaPanel.tsx")).toContain("<AlexiaSpark");
     expect(read("src/components/public/home/HomeView.tsx")).toContain("<AlexiaAvatar");
     expect(read("src/app/(public)/alexia/page.tsx")).toContain("<AlexiaAvatar");
     expect(read("src/components/public/mockups/panels.tsx")).toContain("<AlexiaAvatar");
