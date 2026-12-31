@@ -104,25 +104,25 @@ export function Sidebar() {
     <div className="relative flex h-full flex-col overflow-hidden bg-[#0A1428] text-white">
 
       {/* Brand header */}
-      <div className="relative z-10 flex h-[60px] shrink-0 items-center justify-between px-5">
+      <div className="relative z-10 flex h-11 shrink-0 items-center justify-between px-4">
         <Link href="/inicio" className="flex items-center" aria-label="LexIA, inicio">
           <Logo compact={collapsed} force="dark" />
         </Link>
         <button
           type="button"
           onClick={() => setCollapsed(!collapsed)}
-          className="hidden rounded-[10px] p-1.5 text-white/60 transition hover:bg-white/10 hover:text-white lg:inline-flex"
+          className="hidden rounded-[8px] p-1.5 text-white/60 transition hover:bg-white/10 hover:text-white lg:inline-flex"
           aria-label={collapsed ? "Expandir menú lateral" : "Contraer menú lateral"}
         >
-          {collapsed ? <PanelLeftOpen size={15} /> : <PanelLeftClose size={15} />}
+          {collapsed ? <PanelLeftOpen size={16} strokeWidth={1.5} /> : <PanelLeftClose size={16} strokeWidth={1.5} />}
         </button>
         <button
           type="button"
           onClick={() => setSidebarOpen(false)}
-          className="inline-flex h-9 w-9 items-center justify-center rounded-[10px] text-white/80 transition hover:bg-white/10 hover:text-white lg:hidden"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-[8px] text-white/80 transition hover:bg-white/10 hover:text-white lg:hidden"
           aria-label="Cerrar menú"
         >
-          <X size={18} />
+          <X size={16} strokeWidth={1.5} />
         </button>
       </div>
 
@@ -150,7 +150,8 @@ export function Sidebar() {
                   {group.label}
                   {!hasActive && (
                     <ChevronRight
-                      size={13}
+                      size={16}
+                      strokeWidth={1.5}
                       aria-hidden="true"
                       className={cn("transition-transform", open && "rotate-90")}
                     />
@@ -170,7 +171,7 @@ export function Sidebar() {
                         title={collapsed ? item.label : undefined}
                         aria-current={active ? "page" : undefined}
                         className={cn(
-                          "relative flex items-center gap-2.5 rounded-[10px] px-3 py-2 text-[13.5px] transition",
+                          "relative flex h-8 items-center gap-3 rounded-[8px] px-3 text-[14px] transition",
                           active
                             ? "bg-white/10 font-medium text-white before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-full before:bg-[#C2A15A]"
                             : "text-white/70 hover:bg-white/[0.06] hover:text-white",
@@ -180,12 +181,12 @@ export function Sidebar() {
                         {isAlexia ? (
                           <AlexiaMark size="xs" />
                         ) : (
-                          <Icon size={15} className="shrink-0 opacity-85" />
+                          <Icon size={16} strokeWidth={1.5} className="shrink-0 opacity-85" />
                         )}
                         {expanded && <span className="truncate">{item.label}</span>}
                         {expanded && item.href === "/equipo-ia" && pendingProposals > 0 && (
                           <span
-                            className="ml-auto rounded-full bg-[#1B2F5B] px-1.5 py-0.5 text-[12px] font-semibold leading-none text-white"
+                            className="ml-auto text-[12px] font-medium tabular-nums text-white/80"
                             aria-label={`${pendingProposals} propuestas pendientes`}
                           >
                             {pendingProposals}
@@ -207,8 +208,7 @@ export function Sidebar() {
         {session && (
           <div className={cn("flex items-center gap-3", collapsed && "justify-center")}>
             <div
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] font-display text-[12px] font-bold text-[#0A1428]"
-              style={{ background: "linear-gradient(100deg, #BFD0EA 0%, #DCCFA6 48%, #C2A15A 100%)" }}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-[#1B2F5B] font-display text-[12px] font-semibold text-white ring-1 ring-[#C2A15A]/70"
             >
               {initialsFrom(session.name)}
             </div>
@@ -225,16 +225,16 @@ export function Sidebar() {
         {expanded && session && (
           <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-[12px] text-white/60">
             <Link href="/perfil" aria-label="Mi perfil" aria-current={pathname === "/perfil" ? "page" : undefined} className="inline-flex items-center gap-1 transition hover:text-white">
-              <UserRound size={13} aria-hidden="true" />
+              <UserRound size={16} strokeWidth={1.5} aria-hidden="true" />
               Mi perfil
             </Link>
             <button type="button" onClick={() => setPasswordOpen(true)} className="inline-flex items-center gap-1 transition hover:text-white">
-              <KeyRound size={13} />
+              <KeyRound size={16} strokeWidth={1.5} />
               Cambiar contraseña
             </button>
             {askBarHidden && (
               <button type="button" onClick={() => setAskBarHidden(false)} className="inline-flex items-center gap-1 transition hover:text-white">
-                <MessageSquare size={13} />
+                <MessageSquare size={16} strokeWidth={1.5} />
                 Mostrar barra de Alexia
               </button>
             )}
@@ -252,7 +252,7 @@ export function Sidebar() {
               }}
               className="inline-flex items-center gap-1 transition hover:text-white"
             >
-              <LogOut size={13} />
+              <LogOut size={16} strokeWidth={1.5} />
               Salir
             </button>
           </div>
@@ -262,10 +262,10 @@ export function Sidebar() {
             onClick={() => {
               void logout().then(() => router.replace("/login"));
             }}
-            className="mt-3 flex w-full justify-center rounded-[10px] p-1.5 text-white/60 hover:bg-white/10 hover:text-white"
+            className="mt-3 flex w-full justify-center rounded-[8px] p-1.5 text-white/60 hover:bg-white/10 hover:text-white"
             aria-label="Cerrar sesión"
           >
-            <LogOut size={15} />
+            <LogOut size={16} strokeWidth={1.5} />
           </button>
         )}
       </div>
@@ -278,14 +278,14 @@ export function Sidebar() {
       <aside
         className={cn(
           "no-print hidden shrink-0 lg:block lg:h-dvh",
-          collapsed ? "w-16" : "w-[264px]",
+          collapsed ? "w-[60px]" : "w-[236px]",
         )}
       >
         {content}
       </aside>
       {sidebarOpen && (
         <div className="no-print fixed inset-0 z-50 flex lg:hidden">
-          <div className="h-full w-[268px] max-w-[85vw]">{content}</div>
+          <div className="h-full w-[236px] max-w-[85vw]">{content}</div>
           <button
             type="button"
             aria-label="Cerrar menú"

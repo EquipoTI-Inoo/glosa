@@ -22,7 +22,7 @@ export function PlaybookView() {
     <div className="min-w-0 px-4 py-5 lg:px-8 lg:py-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="font-serif text-[26px] leading-tight sm:text-[28px]">Playbook</h1>
+          <h1 className="lx-title">Playbook</h1>
           <p className="mt-1 text-sm text-ink-2">Posición estándar, repliegue y línea roja por tipo de contrato.</p>
         </div>
         <button

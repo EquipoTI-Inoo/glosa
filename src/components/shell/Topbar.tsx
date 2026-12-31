@@ -21,25 +21,25 @@ export function Topbar() {
   const askBarVisible = !askBarHidden && !shouldHideAskBar(pathname);
 
   return (
-    <header className="no-print flex h-14 shrink-0 items-center gap-2 border-b border-border bg-background/95 px-4 backdrop-blur-sm lg:h-[60px] lg:px-8">
+    <header className="no-print flex h-11 shrink-0 items-center gap-2 border-b border-border bg-card px-4 lg:px-6">
       <button
         type="button"
         onClick={() => setSidebarOpen(true)}
-        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border border-border bg-card text-ink hover:bg-surface-2 lg:hidden"
+        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-card text-ink lg:hidden"
         aria-label="Abrir menú"
       >
-        <Menu size={17} />
+        <Menu size={16} strokeWidth={1.5} />
       </button>
 
       <button
         type="button"
         onClick={() => setCommandOpen(true)}
         aria-label="Buscar en el caso o normativa"
-        className="inline-flex h-9 min-w-0 flex-1 items-center gap-2.5 rounded-[12px] border border-border bg-card px-3.5 text-[13px] text-ink-3 shadow-xs transition hover:border-border-strong sm:max-w-[420px]"
+        className="inline-flex h-8 min-w-0 flex-1 items-center gap-2 rounded-[8px] border border-border bg-background px-3 text-[14px] text-ink-3 transition hover:border-border-strong sm:max-w-[420px]"
       >
-        <Search size={14} className="shrink-0" aria-hidden="true" />
+        <Search size={16} strokeWidth={1.5} className="shrink-0" aria-hidden="true" />
         <span className="truncate">Buscar en el caso o normativa…</span>
-        <kbd className="ml-auto hidden rounded-[6px] border border-border bg-surface-2 px-1.5 py-0.5 font-mono text-[10.5px] text-ink-3 md:inline">
+        <kbd className="ml-auto hidden rounded-[6px] border border-border bg-surface-2 px-1.5 py-0.5 font-mono text-[11px] text-ink-3 md:inline">
           ⌘K
         </kbd>
       </button>
@@ -49,9 +49,9 @@ export function Topbar() {
           <button
             type="button"
             onClick={() => setAskBarHidden(false)}
-            className="hidden h-9 items-center gap-1.5 rounded-[12px] border border-border bg-card px-3 text-[12px] text-ink-2 hover:bg-surface-2 sm:inline-flex"
+            className="lx-btn lx-btn-secondary hidden sm:inline-flex"
           >
-            <MessageSquare size={14} aria-hidden="true" />
+            <MessageSquare size={16} strokeWidth={1.5} aria-hidden="true" />
             Mostrar Alexia
           </button>
         )}
@@ -59,21 +59,21 @@ export function Topbar() {
         <button
           type="button"
           onClick={() => setAlexiaOpen(true)}
-          className="inline-flex h-9 w-9 items-center justify-center rounded-[12px] border border-border bg-card text-ink-2 hover:bg-surface-2 lg:hidden"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-border bg-card text-ink-2 lg:hidden"
           aria-label="Abrir Alexia"
         >
-          <MessageSquare size={15} />
+          <MessageSquare size={16} strokeWidth={1.5} />
         </button>
         )}
         <TourHelpButton />
         <button
           type="button"
           onClick={toggleTheme}
-          className="inline-flex h-9 w-9 items-center justify-center rounded-[12px] border border-border bg-card text-ink-2 transition hover:bg-surface-2 hover:text-ink"
+          className="lx-icon-btn"
           aria-label={theme === "dark" ? "Activar modo claro" : "Activar modo oscuro"}
           title={theme === "dark" ? "Modo claro" : "Modo oscuro"}
         >
-          {theme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
+          {theme === "dark" ? <Sun size={16} strokeWidth={1.5} /> : <Moon size={16} strokeWidth={1.5} />}
         </button>
       </div>
     </header>

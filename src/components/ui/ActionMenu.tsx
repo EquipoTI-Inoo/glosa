@@ -107,7 +107,7 @@ export function ActionMenu({
       >
         <span aria-hidden="true" className="inline-flex [&>svg]:h-4 [&>svg]:w-4">{icon}</span>
         {text && <span>{text}</span>}
-        <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", open && "rotate-180")} aria-hidden="true" />
+        <ChevronDown className={cn("h-4 w-4 transition-transform", open && "rotate-180")} strokeWidth={1.5} aria-hidden="true" />
       </button>
       {open && (
         <div
@@ -116,7 +116,7 @@ export function ActionMenu({
           aria-label={menuLabel ?? label}
           onKeyDown={onMenuKey}
           className={cn(
-            "absolute top-full z-40 mt-1 w-max min-w-[180px] max-w-[min(300px,calc(100vw-2rem))] rounded-[12px] border border-line bg-surface p-1 shadow-lg",
+            "lx-menu absolute top-full z-40 mt-1 w-max min-w-[180px] max-w-[min(300px,calc(100vw-2rem))] p-1",
             align === "end" ? "left-0 sm:left-auto sm:right-0" : "left-0",
           )}
         >

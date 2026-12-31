@@ -137,30 +137,19 @@ export function DashboardView() {
   const brief = `${longToday(now)}. ${status.length ? `${sentence(status.join(" y "))}.` : "Todo está al día."}`;
 
   return (
-    <div className="mx-auto w-full max-w-[1240px] space-y-5 px-4 py-5 lg:px-8 lg:py-6">
-      {/* Banda de bienvenida compacta (v6 noche + foto, sin degradados en el texto) */}
-      <section className="relative overflow-hidden rounded-[18px] bg-[#0A1428] px-5 py-5 text-white sm:px-6">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-60"
-          style={{ backgroundImage: "url('/fotos/hero-ciudad-atardecer.jpg')" }}
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0"
-          style={{ background: "linear-gradient(100deg, rgba(10,20,40,0.94) 0%, rgba(10,20,40,0.82) 60%, rgba(17,29,54,0.7) 100%)" }}
-        />
-        <div className="relative z-10 flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
+    <div className="lx-page mx-auto w-full max-w-[1240px] space-y-4">
+      <section className="lx-card px-6 py-5">
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
           <div className="flex min-w-0 items-start gap-3">
             <span className="mt-1 hidden shrink-0 sm:block">
               <AlexiaMark size="sm" />
             </span>
             <div className="min-w-0">
-              <h1 className="font-display text-[22px] font-semibold leading-tight tracking-[-0.02em] sm:text-[26px]">
+              <h1 className="lx-title">
                 {greeting(now)}
                 {firstName ? `, ${firstName}` : ""}
               </h1>
-              <p className="mt-1 text-[14px] text-white/75">{brief}</p>
+              <p className="lx-help mt-1">{brief}</p>
             </div>
           </div>
           <nav aria-label="Accesos principales" className="flex flex-wrap gap-2">
@@ -168,11 +157,11 @@ export function DashboardView() {
               { href: "/redactor", label: "Redactar escrito" },
               { href: "/revisor", label: "Revisar contrato" },
               { href: "/jurisprudencia", label: "Buscar jurisprudencia" },
-            ].map((item) => (
+            ].map((item, index) => (
               <Link
                 key={item.href}
                 href={item.href}
-                className="rounded-[10px] border border-white/20 bg-white/[0.06] px-3 py-2 text-[13px] font-medium text-white/95 transition hover:bg-white/[0.14] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                className={index === 0 ? "lx-btn lx-btn-primary" : "lx-btn lx-btn-secondary"}
               >
                 {item.label}
               </Link>
@@ -183,7 +172,7 @@ export function DashboardView() {
 
       {attention.length > 0 && (
         <section className="v6-card overflow-hidden" aria-labelledby="atender-hoy">
-          <h2 id="atender-hoy" className="border-b border-border px-5 py-3.5 font-display text-[16px] font-semibold text-ink">
+          <h2 id="atender-hoy" className="border-b border-border px-6 py-3 text-[16px] font-medium text-ink">
             Para atender hoy
           </h2>
           <ul className="divide-y divide-border">
@@ -192,7 +181,7 @@ export function DashboardView() {
               return (
                 <li key={item.key}>
                   <Link href={item.href} className="flex min-h-12 items-center gap-3 px-5 py-2.5 text-[14px] text-ink transition hover:bg-surface-2/60">
-                    <Icon size={17} aria-hidden="true" className={`shrink-0 ${item.tone}`} />
+                    <Icon size={16} strokeWidth={1.5} aria-hidden="true" className={`shrink-0 ${item.tone}`} />
                     <span className="min-w-0 flex-1">{item.text}</span>
                     <ChevronRight size={16} aria-hidden="true" className="shrink-0 text-ink-3" />
                   </Link>
@@ -206,7 +195,7 @@ export function DashboardView() {
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <section className="v6-card min-w-0 overflow-hidden" aria-labelledby="expedientes-recientes">
           <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-3.5">
-            <h2 id="expedientes-recientes" className="font-display text-[16px] font-semibold text-ink">
+            <h2 id="expedientes-recientes" className="text-[16px] font-medium text-ink">
               Expedientes recientes
             </h2>
             <Link href="/casos" className="text-[13px] font-medium text-primary-text hover:underline">
@@ -246,7 +235,7 @@ export function DashboardView() {
 
         <section className="v6-card min-w-0 overflow-hidden" aria-labelledby="proximos-plazos">
           <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-3.5">
-            <h2 id="proximos-plazos" className="font-display text-[16px] font-semibold text-ink">
+            <h2 id="proximos-plazos" className="text-[16px] font-medium text-ink">
               Próximos plazos
             </h2>
             <Link href="/plazos" className="text-[13px] font-medium text-primary-text hover:underline">

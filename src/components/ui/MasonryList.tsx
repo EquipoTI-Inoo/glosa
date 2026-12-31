@@ -4,7 +4,7 @@ import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import styles from "./MasonryList.module.css";
 
-const GAP = 12;
+const GAP = 16;
 
 /**
  * Columnas independientes de altura natural.

@@ -119,22 +119,21 @@ export function RedactorView() {
   return (
     <div className="flex min-w-0 flex-col lg:h-full lg:flex-row lg:overflow-hidden">
       <section className="w-full border-b border-line px-4 py-5 lg:min-h-0 lg:w-[42%] lg:overflow-y-auto lg:border-b-0 lg:border-r lg:px-8 lg:py-6">
-        <h1 className="font-serif text-[26px] leading-tight sm:text-[28px]">Redactor</h1>
-        <p className="mt-1 text-sm text-ink-2">Contratos repetitivos · {template.legalBasis}</p>
+        <h1 className="lx-title">Redactor</h1>
+        <p className="lx-help mt-1">Contratos repetitivos · {template.legalBasis}</p>
 
-        <ol className="mt-5 flex flex-wrap gap-2 text-xs" aria-label="Pasos del redactor">
+        <ol className="lx-tabs mt-5" aria-label="Pasos del redactor">
           {STEPS.map((label, index) => (
             <li key={label}>
               <button
                 type="button"
+                role="tab"
                 onClick={() => setStep(index)}
                 aria-current={step === index ? "step" : undefined}
-                className={cn(
-                  "rounded-[12px] px-3 py-1",
-                  step === index ? "bg-primary text-primary-fg" : "bg-surface-2",
-                )}
+                aria-selected={step === index}
+                className="lx-tab"
               >
-                {index + 1}. {label}
+                {label}
               </button>
             </li>
           ))}
@@ -149,7 +148,7 @@ export function RedactorView() {
                 onClick={() => selectTemplate(item.id)}
                 aria-pressed={item.id === template.id}
                 className={cn(
-                  "rounded-[12px] border px-3 py-2 text-left",
+                  "rounded-[8px] border px-3 py-2 text-left",
                   item.id === template.id ? "border-primary bg-tinta-subtle" : "border-line bg-surface",
                 )}
               >
@@ -160,7 +159,7 @@ export function RedactorView() {
             <button
               type="button"
               onClick={() => setStep(1)}
-              className="mt-2 justify-self-start rounded-md bg-primary px-3 py-1.5 text-sm text-primary-fg"
+              className="lx-btn lx-btn-primary mt-2 justify-self-start"
             >
               Continuar con «{template.name}»
             </button>
