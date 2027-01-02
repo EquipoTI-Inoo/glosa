@@ -59,7 +59,7 @@ export function ProductTabs() {
         role="tablist"
         aria-label="Módulos de LexIA"
         onKeyDown={onKeyDown}
-        className="pub-tabs -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:justify-center sm:px-0"
+        className="pub-tabs -mx-4 flex overflow-x-auto border-b pub-line px-4 sm:mx-0 sm:px-0"
       >
         {TABS.map((tab, i) => (
           <button
@@ -75,25 +75,25 @@ export function ProductTabs() {
             tabIndex={i === active ? 0 : -1}
             onClick={() => select(i)}
             className={cn(
-              "relative inline-flex shrink-0 items-center gap-2 overflow-hidden rounded-[12px] border px-3.5 py-2.5 font-display text-[13.5px] font-bold transition",
-              i === active ? "border-white/25 bg-white text-[#111D36]" : "border-white/12 bg-white/[0.05] text-white/85 hover:bg-white/[0.1]",
+              "relative inline-flex min-h-12 shrink-0 items-center gap-2 px-4 text-[15px] font-medium transition-colors first:pl-0",
+              i === active ? "pub-ink" : "pub-ink-3 hover:text-[var(--p-ink)]",
             )}
           >
-            <span aria-hidden="true" className={i === active ? "text-[#1B2F5B]" : "text-[#D9C089]"}>{tab.icon}</span>
+            <span aria-hidden="true" className={i === active ? "pub-accent" : undefined}>{tab.icon}</span>
             {tab.label}
-            {i === active && auto && (
+            {i === active && (
               <span
-                key={`p-${active}`}
+                key={auto ? `p-${active}` : "fijo"}
                 aria-hidden="true"
-                className="pub-progress absolute inset-x-0 bottom-0 h-[3px] bg-gradient-to-r from-[#BFD0EA] via-[#DCCFA6] to-[#C2A15A]"
-                style={{ animationDuration: `${INTERVAL}ms` }}
+                className={cn("absolute inset-x-0 bottom-0 h-[2px] bg-[var(--p-accent)]", auto && "pub-progress")}
+                style={auto ? { animationDuration: `${INTERVAL}ms` } : undefined}
               />
             )}
           </button>
         ))}
       </div>
 
-      <div className="mt-6 grid grid-cols-[minmax(0,1fr)]">
+      <div className="mt-10 grid grid-cols-[minmax(0,1fr)]">
         {TABS.map((tab, i) => (
           <div
             key={tab.id}
@@ -107,12 +107,12 @@ export function ProductTabs() {
               i === active ? "visible opacity-100" : "invisible translate-y-2 opacity-0",
             )}
           >
-            <div className="text-white">
-              <h3 className="font-display text-[22px] font-extrabold leading-tight tracking-[-0.03em] sm:text-[26px]">{tab.title}</h3>
-              <p className="mt-3 text-[15px] leading-[1.7] text-white/78">{tab.text}</p>
-              <p className="mt-3 text-[12.5px] text-white/60">Datos ilustrativos rotulados «Ejemplo».</p>
+            <div>
+              <h3 className="font-display text-[22px] font-semibold leading-tight tracking-[-0.03em] sm:text-[26px]">{tab.title}</h3>
+              <p className="mt-3 text-[15px] leading-[1.7] pub-ink-2">{tab.text}</p>
+              <p className="mt-3 text-[12.5px] pub-ink-3">Datos ilustrativos rotulados «Ejemplo».</p>
             </div>
-            <div className="h-[430px] min-w-0 sm:h-[400px] lg:h-[420px]">{tab.panel}</div>
+            <div className="h-[480px] min-w-0 sm:h-[400px] lg:h-[420px]">{tab.panel}</div>
           </div>
         ))}
       </div>

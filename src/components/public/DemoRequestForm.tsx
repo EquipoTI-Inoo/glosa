@@ -90,7 +90,7 @@ export function DemoRequestForm({
   if (status === "sent") {
     return (
       <div role="status" className="rounded-[16px] border border-[#CDE8D8] bg-[#EAF7EF] p-5 text-[#1E6B3A]">
-        <p className="flex items-center gap-2 font-display text-[17px] font-bold">
+        <p className="flex items-center gap-2 font-display text-[17px] font-semibold">
           <CheckCircle2 size={20} aria-hidden="true" /> Solicitud recibida
         </p>
         <p className="mt-2 text-[14.5px] leading-[1.65]">
@@ -117,7 +117,7 @@ export function DemoRequestForm({
 
   const field =
     "mt-1.5 w-full rounded-[12px] border bg-white px-3.5 py-2.5 text-[15px] text-[#111D36] outline-none transition placeholder:text-[#808899] focus:border-[#1B2F5B] focus:ring-2 focus:ring-[#1B2F5B]/20";
-  const cls = (f: DemoField) => cn(field, errors[f] ? "border-[#B42318]" : "border-[#D9D0C6]");
+  const cls = (f: DemoField) => cn(field, errors[f] ? "border-[#B42318]" : "border-[#CBD3DF]");
   const label = cn("text-[13.5px] font-semibold", tone === "card" ? "pub-ink" : "text-[#111D36]");
   const err = (f: DemoField) =>
     errors[f] ? (

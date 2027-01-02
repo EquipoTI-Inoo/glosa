@@ -80,7 +80,7 @@ export default function BlogIndexPage() {
               const first = POSTS.find((p) => p.category === t.name);
               return (
                 <li key={t.name} className="pub-card p-5">
-                  <h3 className="font-display text-[17px] font-extrabold">{t.name}</h3>
+                  <h3 className="font-display text-[17px] font-semibold">{t.name}</h3>
                   <p className="mt-1.5 text-[14px] leading-[1.6] pub-ink-2">{t.text}</p>
                   {first && (
                     <Link href={`/blog/${first.slug}`} className="mt-3 inline-block text-[14px] font-semibold pub-accent">

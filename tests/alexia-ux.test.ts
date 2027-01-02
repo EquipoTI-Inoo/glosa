@@ -60,13 +60,14 @@ describe("personaje y controles de Alexia", () => {
     expect(read("src/components/shell/Topbar.tsx")).toContain('alexiaBusy ? "thinking" : "idle"');
   });
 
-  it("usa el destello de Alexia en el chat y conserva el personaje en la web pública", () => {
+  it("usa el mismo icono de Alexia en el chat y en la web pública", () => {
     expect(read("src/components/chat/ChatView.tsx")).toContain("<AlexiaSpark");
     expect(read("src/components/alexia/AlexiaPanel.tsx")).toContain("<AlexiaSpark");
-    expect(read("src/components/public/home/HomeView.tsx")).toContain("<AlexiaAvatar");
-    expect(read("src/app/(public)/alexia/page.tsx")).toContain("<AlexiaAvatar");
-    expect(read("src/components/public/mockups/panels.tsx")).toContain("<AlexiaAvatar");
-    expect(read("src/components/public/AlexiaHeroDemo.tsx")).toContain("<AlexiaAvatar");
+    expect(read("src/components/public/home/HomeView.tsx")).toContain("<AlexiaSpark");
+    expect(read("src/app/(public)/alexia/page.tsx")).toContain("<AlexiaSpark");
+    expect(read("src/components/public/mockups/panels.tsx")).toContain("<AlexiaSpark");
+    expect(read("src/components/public/AlexiaHeroDemo.tsx")).toContain("<AlexiaSpark");
+    expect(read("src/components/public/WorkspaceDemo.tsx")).toContain("<AlexiaSpark");
   });
 });
 

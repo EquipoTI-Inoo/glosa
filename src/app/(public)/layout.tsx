@@ -10,12 +10,12 @@ import { organizationLd } from "@/lib/seo/jsonld";
 /** Cabecera mínima mientras se resuelve la ruta (mismo alto: sin saltos de layout). */
 function HeaderFallback() {
   return (
-    <header className="fixed inset-x-0 top-0 z-50 px-3 pt-3 sm:px-5">
-      <div className="mx-auto flex h-[60px] max-w-[1240px] items-center justify-between rounded-[18px] border border-white/10 bg-[#0C172E]/62 px-3 text-white backdrop-blur-xl sm:pl-5">
+    <header className="pub-night fixed inset-x-0 top-0 z-50 border-b border-transparent">
+      <div className="mx-auto flex h-16 max-w-[1240px] items-center justify-between px-4 sm:px-6 lg:px-10">
         <Link href="/" aria-label="LexIA, inicio">
           <Logo force="dark" />
         </Link>
-        <Link href="/demo" className="v6-btn-violet !py-2 !text-[13px]">Solicitar demo</Link>
+        <Link href="/demo" className="v6-btn-violet !min-h-9 !px-4 !py-1.5 !text-[14px]">Solicitar demo</Link>
       </div>
     </header>
   );

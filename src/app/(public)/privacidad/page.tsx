@@ -23,7 +23,7 @@ export default function PrivacidadPage() {
         </p>
 
         <section className="mt-8 space-y-3">
-          <h2 className="font-display text-[22px] font-extrabold tracking-[-0.02em]">1. Datos que se tratan</h2>
+          <h2 className="text-[22px] font-semibold tracking-[-0.02em]">1. Datos que se tratan</h2>
           <p className="text-[15.5px] leading-[1.75] pub-ink-2">
             Datos de cuenta de los usuarios del estudio (nombre, correo y perfil), datos de los expedientes, clientes y
             documentos que el estudio carga, y los datos que una persona escribe en el formulario de solicitud de
@@ -32,7 +32,7 @@ export default function PrivacidadPage() {
         </section>
 
         <section className="mt-6 space-y-3">
-          <h2 className="font-display text-[22px] font-extrabold tracking-[-0.02em]">2. Finalidad</h2>
+          <h2 className="text-[22px] font-semibold tracking-[-0.02em]">2. Finalidad</h2>
           <p className="text-[15.5px] leading-[1.75] pub-ink-2">
             Prestar el servicio de asistencia jurídica, gestionar el acceso de cada estudio, atender solicitudes de
             demostración y mantener la seguridad de la plataforma. Los documentos del estudio se usan para asistir a su
@@ -41,7 +41,7 @@ export default function PrivacidadPage() {
         </section>
 
         <section className="mt-6 space-y-3">
-          <h2 className="font-display text-[22px] font-extrabold tracking-[-0.02em]">3. Confidencialidad y secreto profesional</h2>
+          <h2 className="text-[22px] font-semibold tracking-[-0.02em]">3. Confidencialidad y secreto profesional</h2>
           <p className="text-[15.5px] leading-[1.75] pub-ink-2">
             La información de los expedientes está sujeta a reserva profesional. El acceso se limita a las cuentas
             autorizadas del estudio, con separación por estudio y permisos por perfil.
@@ -49,7 +49,7 @@ export default function PrivacidadPage() {
         </section>
 
         <section className="mt-6 space-y-3">
-          <h2 className="font-display text-[22px] font-extrabold tracking-[-0.02em]">4. Derechos ARCO</h2>
+          <h2 className="text-[22px] font-semibold tracking-[-0.02em]">4. Derechos ARCO</h2>
           <p className="text-[15.5px] leading-[1.75] pub-ink-2">
             El titular puede solicitar el acceso, la rectificación, la cancelación y la oposición al tratamiento de sus
             datos personales, así como revocar su consentimiento, conforme a la Ley N.º 29733. La solicitud puede
@@ -58,7 +58,7 @@ export default function PrivacidadPage() {
         </section>
 
         <section className="mt-6 space-y-3">
-          <h2 className="font-display text-[22px] font-extrabold tracking-[-0.02em]">5. Conservación y seguridad</h2>
+          <h2 className="text-[22px] font-semibold tracking-[-0.02em]">5. Conservación y seguridad</h2>
           <p className="text-[15.5px] leading-[1.75] pub-ink-2">
             Los datos se conservan mientras sean necesarios para la finalidad informada o mientras lo exija una obligación
             legal. Se aplican medidas razonables de seguridad, como autenticación, control de acceso y registro de sesión.
@@ -66,7 +66,7 @@ export default function PrivacidadPage() {
         </section>
 
         <section className="mt-6 space-y-3">
-          <h2 className="font-display text-[22px] font-extrabold tracking-[-0.02em]">6. Responsable</h2>
+          <h2 className="text-[22px] font-semibold tracking-[-0.02em]">6. Responsable</h2>
           <p className="text-[15.5px] leading-[1.75] pub-ink-2">
             El responsable del tratamiento es el titular de la plataforma LexIA, con domicilio en Lima, Perú. Las
             consultas sobre privacidad se reciben a través del formulario <Link href="/demo" className="pub-link">«Solicitar demostración»</Link>.

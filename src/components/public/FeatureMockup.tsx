@@ -13,7 +13,7 @@ const MAP = {
   documental: DocumentalPanel,
 } as const;
 
-export function FeatureMockup({ kind, className = "h-[430px] sm:h-[400px]" }: { kind: MockupKey; className?: string }) {
+export function FeatureMockup({ kind, className = "h-[480px] sm:h-[400px] lg:h-[490px]" }: { kind: MockupKey; className?: string }) {
   const Panel = MAP[kind];
   return (
     <div className={className}>

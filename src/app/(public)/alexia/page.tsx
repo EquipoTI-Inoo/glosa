@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Mic, PanelRight, Scissors } from "lucide-react";
-import { AlexiaAvatar } from "@/components/alexia/AlexiaAvatar";
+import { AlexiaSpark } from "@/components/alexia/AlexiaSpark";
 import { AgentStepper } from "@/components/public/AgentStepper";
 import { AlexiaHeroDemo } from "@/components/public/AlexiaHeroDemo";
 import { BlogCard } from "@/components/public/BlogCard";
@@ -56,7 +56,7 @@ export default function AlexiaPage() {
         }
         lead={
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-            <AlexiaAvatar size="xl" mood="idle" className="shrink-0" />
+            <AlexiaSpark size={56} tone="light" motion="enter" />
             <p>Alexia lee el expediente, cruza fuentes, señala hallazgos con su pasaje exacto y prepara propuestas que tú apruebas.</p>
           </div>
         }
@@ -73,7 +73,7 @@ export default function AlexiaPage() {
               answer="Alexia es la asistente jurídica de LexIA, la plataforma de inteligencia jurídica para estudios en Perú. Lee contratos y expedientes, contrasta normas, detecta inconsistencias y prepara borradores. Cada afirmación lleva una cita numerada al pasaje exacto, y ninguna propuesta se aplica sin la revisión y aprobación del abogado responsable."
             />
             <div className="mt-12" data-reveal>
-              <h2 className="font-display text-[26px] font-extrabold tracking-[-0.03em]">Citas numeradas enlazadas al pasaje exacto</h2>
+              <h2 className="text-[26px] font-semibold tracking-[-0.03em]">Citas numeradas enlazadas al pasaje exacto</h2>
               <p className="mt-3 text-[16px] leading-[1.75] pub-ink-2">
                 Cada afirmación relevante lleva un marcador [1], [2] o [3]. Al pulsarlo, el panel de fuentes muestra el fragmento literal del
                 contrato, del expediente o de la ficha normativa, con su ubicación. Así separas lo que dice la fuente de lo que concluye Alexia.
@@ -81,7 +81,7 @@ export default function AlexiaPage() {
               </p>
             </div>
           </div>
-          <FeatureMockup kind="alexia" className="h-[430px] sm:h-[420px]" />
+          <FeatureMockup kind="alexia" className="h-[430px] sm:h-[420px] lg:h-[490px]" />
         </Container>
       </section>
 
@@ -105,10 +105,10 @@ export default function AlexiaPage() {
         </Container>
       </section>
 
-      <section id="equipo-ia" className="scroll-mt-20 bg-[#0A1428] py-16 text-white lg:py-24">
+      <section id="equipo-ia" className="scroll-mt-20 pub-night py-16 lg:py-24">
         <Container className="grid gap-12 lg:grid-cols-[0.85fr_1.15fr] lg:items-center">
           <div data-reveal>
-            <p className="v6-eyebrow-dark">Equipo IA</p>
+            <p className="v6-eyebrow">Equipo IA</p>
             <h2 className="pub-h2 mt-4">
               Equipo IA: <span className="v6-grad">agentes para tareas del estudio</span>
             </h2>
@@ -119,7 +119,7 @@ export default function AlexiaPage() {
             <ol className="mt-6 space-y-2">
               {AGENT_STEPS.map((s, i) => (
                 <li key={s} className="flex items-center gap-3 text-[15px] text-white/88">
-                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-[8px] bg-white/10 font-display text-[12px] font-bold">{i + 1}</span>
+                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-[8px] bg-white/10 font-display text-[12px] font-semibold">{i + 1}</span>
                   {s}
                 </li>
               ))}
@@ -146,15 +146,15 @@ export default function AlexiaPage() {
                 <li key={item.t} className="pub-card flex gap-4 p-4">
                   <item.icon size={20} className="mt-0.5 shrink-0 pub-accent" aria-hidden="true" />
                   <div>
-                    <h3 className="font-display text-[16px] font-bold">{item.t}</h3>
+                    <h3 className="font-display text-[16px] font-semibold">{item.t}</h3>
                     <p className="mt-1 text-[14px] leading-[1.6] pub-ink-2">{item.d}</p>
                   </div>
                 </li>
               ))}
             </ul>
           </div>
-          <div className="rounded-[24px] bg-[#0A1428] p-6 text-white sm:p-8" data-reveal>
-            <h2 className="font-display text-[26px] font-extrabold leading-tight tracking-[-0.03em]">
+          <div className="rounded-[16px] pub-night p-6 sm:p-8" data-reveal>
+            <h2 className="text-[26px] font-semibold leading-tight tracking-[-0.03em]">
               Supervisión humana: <span className="v6-grad">Alexia propone, el abogado decide</span>
             </h2>
             <p className="mt-4 text-[15.5px] leading-[1.75] text-white/80">
@@ -168,7 +168,7 @@ export default function AlexiaPage() {
 
       <section className="pub-bg pb-16">
         <Container>
-          <h2 className="font-display text-[24px] font-extrabold tracking-[-0.03em]">Guías relacionadas</h2>
+          <h2 className="text-[24px] font-semibold tracking-[-0.03em]">Guías relacionadas</h2>
           <ul className="mt-6 grid gap-5 md:grid-cols-2">
             {posts.map((p) => (
               <li key={p.slug}><BlogCard post={p} /></li>

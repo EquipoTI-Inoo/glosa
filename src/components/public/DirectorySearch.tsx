@@ -42,7 +42,7 @@ export function DirectorySearch({ targetId, total }: { targetId: string; total: 
 
   return (
     <div>
-      <label htmlFor={inputId} className="font-display text-[14px] font-bold">Buscar entidades</label>
+      <label htmlFor={inputId} className="font-display text-[14px] font-semibold">Buscar entidades</label>
       <div className="relative mt-2">
         <Search size={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 pub-ink-3" aria-hidden="true" />
         <input

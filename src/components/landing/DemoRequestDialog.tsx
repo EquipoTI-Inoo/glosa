@@ -50,12 +50,12 @@ export function DemoRequestDialog({ open, onClose }: { open: boolean; onClose: (
         role="dialog"
         aria-modal="true"
         aria-labelledby="demo-titulo"
-        className="relative w-full max-w-xl rounded-[20px] border border-[#E4DCD3] bg-[#FBF8F4] p-5 text-[#111D36] shadow-xl sm:p-7"
+        className="relative w-full max-w-xl rounded-[20px] border border-[#E3E8EF] bg-[#F7F9FC] p-5 text-[#111D36] shadow-xl sm:p-7"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 id="demo-titulo" className="font-display text-xl font-bold">Solicitar demostración</h2>
+            <h2 id="demo-titulo" className="font-display text-xl font-semibold">Solicitar demostración</h2>
             <p className="mt-1 text-sm text-[#434B5B]">Cuéntanos sobre tu estudio y coordinamos una demostración de LexIA.</p>
           </div>
           <button type="button" onClick={onClose} aria-label="Cerrar formulario de demostración" className="rounded-md p-2 hover:bg-[#E8EDF5]">

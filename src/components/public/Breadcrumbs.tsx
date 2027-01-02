@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { JsonLd } from "@/components/public/JsonLd";
+import { cn } from "@/lib/cn";
 import { breadcrumbLd, type Crumb } from "@/lib/seo/jsonld";
 
 export function Breadcrumbs({ items, tone = "dark" }: { items: Crumb[]; tone?: "dark" | "light" }) {
   const all: Crumb[] = [{ name: "Inicio", path: "/" }, ...items];
   return (
     <>
-      <nav aria-label="Miga de pan" className={tone === "dark" ? "text-white/70" : "pub-ink-3"}>
+      <nav aria-label="Miga de pan" data-quiet className={cn("w-fit", tone === "dark" ? "text-white/70" : "pub-ink-3")}>
         <ol className="flex flex-wrap items-center gap-1.5 text-[13px]">
           {all.map((crumb, i) => {
             const last = i === all.length - 1;
