@@ -22,7 +22,7 @@ const CREATE = [
 export function Topbar() {
   const router = useRouter();
   const { session } = useAuth();
-  const { setSidebarOpen, setCommandOpen, alexiaOpen, setAlexiaOpen, collapsed } = useWorkspace();
+  const { setSidebarOpen, setCommandOpen, alexiaOpen, setAlexiaOpen, alexiaBusy, collapsed } = useWorkspace();
   const pathname = usePathname();
   const [createOpen, setCreateOpen] = useState(false);
   const createRef = useRef<HTMLDivElement>(null);
@@ -79,11 +79,11 @@ export function Topbar() {
           aria-pressed={alexiaOpen}
           title="Alexia (⌘J)"
           className={cn(
-            "inline-flex h-8 w-12 shrink-0 items-center justify-center rounded-full border transition",
+            "alexia-spark-host inline-flex h-8 w-12 shrink-0 items-center justify-center rounded-full border transition",
             alexiaOpen ? "border-[#C2A15A] bg-white/20" : "border-white/20 bg-white/10 hover:border-white/35 hover:bg-white/15",
           )}
         >
-          <AlexiaSpark size={18} tone="light" />
+          <AlexiaSpark size={18} tone="light" motion={alexiaBusy ? "thinking" : "idle"} />
         </button>
       </div>
 

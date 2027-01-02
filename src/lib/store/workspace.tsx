@@ -46,6 +46,8 @@ type Ephemeral = {
   pendingPrompt: string | null;
   alexiaOpen: boolean;
   alexiaLayout: AlexiaLayout;
+  /** Alexia está preparando una respuesta (aunque el panel esté cerrado). */
+  alexiaBusy: boolean;
 };
 
 type Snapshot = Persisted & Ephemeral;
@@ -94,6 +96,7 @@ const serverSnapshot: Snapshot = {
   pendingPrompt: null,
   alexiaOpen: false,
   alexiaLayout: DEFAULT_ALEXIA_LAYOUT,
+  alexiaBusy: false,
 };
 
 let snapshot: Snapshot = serverSnapshot;
@@ -320,6 +323,7 @@ type WorkspaceContextValue = Snapshot & {
   setPendingPrompt: (prompt: string | null) => void;
   setAlexiaOpen: (open: boolean) => void;
   setAlexiaLayout: (layout: AlexiaLayout) => void;
+  setAlexiaBusy: (busy: boolean) => void;
   activeMatter: Matter;
   /** Expediente elegido explícitamente como contexto. null = «Sin expediente». */
   contextMatter: Matter | null;
@@ -518,6 +522,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         }
         update({ alexiaOpen: open });
       },
+      setAlexiaBusy: (busy) => update({ alexiaBusy: busy }),
       setAlexiaLayout: (layout) => {
         if (typeof window !== "undefined") localStorage.setItem(ALEXIA_LAYOUT_KEY, layout);
         update({ alexiaLayout: layout });

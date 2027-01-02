@@ -111,7 +111,7 @@ function PanelCard({ historyFirst, onClose }: { historyFirst: boolean; onClose: 
           emptyState={
             <div className="flex min-h-full flex-col">
               <div className="pb-6 pt-2">
-                <AlexiaSpark size={40} />
+                <AlexiaSpark size={40} motion="enter" />
                 <h2 className="app-serif mt-3 text-[28px] leading-[34px] text-ink">
                   ¿En qué te ayudo{firstName ? `, ${firstName}` : ""}?
                 </h2>
@@ -188,7 +188,7 @@ function ConversationMenu({ startOpen }: { startOpen: boolean }) {
       <button
         ref={buttonRef}
         type="button"
-        className="-ml-1 inline-flex h-9 items-center gap-2 rounded-full bg-surface-2 px-3 text-[14px] text-ink hover:bg-[var(--row-hover)]"
+        className="alexia-spark-host -ml-1 inline-flex h-9 items-center gap-2 rounded-full bg-surface-2 px-3 text-[14px] text-ink hover:bg-[var(--row-hover)]"
         aria-expanded={open}
         aria-label="Alexia: conversaciones"
         onClick={() => setOpen((value) => !value)}
@@ -233,7 +233,7 @@ function ConversationMenu({ startOpen }: { startOpen: boolean }) {
 
 /** Diseño flotante con el chat cerrado: una barra breve al pie, siempre a mano. */
 function AskPill({ onOpen }: { onOpen: (history: boolean) => void }) {
-  const { setPendingPrompt } = useWorkspace();
+  const { setPendingPrompt, alexiaBusy } = useWorkspace();
   const [draft, setDraft] = useState("");
 
   function onSubmit(event: FormEvent) {
@@ -245,8 +245,8 @@ function AskPill({ onOpen }: { onOpen: (history: boolean) => void }) {
 
   return (
     <div className="no-print pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-4">
-      <form onSubmit={onSubmit} className="alexia-pill pointer-events-auto flex h-12 w-full max-w-[380px] items-center gap-1 pl-4 pr-1.5">
-        <AlexiaSpark size={20} />
+      <form onSubmit={onSubmit} className="alexia-pill alexia-spark-host pointer-events-auto flex h-12 w-full max-w-[380px] items-center gap-1 pl-4 pr-1.5">
+        <AlexiaSpark size={20} motion={alexiaBusy ? "thinking" : "idle"} />
         <input
           value={draft}
           onChange={(event) => setDraft(event.target.value)}

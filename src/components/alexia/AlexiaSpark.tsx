@@ -4,15 +4,24 @@ import { cn } from "@/lib/cn";
 /** auto: fondos claros (y oscuros con el tema noche). light: siempre sobre azul noche, como la barra superior. */
 export type AlexiaSparkTone = "auto" | "light";
 
+/**
+ * none: quieto. idle: un destello breve cada pocos segundos. enter: se dibuja al aparecer y queda en reposo.
+ * thinking: el núcleo gira y late mientras Alexia responde.
+ * Dentro de un `.alexia-spark-host` (un botón), también reacciona al pasar el cursor.
+ */
+export type AlexiaSparkMotion = "none" | "idle" | "enter" | "thinking";
+
 /** Icono propio de Alexia en toda la app: la «A» abierta con un destello de IA en su centro. */
 export function AlexiaSpark({
   size = 24,
   tone = "auto",
+  motion = "none",
   className,
   title,
 }: {
   size?: number;
   tone?: AlexiaSparkTone;
+  motion?: AlexiaSparkMotion;
   className?: string;
   title?: string;
 }) {
@@ -23,7 +32,7 @@ export function AlexiaSpark({
       width={size}
       height={size}
       viewBox="0 0 48 48"
-      className={cn("shrink-0", className)}
+      className={cn("alexia-spark shrink-0", motion !== "none" && `is-${motion}`, className)}
       role={title ? "img" : undefined}
       aria-hidden={title ? undefined : true}
       aria-label={title}
@@ -36,13 +45,14 @@ export function AlexiaSpark({
       </defs>
       <path
         d="M5 42 24 6l19 36"
+        pathLength={1}
         fill="none"
         strokeWidth="5"
         strokeLinecap="round"
         strokeLinejoin="round"
-        className={light ? "stroke-white" : "stroke-[#1B2F5B] dark:stroke-white"}
+        className={cn("alexia-spark-a", light ? "stroke-white" : "stroke-[#1B2F5B] dark:stroke-white")}
       />
-      <path d="M24 22c1.3 7 3.2 8.9 10 10-6.8 1.1-8.7 3-10 10-1.3-7-3.2-8.9-10-10 6.8-1.1 8.7-3 10-10Z" fill={`url(#${gradientId})`} />
+      <path className="alexia-spark-core" d="M24 22c1.3 7 3.2 8.9 10 10-6.8 1.1-8.7 3-10 10-1.3-7-3.2-8.9-10-10 6.8-1.1 8.7-3 10-10Z" fill={`url(#${gradientId})`} />
     </svg>
   );
 }

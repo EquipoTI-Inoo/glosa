@@ -51,6 +51,15 @@ describe("personaje y controles de Alexia", () => {
     expect(returnPath(null)).toBe("/inicio");
   });
 
+  it("anima el icono y respeta el movimiento reducido", () => {
+    const css = read("src/app/globals.css");
+    const block = css.slice(css.indexOf("/* Icono de Alexia en movimiento"), css.indexOf("@keyframes alexia-draw"));
+    const animated = block.slice(block.indexOf("@media (prefers-reduced-motion: no-preference)"));
+    expect(block.indexOf("animation:")).toBeGreaterThan(block.indexOf("@media (prefers-reduced-motion: no-preference)"));
+    for (const state of ["is-idle", "is-enter", "is-thinking"]) expect(animated).toContain(state);
+    expect(read("src/components/shell/Topbar.tsx")).toContain('alexiaBusy ? "thinking" : "idle"');
+  });
+
   it("usa el destello de Alexia en el chat y conserva el personaje en la web pública", () => {
     expect(read("src/components/chat/ChatView.tsx")).toContain("<AlexiaSpark");
     expect(read("src/components/alexia/AlexiaPanel.tsx")).toContain("<AlexiaSpark");

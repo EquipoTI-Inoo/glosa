@@ -78,6 +78,7 @@ export function ChatView({
     setSource,
     pendingPrompt,
     setPendingPrompt,
+    setAlexiaBusy,
   } = useWorkspace();
   const searchParams = useSearchParams();
   const pathname = usePathname();
@@ -161,6 +162,7 @@ export function ChatView({
     const guardKey = approved ? "aprobar:" + (planMessageId ?? message) : message;
     if (!sendGuard.current.tryAcquire(guardKey)) return;
     setBusy(true);
+    setAlexiaBusy(true);
     setError(null);
     const conversationId = activeConversation.id;
     // Id local provisional del mensaje del usuario; se reemplaza por el id persistido que devuelve el servidor.
@@ -276,6 +278,7 @@ export function ChatView({
     } finally {
       sendGuard.current.release();
       setBusy(false);
+      setAlexiaBusy(false);
     }
   }
 
@@ -348,7 +351,7 @@ export function ChatView({
         {/* Alexia v7 header */}
         <div className={variant === "drawer" ? "hidden" : "flex flex-wrap items-center justify-between gap-3 border-b border-border bg-card px-4 py-3.5 lg:px-8"}>
           <div className="flex items-center gap-3">
-            <AlexiaSpark size={32} />
+            <AlexiaSpark size={32} motion={busy ? "thinking" : "enter"} />
             <div>
               <h1 className="text-[15px] font-medium text-ink">Alexia</h1>
               <p className="text-[12px] text-ink-3">
@@ -486,7 +489,12 @@ export function ChatView({
                 )}
               </article>
             ))}
-            {busy && <p className="text-sm text-ink-2">Alexia está analizando el expediente…</p>}
+            {busy && (
+              <p role="status" className="flex items-center gap-2.5 text-sm text-ink-2">
+                <AlexiaSpark size={24} motion="thinking" />
+                Alexia está analizando el expediente…
+              </p>
+            )}
             {error && <p className="text-sm text-alto">{error}</p>}
             <div ref={endRef} />
           </div>
