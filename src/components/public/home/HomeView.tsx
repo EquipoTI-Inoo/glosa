@@ -33,6 +33,8 @@ import { BlogCard } from "@/components/public/BlogCard";
 import { CountUp } from "@/components/public/CountUp";
 import { PeruMap } from "@/components/public/PeruMap";
 import { ProductTabs } from "@/components/public/ProductTabs";
+import { ReadingField } from "@/components/public/ReadingField";
+import { SceneCard } from "@/components/public/BenefitScenes";
 import { WorkspaceDemo } from "@/components/public/WorkspaceDemo";
 import { Container, CtaFinal, FaqSection } from "@/components/public/blocks";
 import { DemoDialogButton } from "@/components/public/DemoDialogButton";
@@ -49,19 +51,19 @@ const PRINCIPLES_HERO = [
 
 const BENEFITS = [
   {
-    icon: FileSearch,
+    scene: "contrato" as const,
     title: "Revisa contratos sin perder el hilo",
     text: "Hallazgos por severidad, cada uno enlazado a su cláusula, con el texto original frente a la alternativa sugerida.",
     href: "/funcionalidades/revisor-de-contratos",
   },
   {
-    icon: Scale,
+    scene: "normas" as const,
     title: "Encuentra la norma y el criterio que aplican",
     text: "Búsqueda con operadores y filtros, y respuestas de Alexia con citas [1] [2] [3] que abres en un clic.",
     href: "/funcionalidades/jurisprudencia-y-normas",
   },
   {
-    icon: CalendarClock,
+    scene: "plazos" as const,
     title: "Organiza plazos, reuniones y expedientes",
     text: "Casos, clientes, agenda, notas de reuniones y radar de plazos en el mismo lugar que tus documentos.",
     href: "/funcionalidades/expedientes-y-plazos",
@@ -123,22 +125,23 @@ export function HomeView() {
   return (
     <>
       {/* ============ 1. PORTADA ============ */}
-      <section className="home-pub-hero pt-[112px] text-white lg:pt-[136px]">
-        <Container>
-          <div className="pub-night">
+      <section className="home-pub-hero relative overflow-hidden pt-[112px] text-white lg:pt-[140px]">
+        <ReadingField />
+        <Container className="relative">
+          <div className="pub-hero-copy max-w-[760px]" data-quiet>
             <h1 className="pub-h1">Inteligencia artificial para abogados y estudios jurídicos en Perú</h1>
-            <div className="mt-7 flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
+            <div className="mt-7">
               <p className="max-w-[620px] text-[17px] leading-[1.65] pub-ink-2">
                 LexIA es la plataforma de inteligencia jurídica para revisar contratos, consultar normas, redactar escritos y ordenar
                 expedientes junto a Alexia, con cada observación enlazada a su fuente.
               </p>
-              <div className="flex shrink-0 flex-wrap items-center gap-3">
+              <div className="mt-8 flex flex-wrap items-center gap-3">
                 <Link href="/demo" className="v6-btn-violet">Solicitar demostración</Link>
                 <a href="#demo" className="v6-btn-white">Recorrer la plataforma</a>
               </div>
             </div>
           </div>
-          <div className="mt-12 lg:mt-16">
+          <div className="workspace-stage mt-14 lg:mt-20">
             <WorkspaceDemo />
           </div>
         </Container>
@@ -171,15 +174,16 @@ export function HomeView() {
             </div>
           </div>
 
-          <ul className="mt-14 grid gap-4 md:grid-cols-3" data-reveal>
+          <ul className="mt-14 grid gap-4 md:grid-cols-3" data-reveal="stagger">
             {BENEFITS.map((b) => (
-              <li key={b.title} className="group pub-card relative flex flex-col p-7 transition-colors hover:border-[var(--p-line-strong)] hover:bg-[var(--p-lav)]">
-                <b.icon size={24} className="pub-accent" aria-hidden="true" />
-                <h3 className="mt-6 font-display text-[20px] font-semibold leading-snug">{b.title}</h3>
+              <li key={b.title} className="group">
+                <SceneCard scene={b.scene} className="flex h-full flex-col">
+                <h3 className="mt-7 font-display text-[20px] font-semibold leading-snug">{b.title}</h3>
                 <p className="mb-6 mt-2 text-[15px] leading-[1.65] pub-ink-2">{b.text}</p>
                 <Link href={b.href} className="mt-auto inline-flex items-center gap-1.5 text-[15px] font-medium pub-accent after:absolute after:inset-0 after:rounded-[16px]">
                   Ver módulo <ArrowRight size={16} aria-hidden="true" className="transition-transform group-hover:translate-x-0.5" />
                 </Link>
+                </SceneCard>
               </li>
             ))}
           </ul>
@@ -216,7 +220,7 @@ export function HomeView() {
       <section className="pub-bg py-16 lg:py-24">
         <Container>
           <h2 className="pub-h2 max-w-[720px]" data-reveal>De la consulta al escrito, con cada paso a la vista</h2>
-          <ol className="mt-12 grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-4" data-reveal>
+          <ol className="pub-steps mt-12 grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
             {HOW_STEPS.map((s, i) => (
               <li key={s.title} className="border-t border-[var(--p-line-strong)] pt-5">
                 <span className="font-mono text-[14px] pub-accent">{i + 1}</span>
@@ -229,7 +233,7 @@ export function HomeView() {
       </section>
 
       {/* ============ 5. ALEXIA: EQUIPO IA + EXTENSIÓN ============ */}
-      <section id="alexia" className="pub-night scroll-mt-16 py-16 lg:py-24">
+      <section id="alexia" className="pub-night pub-aurora scroll-mt-16 py-16 lg:py-24">
         <Container>
           <div className="max-w-[760px]" data-reveal>
             <AlexiaSpark size={64} tone="light" motion="idle" title="Alexia" />
@@ -307,7 +311,7 @@ export function HomeView() {
         <Container className="grid gap-12 lg:grid-cols-[1.15fr_0.85fr] lg:gap-16">
           <div data-reveal>
             <h2 className="pub-h2">¿Para quién es LexIA?</h2>
-            <ul className="mt-10 grid gap-x-10 gap-y-9 sm:grid-cols-2">
+            <ul className="mt-10 grid gap-x-10 gap-y-9 sm:grid-cols-2" data-reveal="stagger">
               {AUDIENCES.map((a) => (
                 <li key={a.title}>
                   <a.icon size={22} className="pub-accent" aria-hidden="true" />
@@ -340,7 +344,7 @@ export function HomeView() {
               </p>
               <Link href="/fuentes-juridicas" className="v6-btn-dark mt-7">Explorar el directorio de fuentes</Link>
             </div>
-            <PeruMap className="mx-auto h-auto w-full max-w-[400px]" />
+            <PeruMap wave className="mx-auto h-auto w-full max-w-[400px]" />
           </div>
 
           <div className="mt-14 border-t pub-line pt-8">
@@ -366,7 +370,7 @@ export function HomeView() {
       <section className="pub-bg py-16 lg:py-24">
         <Container>
           <h2 className="pub-h2 max-w-[640px]" data-reveal>Lo que puedes comprobar hoy en LexIA</h2>
-          <dl className="mt-10 grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-4" data-reveal>
+          <dl className="mt-10 grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-4" data-reveal="stagger">
             {FIGURES.map((figure) => (
               <div key={figure.label} className="flex flex-col-reverse justify-end border-t border-[var(--p-line-strong)] pt-5">
                 <dt className="mt-3 text-[15px] leading-[1.55] pub-ink-2">{figure.label}</dt>
@@ -403,7 +407,7 @@ export function HomeView() {
       </section>
 
       {/* ============ 10. SEGURIDAD ============ */}
-      <section className="pub-night py-16 lg:py-24">
+      <section className="pub-night pub-aurora py-16 lg:py-24">
         <Container className="grid gap-12 lg:grid-cols-2 lg:gap-16">
           <div data-reveal>
             <h2 className="pub-h2">Seguridad, reserva profesional y Ley N.º 29733</h2>
@@ -439,7 +443,7 @@ export function HomeView() {
               Ver todos los artículos <ArrowRight size={16} aria-hidden="true" />
             </Link>
           </div>
-          <ul className="mt-10 grid gap-5 md:grid-cols-3" data-reveal>
+          <ul className="mt-10 grid gap-5 md:grid-cols-3" data-reveal="stagger">
             {posts.map((post) => (
               <li key={post.slug}>
                 <BlogCard post={post} />

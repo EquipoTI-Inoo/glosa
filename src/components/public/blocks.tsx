@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { Plus } from "lucide-react";
+import { ReadingField } from "@/components/public/ReadingField";
 import { Breadcrumbs } from "@/components/public/Breadcrumbs";
 import { JsonLd } from "@/components/public/JsonLd";
 import { faqLd, type Crumb, type Faq } from "@/lib/seo/jsonld";
@@ -42,11 +43,12 @@ export function PageHero({
   // Si repite la miga de pan, no aporta.
   const showEyebrow = Boolean(eyebrow) && !crumbs.some((crumb) => crumb.name === eyebrow);
   return (
-    <section className="pub-night pb-14 pt-[96px] lg:pb-20 lg:pt-[112px]">
-      <Container>
+    <section className="pub-night relative overflow-hidden pb-14 pt-[96px] lg:pb-20 lg:pt-[112px]">
+      <ReadingField />
+      <Container className="relative">
         <Breadcrumbs items={crumbs} />
         <div className={cn("mt-10 grid gap-12", aside && "lg:grid-cols-2 lg:items-center")}>
-          <div className="min-w-0">
+          <div className="min-w-0 max-w-[900px]" data-quiet>
             {showEyebrow && <p className="v6-eyebrow">{eyebrow}</p>}
             <h1 className={cn("mt-3 max-w-[900px]", aside ? "text-[clamp(38px,4.4vw,56px)] leading-[1.06]" : "pub-h1")}>{title}</h1>
             {lead && <div className="mt-5 max-w-[640px] text-[17px] leading-[1.65] pub-ink-2">{lead}</div>}

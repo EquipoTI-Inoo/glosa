@@ -20,8 +20,8 @@ const CITIES: [string, number, number, boolean?][] = [
   ["Tacna", 454, 732],
 ];
 
-/** tone "light": puntos claros para fondos azul noche. labels={false} deja solo la silueta. */
-export function PeruMap({ className, tone = "auto", labels = true }: { className?: string; tone?: "auto" | "light"; labels?: boolean }) {
+/** tone "light": puntos claros para fondos azul noche. labels={false} deja solo la silueta. wave: una luz azul y dorada recorre el país. */
+export function PeruMap({ className, tone = "auto", labels = true, wave = false }: { className?: string; tone?: "auto" | "light"; labels?: boolean; wave?: boolean }) {
   const ink = tone === "light" ? "#FFFFFF" : "var(--p-ink)";
   const accent = tone === "light" ? "#8FB4FF" : "var(--p-accent)";
   return (
@@ -30,8 +30,31 @@ export function PeruMap({ className, tone = "auto", labels = true }: { className
         <pattern id="peru-dots" width="11" height="11" patternUnits="userSpaceOnUse">
           <circle cx="3" cy="3" r="1.9" style={{ fill: ink }} opacity="0.3" />
         </pattern>
+        {wave && (
+          <>
+            <pattern id="peru-dots-mask" width="11" height="11" patternUnits="userSpaceOnUse">
+              <circle cx="3" cy="3" r="2.5" fill="#FFFFFF" />
+            </pattern>
+            <mask id="peru-mask">
+              <path d={PATH} fill="url(#peru-dots-mask)" />
+            </mask>
+            <linearGradient id="peru-wave" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#D9A441" stopOpacity="0" />
+              <stop offset="0.45" stopColor="#D9A441" />
+              <stop offset="0.72" stopColor="#1E4FD8" />
+              <stop offset="1" stopColor="#1E4FD8" stopOpacity="0" />
+            </linearGradient>
+          </>
+        )}
       </defs>
       <path d={PATH} fill="url(#peru-dots)" />
+      {wave && (
+        <g mask="url(#peru-mask)">
+          <g transform="rotate(-24 270 385)">
+            <rect x="-200" y="160" width="940" height="420" fill="url(#peru-wave)" className="peru-wave" />
+          </g>
+        </g>
+      )}
       {labels && CITIES.map(([name, x, y, main]) => (
         <g key={name}>
           {main && <circle cx={x} cy={y} r="16" opacity="0.25" className="pub-pulse" style={{ transformOrigin: `${x}px ${y}px`, fill: accent }} />}

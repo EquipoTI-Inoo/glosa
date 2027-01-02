@@ -39,15 +39,16 @@ export function WorkspaceDemo() {
   const [thread, setThread] = useState<string | null>(null);
 
   const draw = useCallback(() => {
-    const body = bodyRef.current?.getBoundingClientRect();
-    const from = findingRefs.current[active]?.getBoundingClientRect();
-    const to = clauseRefs.current[active]?.getBoundingClientRect();
+    const from = findingRefs.current[active];
+    const to = clauseRefs.current[active];
+    if (!from || !to) return;
+    // offsetLeft/Top se miden desde el cuerpo de la ventana y no cambian con su inclinación.
+    const x1 = from.offsetLeft + from.offsetWidth;
+    const x2 = to.offsetLeft;
     // En móvil el contrato va debajo de los hallazgos: no hay hilo.
-    if (!body || !from || !to || to.left <= from.right) return setThread(null);
-    const x1 = from.right - body.left;
-    const y1 = from.top + from.height / 2 - body.top;
-    const x2 = to.left - body.left;
-    const y2 = to.top + 14 - body.top;
+    if (x2 <= x1) return setThread(null);
+    const y1 = from.offsetTop + from.offsetHeight / 2;
+    const y2 = to.offsetTop + 14;
     const mid = x1 + (x2 - x1) * 0.5;
     setThread(`M${x1} ${y1}H${mid}V${y2}H${x2}`);
   }, [active]);
@@ -71,10 +72,11 @@ export function WorkspaceDemo() {
     <div
       role="group"
       aria-label="Ejemplo ilustrativo: hallazgos de Alexia enlazados a las cláusulas de un contrato"
-      className="overflow-hidden rounded-[16px] border border-[#2A3A5C] bg-[#0A1428] shadow-[0_32px_64px_-32px_rgba(10,20,40,0.55)]"
+      className="workspace-window"
       onPointerEnter={() => setTouched(true)}
       onFocusCapture={() => setTouched(true)}
     >
+      <div className="overflow-hidden rounded-[15px] bg-[#0A1428]">
       <div className="flex h-12 items-center gap-3 px-4 text-white" aria-hidden="true">
         <Logo force="dark" className="origin-left scale-[0.72]" />
         <span className="ml-2 hidden h-7 w-[280px] items-center justify-between rounded-full border border-white/20 bg-white/10 px-3 text-[12px] text-white/80 sm:flex">
@@ -156,6 +158,7 @@ export function WorkspaceDemo() {
             </svg>
           )}
         </div>
+      </div>
       </div>
     </div>
   );
