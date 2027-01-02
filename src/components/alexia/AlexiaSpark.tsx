@@ -4,13 +4,7 @@ import { cn } from "@/lib/cn";
 /** auto: fondos claros (y oscuros con el tema noche). light: siempre sobre azul noche, como la barra superior. */
 export type AlexiaSparkTone = "auto" | "light";
 
-const MAIN_PATH = "M22 4.5c.7 7.4 3.2 12.2 9.8 14.2-6.2 1.6-9 6.4-9.6 14.6-.8-8-3.6-12.8-9.8-14.6C18.8 16.6 21.2 11.8 22 4.5Z";
-const ACCENT_PATH = "M36.5 28.2c.3 2.6 1.2 4.2 3.4 4.9-2.1.6-3.1 2.2-3.3 5-.3-2.7-1.3-4.3-3.4-4.9 2.2-.7 3.1-2.3 3.3-5Z";
-
-/**
- * Icono de Alexia en toda la app. Provisional: conserva el destello anterior hasta que se
- * elija el definitivo; basta con cambiar los dos trazos de arriba.
- */
+/** Icono propio de Alexia en toda la app: la «A» abierta con un destello de IA en su centro. */
 export function AlexiaSpark({
   size = 24,
   tone = "auto",
@@ -35,13 +29,20 @@ export function AlexiaSpark({
       aria-label={title}
     >
       <defs>
-        <linearGradient id={gradientId} x1="8" y1="6" x2="40" y2="44" gradientUnits="userSpaceOnUse">
-          <stop stopColor={light ? "#F3DFA6" : "#D9B45F"} />
-          <stop offset="1" stopColor={light ? "#C2A15A" : "#9C6F1E"} />
+        <linearGradient id={gradientId} x1="14" y1="42" x2="34" y2="22" gradientUnits="userSpaceOnUse">
+          <stop className={light ? "[stop-color:#8FB4FF]" : "[stop-color:#1E3FD8] dark:[stop-color:#8FB4FF]"} />
+          <stop offset="1" className={light ? "[stop-color:#5FE3F5]" : "[stop-color:#12A5D8] dark:[stop-color:#5FE3F5]"} />
         </linearGradient>
       </defs>
-      <path d={MAIN_PATH} fill={`url(#${gradientId})`} />
-      <path d={ACCENT_PATH} className={light ? "fill-white" : "fill-[#1B2F5B] dark:fill-white"} />
+      <path
+        d="M5 42 24 6l19 36"
+        fill="none"
+        strokeWidth="5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className={light ? "stroke-white" : "stroke-[#1B2F5B] dark:stroke-white"}
+      />
+      <path d="M24 22c1.3 7 3.2 8.9 10 10-6.8 1.1-8.7 3-10 10-1.3-7-3.2-8.9-10-10 6.8-1.1 8.7-3 10-10Z" fill={`url(#${gradientId})`} />
     </svg>
   );
 }
