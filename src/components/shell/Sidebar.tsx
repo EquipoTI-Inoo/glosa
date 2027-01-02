@@ -3,9 +3,8 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ChevronRight, LogOut, MoreHorizontal, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
+import { ChevronRight, Compass, LogOut, MoreHorizontal, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import { ChangePasswordDialog } from "@/components/auth/ChangePasswordDialog";
-import { AlexiaMark } from "@/components/brand/Logo";
 import { navGroups, navGroupsOpenByDefault } from "@/components/shell/nav";
 import { useTour } from "@/components/tour/TourProvider";
 import { useAuth } from "@/lib/auth/AuthProvider";
@@ -49,7 +48,7 @@ export function Sidebar() {
     setSidebarOpen,
     setCollapsed,
   } = useWorkspace();
-  const { startTour } = useTour();
+  const { startTour, state: tourState } = useTour();
   const [passwordOpen, setPasswordOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [moreGroup, setMoreGroup] = useState(navGroups.find((group) => group.label)?.label ?? "Expedientes");
@@ -121,7 +120,8 @@ export function Sidebar() {
       {/* Navigation */}
       <nav className="relative z-10 min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-2 [scrollbar-color:rgba(255,255,255,0.18)_transparent] [scrollbar-width:thin]" aria-label="Módulos de LexIA">
         {navGroups.map((group) => {
-          const allowed = group.items.filter((item) => !session || canAccess(session.role, item.href));
+          // Alexia no es un módulo más: se abre con su botón junto al buscador.
+          const allowed = group.items.filter((item) => !("isAlexia" in item) && (!session || canAccess(session.role, item.href)));
           if (!allowed.length) return null;
           const hasActive = allowed.some((item) => isActiveHref(pathname, item.href));
           const collapsible = expanded && group.label !== "";
@@ -129,7 +129,7 @@ export function Sidebar() {
           const open = !collapsible || hasActive || chosen;
           const listId = `nav-grupo-${group.label || "principal"}`.toLowerCase().replace(/\s+/g, "-");
           return (
-            <div key={group.label || "principal"} className="mb-3">
+            <div key={group.label || "principal"} className={cn("mb-3", !group.label && "border-b border-white/15 pb-3")}>
               {collapsible && (
                 <button
                   type="button"
@@ -137,17 +137,15 @@ export function Sidebar() {
                   disabled={hasActive}
                   aria-expanded={open}
                   aria-controls={listId}
-                  className="flex w-full items-center justify-between rounded-[6px] px-2.5 py-1 text-left text-[12px] font-medium text-white/45 transition hover:text-white/75 disabled:cursor-default disabled:hover:text-white/45"
+                  className="flex h-8 w-full items-center gap-3 rounded-full px-3 text-left text-[14px] text-white/60 transition hover:text-white/85 disabled:cursor-default disabled:hover:text-white/60"
                 >
+                  <ChevronRight
+                    size={16}
+                    strokeWidth={1.5}
+                    aria-hidden="true"
+                    className={cn("shrink-0 transition-transform", open && "rotate-90")}
+                  />
                   {group.label}
-                  {!hasActive && (
-                    <ChevronRight
-                      size={16}
-                      strokeWidth={1.5}
-                      aria-hidden="true"
-                      className={cn("transition-transform", open && "rotate-90")}
-                    />
-                  )}
                 </button>
               )}
               {open && (
@@ -155,7 +153,6 @@ export function Sidebar() {
                 {allowed.map((item) => {
                   const Icon = item.icon;
                   const active = isActiveHref(pathname, item.href);
-                  const isAlexia = "isAlexia" in item && item.isAlexia;
                   return (
                     <li key={item.href}>
                       <Link
@@ -163,18 +160,14 @@ export function Sidebar() {
                         title={collapsed ? item.label : undefined}
                         aria-current={active ? "page" : undefined}
                         className={cn(
-                          "relative flex h-[30px] items-center gap-2.5 rounded-[8px] px-2.5 text-[13.5px] transition",
+                          "relative flex h-8 items-center gap-3 rounded-full px-3 text-[14px] transition",
                           active
-                            ? "border border-[#C2A15A]/70 bg-white/10 font-medium text-white"
-                            : "border border-transparent text-white/75 hover:bg-white/[0.06] hover:text-white",
+                            ? "border border-[#C2A15A] bg-white/[0.14] font-medium text-white"
+                            : "border border-transparent text-white/90 hover:bg-white/[0.08] hover:text-white",
                           collapsed && "justify-center px-2",
                         )}
                       >
-                        {isAlexia ? (
-                          <AlexiaMark size="xs" />
-                        ) : (
-                          <Icon size={16} strokeWidth={1.5} className="shrink-0 opacity-85" />
-                        )}
+                        <Icon size={16} strokeWidth={1.5} className="shrink-0 opacity-90" />
                         {expanded && <span className="truncate">{item.label}</span>}
                         {expanded && item.href === "/equipo-ia" && pendingProposals > 0 && (
                           <span
@@ -200,7 +193,7 @@ export function Sidebar() {
           aria-haspopup="dialog"
           onClick={() => setMoreOpen((value) => !value)}
           className={cn(
-            "mt-1 flex h-[30px] w-full items-center gap-2.5 rounded-[8px] px-2.5 text-[13.5px] text-white/75 hover:bg-white/[0.06] hover:text-white",
+            "mt-1 flex h-8 w-full items-center gap-3 rounded-full px-3 text-[14px] text-white/90 hover:bg-white/[0.08] hover:text-white",
             collapsed && "justify-center px-2",
             moreOpen && "bg-white/10 text-white",
           )}
@@ -215,15 +208,16 @@ export function Sidebar() {
         </button>
       </nav>
 
-      {expanded && (
-        <div className="relative z-10 mx-2 mb-2 rounded-[8px] bg-[#111D36] p-3">
+      {expanded && tourState && tourState.welcome !== "completed" && (
+        <div className="relative z-10 mx-2 mb-2 rounded-[16px] bg-white/[0.09] p-3">
           <p className="text-[13px] font-medium text-white">Completa tu configuración</p>
-          <p className="mt-1 text-[12px] leading-4 text-white/65">Alexia te muestra el estudio en unos pasos.</p>
+          <p className="mt-1 text-[12px] leading-4 text-white/70 [@media(max-height:860px)]:hidden">Alexia te muestra el estudio en unos pasos.</p>
           <button
             type="button"
-            className="mt-2 inline-flex h-8 w-full items-center justify-center rounded-[8px] bg-white text-[13px] font-medium text-[#0A1428] hover:bg-[#F4F6FA]"
+            className="mt-2 inline-flex h-8 w-full items-center justify-center gap-2 rounded-full bg-white text-[13px] font-medium text-[#0A1428] hover:bg-[#F4F6FA]"
             onClick={() => startTour("bienvenida")}
           >
+            <Compass size={16} aria-hidden="true" />
             Continuar
           </button>
         </div>
@@ -311,7 +305,7 @@ export function Sidebar() {
         {content}
       </aside>
       {sidebarOpen && (
-        <div className="no-print fixed inset-x-0 bottom-0 top-11 z-50 flex lg:hidden">
+        <div className="no-print fixed inset-x-0 bottom-0 top-12 z-50 flex lg:hidden">
           <div className="h-full w-[236px] max-w-[85vw]">{content}</div>
           <button
             type="button"

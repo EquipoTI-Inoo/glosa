@@ -12,7 +12,7 @@ export function TourHelpButton() {
       onClick={startCurrent}
       disabled={active}
       data-tour="ayuda"
-      className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-white/85 hover:bg-white/10 disabled:opacity-50"
+      className="inline-flex h-8 w-8 items-center justify-center rounded-full text-white/85 hover:bg-white/10 disabled:opacity-50"
       aria-label="Ver recorrido de esta pantalla"
       title="Ver recorrido de esta pantalla"
     >

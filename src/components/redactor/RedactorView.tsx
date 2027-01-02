@@ -117,7 +117,7 @@ export function RedactorView() {
   const pendingName = templates.find((item) => item.id === pendingTemplate)?.name ?? "";
 
   return (
-    <div className="flex min-w-0 flex-col lg:h-full lg:flex-row lg:overflow-hidden">
+    <div className="lx-dock-split flex min-w-0 flex-col lg:h-full lg:flex-row lg:overflow-hidden">
       <section className="w-full border-b border-line px-4 py-5 lg:min-h-0 lg:w-[42%] lg:overflow-y-auto lg:border-b-0 lg:border-r lg:px-8 lg:py-6">
         <h1 className="lx-title">Redactor</h1>
         <p className="lx-help mt-1">Contratos repetitivos · {template.legalBasis}</p>

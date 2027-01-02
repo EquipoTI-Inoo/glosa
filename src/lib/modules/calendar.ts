@@ -86,6 +86,10 @@ export function shortDate(iso: string) {
   return utc(iso).toLocaleDateString("es-PE", { day: "numeric", month: "short", timeZone: "UTC" });
 }
 
+export function dayMonthYear(iso: string) {
+  return utc(iso).toLocaleDateString("es-PE", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+}
+
 export function groupEventsByDate(events: AgendaEvent[]) {
   const map = new Map<string, AgendaEvent[]>();
   for (const event of events) {

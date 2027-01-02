@@ -2,13 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Bell, Menu, Plus, Search, Settings } from "lucide-react";
 import { AlexiaSpark } from "@/components/alexia/AlexiaSpark";
 import { Logo } from "@/components/brand/Logo";
 import { TourHelpButton } from "@/components/tour/TourHelpButton";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { canAccess } from "@/lib/auth/session";
+import { cn } from "@/lib/cn";
 import { useWorkspace } from "@/lib/store/workspace";
 
 const CREATE = [
@@ -21,7 +22,8 @@ const CREATE = [
 export function Topbar() {
   const router = useRouter();
   const { session } = useAuth();
-  const { setSidebarOpen, setCommandOpen, alexiaOpen, setAlexiaOpen } = useWorkspace();
+  const { setSidebarOpen, setCommandOpen, alexiaOpen, setAlexiaOpen, collapsed } = useWorkspace();
+  const pathname = usePathname();
   const [createOpen, setCreateOpen] = useState(false);
   const createRef = useRef<HTMLDivElement>(null);
 
@@ -37,7 +39,7 @@ export function Topbar() {
   const firstName = session?.name?.trim().split(/\s+/)[0] ?? "Cuenta";
 
   return (
-    <header className="no-print flex h-11 w-full shrink-0 items-center gap-2 bg-[#0A1428] px-3 text-white lg:px-4">
+    <header className="no-print flex h-12 w-full shrink-0 items-center gap-2 bg-[#0A1428] px-3 text-white lg:px-4">
       <button
         type="button"
         onClick={() => setSidebarOpen(true)}
@@ -47,31 +49,41 @@ export function Topbar() {
         <Menu size={16} strokeWidth={1.5} />
       </button>
 
-      <Link href="/inicio" className="hidden shrink-0 items-center lg:inline-flex" aria-label="LexIA, inicio">
+      <Link
+        href="/inicio"
+        className={cn("hidden shrink-0 items-center pl-2 lg:inline-flex", collapsed ? "lg:w-auto lg:pr-2" : "lg:w-[212px]")}
+        aria-label="LexIA, inicio"
+      >
         <Logo force="dark" className="h-6" />
       </Link>
 
-      <div className="flex min-w-0 flex-1 items-center gap-1.5 lg:max-w-[560px]">
+      <div className="flex min-w-0 flex-1 items-center gap-2 lg:max-w-[480px]">
         <button
           type="button"
           onClick={() => setCommandOpen(true)}
           aria-label="Buscar en el caso o normativa"
-          className="inline-flex h-8 min-w-0 flex-1 items-center gap-2 rounded-[8px] border border-white/10 bg-[#111D36] px-3 text-[13px] text-white/70 hover:border-white/20"
+          className="inline-flex h-8 min-w-0 flex-1 items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 text-[14px] font-medium text-white transition hover:border-white/35 hover:bg-white/15"
         >
-          <Search size={16} strokeWidth={1.5} className="shrink-0" aria-hidden="true" />
           <span className="truncate">Buscar en LexIA</span>
-          <kbd className="ml-auto hidden rounded-[4px] border border-white/15 px-1.5 py-0.5 font-mono text-[11px] text-white/55 md:inline">⌘K</kbd>
+          <kbd className="ml-auto hidden font-mono text-[11px] font-normal text-white/60 md:inline">⌘K</kbd>
+          <Search size={16} className="ml-auto shrink-0 md:ml-0" aria-hidden="true" />
         </button>
         <button
           type="button"
           data-tour="alexia-toggle"
-          onClick={() => setAlexiaOpen(!alexiaOpen)}
+          onClick={() => {
+            if (pathname.startsWith("/chat")) document.querySelector<HTMLTextAreaElement>("#contenido-principal textarea")?.focus();
+            else setAlexiaOpen(!alexiaOpen);
+          }}
           aria-label={alexiaOpen ? "Cerrar Alexia" : "Abrir Alexia"}
           aria-pressed={alexiaOpen}
           title="Alexia (⌘J)"
-          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] border border-white/10 bg-[#111D36] hover:bg-[#1A2A4A]"
+          className={cn(
+            "inline-flex h-8 w-12 shrink-0 items-center justify-center rounded-full border transition",
+            alexiaOpen ? "border-[#C2A15A] bg-white/20" : "border-white/20 bg-white/10 hover:border-white/35 hover:bg-white/15",
+          )}
         >
-          <AlexiaSpark size={16} tone="gold" />
+          <AlexiaSpark size={18} tone="light" />
         </button>
       </div>
 
@@ -79,7 +91,7 @@ export function Topbar() {
         <div ref={createRef} className="relative">
           <button
             type="button"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-white/85 hover:bg-white/10"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-full text-white/85 hover:bg-white/10"
             aria-label="Crear"
             aria-expanded={createOpen}
             aria-haspopup="menu"
@@ -109,7 +121,7 @@ export function Topbar() {
         <TourHelpButton />
         <Link
           href="/perfil"
-          className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-white/85 hover:bg-white/10"
+          className="hidden h-8 w-8 items-center justify-center rounded-full text-white/85 hover:bg-white/10 sm:inline-flex"
           aria-label="Ajustes"
           title="Ajustes"
         >
@@ -117,7 +129,7 @@ export function Topbar() {
         </Link>
         <Link
           href="/plazos"
-          className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-white/85 hover:bg-white/10"
+          className="hidden h-8 w-8 items-center justify-center rounded-full text-white/85 hover:bg-white/10 sm:inline-flex"
           aria-label="Notificaciones de plazos"
           title="Plazos"
         >
@@ -126,7 +138,7 @@ export function Topbar() {
         <Link
           href="/perfil"
           aria-label="Mi perfil"
-          className="ml-1 inline-flex h-8 max-w-[140px] items-center gap-2 rounded-[8px] px-1.5 text-[13px] text-white/90 hover:bg-white/10"
+          className="ml-2 inline-flex h-8 max-w-[140px] items-center gap-2 rounded-full px-1.5 text-[13px] text-white/90 hover:bg-white/10"
         >
           <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#1B2F5B] text-[11px] font-medium ring-1 ring-[#C2A15A]/70">
             {(session?.name ?? "A").slice(0, 1)}

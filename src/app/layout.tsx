@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Mono, Inter, Plus_Jakarta_Sans } from "next/font/google";
+import { IBM_Plex_Mono, Inter, Newsreader, Plus_Jakarta_Sans } from "next/font/google";
 import { brand } from "@/lib/brand";
 import { brandAsset } from "@/lib/brand-assets";
 import { DEFAULT_OG, SITE_NAME, SITE_URL } from "@/lib/seo/site";
@@ -26,6 +26,16 @@ const plexMono = IBM_Plex_Mono({
   display: "swap",
 });
 
+/** Serif de los saludos de Inicio y Alexia. Sin precarga: la web pública no la usa ni la descarga. */
+const newsreader = Newsreader({
+  subsets: ["latin", "latin-ext"],
+  weight: "variable",
+  axes: ["opsz"],
+  variable: "--font-newsreader",
+  display: "swap",
+  preload: false,
+});
+
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   applicationName: SITE_NAME,
@@ -48,7 +58,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="es-PE"
-      className={`${jakarta.variable} ${inter.variable} ${plexMono.variable} h-full antialiased`}
+      className={`${jakarta.variable} ${inter.variable} ${plexMono.variable} ${newsreader.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <body className="min-h-full bg-background font-sans text-foreground">

@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Columns3, LayoutGrid } from "lucide-react";
 import { CaseIdentity } from "@/components/cases/CaseIdentity";
 import { ClientAvatar } from "@/components/identidad/ClientAvatar";
 import { Page, PageHeader } from "@/components/ui/PageHeader";
 import { caseSearchHaystack } from "@/lib/cases/display";
+import { cn } from "@/lib/cn";
 import { sentence } from "@/lib/text";
 import { syncFromServer, useWorkspace, workspaceSync } from "@/lib/store/workspace";
 import { MasonryList } from "@/components/ui/MasonryList";
@@ -103,7 +105,8 @@ export function CasesView() {
         }
       />
 
-      <div className="lx-tabs mt-4" role="tablist" aria-label="Vistas de casos">
+      <div className="lx-tabs mt-4">
+        <div className="flex flex-wrap" role="tablist" aria-label="Estado de los casos">
         {statuses.map((item) => (
           <button
             key={item}
@@ -116,8 +119,20 @@ export function CasesView() {
             {item === "todos" ? "Todos" : sentence(item)}
           </button>
         ))}
-        <button type="button" role="tab" aria-selected={layout === "tarjetas"} className="lx-tab" onClick={() => setLayout("tarjetas")}>Tarjetas</button>
-        <button type="button" role="tab" aria-selected={layout === "tablero"} className="lx-tab" onClick={() => setLayout("tablero")}>Tablero</button>
+        </div>
+        <div className="ml-auto flex items-center gap-1 pb-1" role="group" aria-label="Diseño de la lista">
+          {([["tarjetas", "Tarjetas", LayoutGrid], ["tablero", "Tablero", Columns3]] as const).map(([value, label, Icon]) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={layout === value}
+              className={cn("inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px]", layout === value ? "bg-surface-2 font-medium text-ink" : "text-ink-2 hover:text-ink")}
+              onClick={() => setLayout(value)}
+            >
+              <Icon size={16} aria-hidden="true" /> {label}
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="mt-4 flex flex-wrap gap-2">
@@ -285,15 +300,15 @@ export function CasesView() {
                     const owner = clients.find((client) => client.id === item.clientId);
                     return owner ? <ClientAvatar name={owner.name} logoAssetId={owner.logoAssetId} size="sm" decorative className="mt-0.5" /> : null;
                   })()}
-                  <CaseIdentity matter={item} />
+                  <CaseIdentity matter={item} compact />
                 </div>
                 {item.title !== (item.tag || item.title) ? (
                   <h2 className="mt-2 text-[16px] font-medium leading-6">{item.title}</h2>
                 ) : null}
-                <p className="mt-3 flex flex-wrap items-center gap-2 text-sm text-ink-3">
+                <div className="mt-3 text-sm text-ink-3">
                   <StatusText tone={item.status === "activo" ? "low" : item.status === "en espera" ? "medium" : "muted"}>{sentence(item.status)}</StatusText>
-                  <span>· {item.area} · {count} {count === 1 ? "elemento" : "elementos"}</span>
-                </p>
+                  <p>{[item.area, `${count} ${count === 1 ? "elemento" : "elementos"}`].filter(Boolean).join(" · ")}</p>
+                </div>
               </Link>
             </li>
           );

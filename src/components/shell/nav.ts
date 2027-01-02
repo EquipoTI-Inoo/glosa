@@ -9,7 +9,7 @@ import {
   FolderOpen,
   Gavel,
   Users,
-  LayoutDashboard,
+  House,
   Library,
   MessageSquare,
   NotebookPen,
@@ -30,7 +30,7 @@ export const navGroups = [
   {
     label: "",
     items: [
-      { href: "/inicio", label: "Inicio", icon: LayoutDashboard },
+      { href: "/inicio", label: "Inicio", icon: House },
       { href: "/chat", label: "Alexia", icon: MessageSquare, isAlexia: true },
       { href: "/equipo-ia", label: "Equipo IA", icon: Orbit },
     ],

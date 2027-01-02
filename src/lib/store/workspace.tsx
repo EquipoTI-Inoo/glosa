@@ -11,6 +11,7 @@ import {
 } from "react";
 import { createSyncTracker } from "@/lib/store/sync-status";
 import { onAuthReset, useAuth } from "@/lib/auth/AuthProvider";
+import { ALEXIA_LAYOUT_KEY, DEFAULT_ALEXIA_LAYOUT, parseAlexiaLayout, type AlexiaLayout } from "@/lib/alexia/layout";
 import { readSession } from "@/lib/auth/session";
 import { normalizeMatter } from "@/lib/cases/display";
 import type {
@@ -44,7 +45,7 @@ type Ephemeral = {
   commandOpen: boolean;
   pendingPrompt: string | null;
   alexiaOpen: boolean;
-  askBarHidden: boolean;
+  alexiaLayout: AlexiaLayout;
 };
 
 type Snapshot = Persisted & Ephemeral;
@@ -92,7 +93,7 @@ const serverSnapshot: Snapshot = {
   commandOpen: false,
   pendingPrompt: null,
   alexiaOpen: false,
-  askBarHidden: false,
+  alexiaLayout: DEFAULT_ALEXIA_LAYOUT,
 };
 
 let snapshot: Snapshot = serverSnapshot;
@@ -191,7 +192,7 @@ function hydrate() {
     activeMatterId,
     activeConversationId,
     theme,
-    askBarHidden: localStorage.getItem("lexia.askbar.hidden") === "1",
+    alexiaLayout: parseAlexiaLayout(localStorage.getItem(ALEXIA_LAYOUT_KEY)),
     alexiaOpen: localStorage.getItem("lexia.alexia.open") === "1",
   };
 }
@@ -318,7 +319,7 @@ type WorkspaceContextValue = Snapshot & {
   setCommandOpen: (open: boolean) => void;
   setPendingPrompt: (prompt: string | null) => void;
   setAlexiaOpen: (open: boolean) => void;
-  setAskBarHidden: (hidden: boolean) => void;
+  setAlexiaLayout: (layout: AlexiaLayout) => void;
   activeMatter: Matter;
   /** Expediente elegido explícitamente como contexto. null = «Sin expediente». */
   contextMatter: Matter | null;
@@ -515,13 +516,11 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         if (typeof window !== "undefined") {
           localStorage.setItem("lexia.alexia.open", open ? "1" : "0");
         }
-        update({ alexiaOpen: open, askBarHidden: open ? false : getSnapshot().askBarHidden });
+        update({ alexiaOpen: open });
       },
-      setAskBarHidden: (hidden) => {
-        if (typeof window !== "undefined") {
-          localStorage.setItem("lexia.askbar.hidden", hidden ? "1" : "0");
-        }
-        update({ askBarHidden: hidden, alexiaOpen: hidden ? false : getSnapshot().alexiaOpen });
+      setAlexiaLayout: (layout) => {
+        if (typeof window !== "undefined") localStorage.setItem(ALEXIA_LAYOUT_KEY, layout);
+        update({ alexiaLayout: layout });
       },
       activeMatter,
       activeConversation,

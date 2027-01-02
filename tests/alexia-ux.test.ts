@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { ENTITY_LOGO_KEYS, entityLogoNeedsLabel } from "@/components/public/EntityLogoMark";
+import { parseAlexiaLayout, returnPath } from "@/lib/alexia/layout";
 import { FEATURED_ENTITIES, MODULES } from "@/lib/public/content";
 
 const ROOT = path.resolve(__dirname, "..");
@@ -27,11 +28,27 @@ describe("personaje y controles de Alexia", () => {
     const panel = read("src/components/alexia/AlexiaPanel.tsx");
     const topbar = read("src/components/shell/Topbar.tsx");
     expect(panel).toContain('aria-label="Cerrar panel"');
-    expect(panel).toContain('aria-label="Expandir Alexia"');
-    expect(panel).toContain("Alexia usa IA y puede cometer errores.");
-    expect(panel).toContain("<ChatView variant=\"drawer\" />");
+    expect(panel).toContain('variant="drawer"');
+    expect(read("src/components/chat/ChatView.tsx")).toContain("Alexia usa IA y puede cometer errores.");
     expect(topbar).toContain('data-tour="alexia-toggle"');
     expect(topbar).toContain("setAlexiaOpen");
+  });
+
+  it("ofrece barra lateral a ambos lados, flotante y pantalla completa", () => {
+    const menu = read("src/components/alexia/AlexiaLayoutMenu.tsx");
+    for (const label of ["Barra lateral izquierda", "Barra lateral derecha", "Flotante", "Pantalla completa"]) {
+      expect(menu).toContain(label);
+    }
+    expect(parseAlexiaLayout("derecha")).toBe("derecha");
+    expect(parseAlexiaLayout("otra cosa")).toBe("izquierda");
+    expect(parseAlexiaLayout(null)).toBe("izquierda");
+  });
+
+  it("al salir de pantalla completa vuelve a una ruta interna", () => {
+    expect(returnPath("/casos/1")).toBe("/casos/1");
+    expect(returnPath("/chat")).toBe("/inicio");
+    expect(returnPath("//sitio.externo")).toBe("/inicio");
+    expect(returnPath(null)).toBe("/inicio");
   });
 
   it("usa el destello de Alexia en el chat y conserva el personaje en la web pública", () => {

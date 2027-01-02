@@ -63,6 +63,7 @@ async function api(method: "GET" | "PATCH", body?: unknown): Promise<TourState |
 export function TourProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
+  const { sidebarOpen, setSidebarOpen, setAlexiaOpen } = useWorkspace();
   const [tourState, setTourState] = useState<TourState | null>(null);
   const [active, setActive] = useState<ActiveTour | null>(null);
   const stateRef = useRef<TourState | null>(null);
@@ -157,6 +158,8 @@ export function TourProvider({ children }: { children: ReactNode }) {
   const startTour = useCallback(
     (id: string) => {
       setActive(null);
+      // El recorrido se pausa con el panel abierto: si se pide a mano, se cierra primero.
+      setAlexiaOpen(false);
       if (id === WELCOME_ID && !pathname.startsWith("/inicio")) {
         pendingWelcome.current = true;
         suppressAuto.current = true;
@@ -165,7 +168,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
       }
       open(id, true);
     },
-    [open, pathname, router],
+    [open, pathname, router, setAlexiaOpen],
   );
 
   // Bienvenida pedida desde Mi perfil: se abre al llegar a Inicio.
@@ -180,8 +183,9 @@ export function TourProvider({ children }: { children: ReactNode }) {
 
   const startCurrent = useCallback(() => {
     const mod = moduleForPath(pathname);
+    setAlexiaOpen(false);
     open(mod ?? WELCOME_ID, true);
-  }, [open, pathname]);
+  }, [open, pathname, setAlexiaOpen]);
 
   const reset = useCallback(
     async (scope: "welcome" | "modules" | "all") => {
@@ -197,7 +201,6 @@ export function TourProvider({ children }: { children: ReactNode }) {
     [startTour, startCurrent, reset, tourState, active],
   );
 
-  const { sidebarOpen, setSidebarOpen } = useWorkspace();
   const sidebarOpenedByTour = useRef(false);
   const activeStep = active ? active.steps[active.index] : null;
   const stepWantsSidebar = Boolean(

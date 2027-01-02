@@ -4,13 +4,19 @@ import { seedDeadlines } from "../src/lib/data/deadlines";
 import { diligenceDocs } from "../src/lib/data/diligence";
 import { seedPlaybook } from "../src/lib/data/playbook";
 import { meetingExamples } from "../src/lib/data/meetings";
-import { deadlineStatus, extractDeadlines } from "../src/lib/modules/deadlines";
+import { countdownLabel, deadlineStatus, extractDeadlines } from "../src/lib/modules/deadlines";
 import { reviewDiligenceDoc } from "../src/lib/modules/diligence";
 import { analyzeMeeting } from "../src/lib/modules/meetings";
 import { playbookConflicts } from "../src/lib/modules/playbook";
 import { sampleContracts } from "../src/lib/data/sample-contracts";
 
 describe("módulos del estudio", () => {
+  it("dice la cuenta regresiva en palabras", () => {
+    expect(countdownLabel({ calendar: -9, business: -6 })).toEqual({ main: "Venció hace 9 días", business: "6 días hábiles" });
+    expect(countdownLabel({ calendar: 1, business: 1 })).toEqual({ main: "En 1 día", business: "1 día hábil" });
+    expect(countdownLabel({ calendar: 0, business: 0 }).main).toBe("Vence hoy");
+  });
+
   it("marca como crítico un plazo a dos días", () => {
     expect(deadlineStatus(seedDeadlines[0], "2026-12-21")).toBe("critico");
   });

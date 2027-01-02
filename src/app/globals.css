@@ -1115,6 +1115,90 @@ html, body { min-height: 100%; }
   box-shadow: inset 0 0 0 1px var(--focus);
 }
 
+/* ---------- Alexia y saludos ---------- */
+.app-shell .app-serif {
+  font-family: var(--font-newsreader), Georgia, "Times New Roman", serif;
+  font-weight: 350;
+  letter-spacing: -0.015em;
+  font-optical-sizing: auto;
+  text-wrap: balance;
+}
+.alexia-accent { color: #9C6F1E; }
+.dark .alexia-accent { color: #E2C98A; }
+.alexia-icon-btn {
+  display: inline-flex;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  color: var(--ink-2);
+}
+.alexia-icon-btn:hover { background: var(--surface-2); color: var(--ink); }
+.alexia-composer {
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--card);
+  padding: 10px;
+  box-shadow: 0 2px 8px -2px rgba(15, 30, 61, 0.10);
+}
+.alexia-composer:focus-within { border-color: var(--focus); }
+.app-shell .alexia-composer textarea:focus-visible { box-shadow: none; }
+/* Pestaña «caso en contexto» que asoma sobre el campo de texto. */
+.app-shell .alexia-case-tab {
+  display: flex;
+  height: 40px;
+  margin: 0 10px -8px;
+  padding: 0 10px 8px;
+  border: 0;
+  border-radius: 12px 12px 0 0;
+  background: var(--surface-2);
+}
+.app-shell .alexia-case-tab select { flex: 1; max-width: none; min-height: 0; height: 32px; font-size: 13px; }
+.alexia-pill {
+  border: 1.5px solid transparent;
+  border-radius: 999px;
+  background:
+    linear-gradient(var(--card), var(--card)) padding-box,
+    linear-gradient(100deg, #D9B45F, #9C6F1E 45%, #34508A) border-box;
+  box-shadow: 0 12px 28px -12px rgba(15, 30, 61, 0.35);
+}
+.alexia-pill:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* Con Alexia acoplada queda menos ancho: las pantallas de varias columnas pasan a una. */
+@media (min-width: 1280px) and (max-width: 1535px) {
+  .app-shell:has([data-tour="alexia-panel"]:not([data-layout="flotante"])) :is(.lx-dock-stack, .lx-record) { grid-template-columns: minmax(0, 1fr); }
+  .app-shell:has([data-tour="alexia-panel"]:not([data-layout="flotante"])) .lx-dock-split { height: auto; flex-direction: column; overflow: visible; }
+  .app-shell:has([data-tour="alexia-panel"]:not([data-layout="flotante"])) .lx-dock-split > section { width: 100%; border-right: 0; }
+}
+@media (min-width: 1536px) and (max-width: 1679px) {
+  .app-shell:has([data-tour="alexia-panel"]:not([data-layout="flotante"])) .lx-record { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---------- Inicio: portada con luz dorada ---------- */
+.home-hero {
+  background:
+    radial-gradient(60% 90% at 0% 100%, rgba(226, 190, 110, 0.38), transparent 70%),
+    radial-gradient(50% 80% at 38% 118%, rgba(120, 150, 210, 0.26), transparent 70%),
+    var(--card);
+}
+.app-shell .home-title { font-size: clamp(36px, 5vw, 60px); line-height: 1.08; }
+.app-shell .home-split {
+  border: 0;
+  border-left: 1px solid rgba(255, 255, 255, 0.28);
+  background: var(--primary);
+  color: var(--primary-fg);
+}
+.app-shell .home-split:hover { background: var(--primary-hover); }
+.dark .home-hero {
+  background:
+    radial-gradient(60% 90% at 0% 100%, rgba(194, 161, 90, 0.22), transparent 70%),
+    radial-gradient(50% 80% at 38% 118%, rgba(70, 105, 175, 0.28), transparent 70%),
+    var(--card);
+}
+
 /* ============================================================
    Web pública LexIA v6 (layout (public)). Claro por defecto;
    con .dark las secciones claras pasan a noche manteniendo marca.

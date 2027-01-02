@@ -2,7 +2,7 @@
 
 import { CircleCheck, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
-import { countdown, deadlineStatus, extractDeadlines, statusLabel } from "@/lib/modules/deadlines";
+import { countdown, countdownLabel, deadlineStatus, extractDeadlines, statusLabel } from "@/lib/modules/deadlines";
 import type { DeadlineKind, DeadlineStatus } from "@/lib/modules/types";
 import { opsSync, syncDeadlinesFromServer, useOps } from "@/lib/store/ops";
 import { LoadError } from "@/components/ui/LoadState";
@@ -11,6 +11,7 @@ import { casePrimaryLabel } from "@/lib/cases/display";
 import { useWorkspace } from "@/lib/store/workspace";
 import { Page, PageHeader } from "@/components/ui/PageHeader";
 import { formatLongDate } from "@/lib/dates";
+import { dayMonthYear } from "@/lib/modules/calendar";
 import { limaToday } from "@/lib/time";
 import { compactErrors, dateError, hasErrors, requiredText, type FieldErrors } from "@/lib/forms/validate";
 
@@ -162,11 +163,16 @@ export function DeadlinesView() {
                   </td>
                   <td>{matter ? `${casePrimaryLabel(matter)} · ${matter.representedParty}` : "Sin expediente"}</td>
                   <td className="capitalize">{item.kind}</td>
-                  <td className="tabular-nums">{item.dueDate}</td>
+                  <td className="whitespace-nowrap tabular-nums">{dayMonthYear(item.dueDate)}</td>
                   <td className="text-sm tabular-nums text-ink-2">
-                    {item.done
-                      ? "Cumplido"
-                      : `${left.calendar} d. calendario · ${left.business} d. hábiles`}
+                    {item.done ? (
+                      "Cumplido"
+                    ) : (
+                      <>
+                        <span className="block whitespace-nowrap text-ink">{countdownLabel(left).main}</span>
+                        <span className="block whitespace-nowrap text-[13px]">{countdownLabel(left).business}</span>
+                      </>
+                    )}
                   </td>
                   <td>
                     <StatusText tone={current === "critico" ? "high" : current === "proximo" ? "medium" : "low"}>
@@ -223,8 +229,8 @@ export function DeadlinesView() {
               <p className="mt-2 break-words text-xs text-ink-2">{matter ? casePrimaryLabel(matter) + " · " + matter.representedParty : "Sin expediente"}</p>
               <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
                 <div><dt className="text-ink-3">Tipo</dt><dd className="capitalize">{item.kind}</dd></div>
-                <div><dt className="text-ink-3">Vence</dt><dd className="whitespace-nowrap tabular-nums">{item.dueDate}</dd></div>
-                <div className="col-span-2"><dt className="text-ink-3">Cuenta</dt><dd>{item.done ? "Cumplido" : left.calendar + " d. calendario · " + left.business + " d. hábiles"}</dd></div>
+                <div><dt className="text-ink-3">Vence</dt><dd className="whitespace-nowrap tabular-nums">{dayMonthYear(item.dueDate)}</dd></div>
+                <div className="col-span-2"><dt className="text-ink-3">Cuenta</dt><dd>{item.done ? "Cumplido" : `${countdownLabel(left).main} · ${countdownLabel(left).business}`}</dd></div>
                 <div><dt className="text-ink-3">Estado</dt><dd className="mt-1"><StatusText tone={current === "critico" ? "high" : current === "proximo" ? "medium" : "low"}>{statusLabel[current]}</StatusText></dd></div>
               </dl>
               <div className="mt-3 flex items-center gap-4">

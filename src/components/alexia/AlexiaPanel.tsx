@@ -1,38 +1,42 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
+import { type CSSProperties, FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { ArrowUpRight, ChevronDown, Maximize2, Mic, Plus, Send, X } from "lucide-react";
+import {
+  CalendarClock,
+  ChevronDown,
+  ClipboardList,
+  CornerDownRight,
+  FilePenLine,
+  History,
+  Lightbulb,
+  Scale,
+  SquarePen,
+  X,
+} from "lucide-react";
+import { AlexiaLayoutMenu } from "@/components/alexia/AlexiaLayoutMenu";
 import { AlexiaSpark } from "@/components/alexia/AlexiaSpark";
 import { ChatView } from "@/components/chat/ChatView";
-import { CaseContextSelect } from "@/components/cases/CaseContextSelect";
-import { alexiaSuggestions } from "@/lib/alexia/suggestions";
+import { alexiaSuggestions, shouldHideAskBar } from "@/lib/alexia/suggestions";
 import { useAuth } from "@/lib/auth/AuthProvider";
+import { cn } from "@/lib/cn";
 import { useWorkspace } from "@/lib/store/workspace";
 
 const ACTIONS = [
-  { label: "Resumir caso", prompt: "Resume el expediente del caso activo." },
-  { label: "Redactar", prompt: "Redacta un borrador breve para el caso activo." },
-  { label: "Buscar jurisprudencia", prompt: "Busca jurisprudencia relevante para el caso activo." },
-  { label: "Plazos", prompt: "Lista los plazos del caso activo." },
+  { label: "Resumir caso", prompt: "Resume el expediente del caso activo.", icon: ClipboardList },
+  { label: "Redactar", prompt: "Redacta un borrador breve para el caso activo.", icon: FilePenLine },
+  { label: "Jurisprudencia", prompt: "Busca jurisprudencia relevante para el caso activo.", icon: Scale },
+  { label: "Plazos", prompt: "Lista los plazos del caso activo.", icon: CalendarClock },
 ];
 
+const RECENT_LIMIT = 8;
+
+/** Chat de Alexia junto al trabajo: acoplado a un lado, flotante o, en móvil, como hoja completa. */
 export function AlexiaPanel() {
   const pathname = usePathname();
-  const { session } = useAuth();
-  const {
-    alexiaOpen,
-    setAlexiaOpen,
-    activeConversation,
-    setPendingPrompt,
-    pendingPrompt,
-  } = useWorkspace();
-  const [draft, setDraft] = useState("");
-  const [menuOpen, setMenuOpen] = useState(false);
-  const firstName = session?.name?.trim().split(/\s+/)[0] || "";
-  const suggestions = useMemo(() => alexiaSuggestions(pathname).slice(0, 3), [pathname]);
-  const empty = activeConversation.messages.length === 0 && !pendingPrompt;
+  const { alexiaOpen, setAlexiaOpen, alexiaLayout, collapsed } = useWorkspace();
+  const [historyFirst, setHistoryFirst] = useState(false);
+  const inChat = pathname.startsWith("/chat");
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -45,167 +49,216 @@ export function AlexiaPanel() {
     return () => document.removeEventListener("keydown", onKey);
   }, [alexiaOpen, setAlexiaOpen]);
 
-  if (!alexiaOpen || pathname.startsWith("/chat")) return null;
-
-  function ask(text: string) {
-    const value = text.trim();
-    if (!value) return;
-    setPendingPrompt(value);
-    setDraft("");
+  if (inChat) return null;
+  if (!alexiaOpen) {
+    if (alexiaLayout !== "flotante" || shouldHideAskBar(pathname)) return null;
+    return (
+      <AskPill
+        onOpen={(history) => {
+          setHistoryFirst(history);
+          setAlexiaOpen(true);
+        }}
+      />
+    );
   }
 
-  function onSubmit(event: FormEvent) {
-    event.preventDefault();
-    ask(draft);
-  }
-
-  function dictate() {
-    const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!Speech) return;
-    const recognition = new Speech();
-    recognition.lang = "es-PE";
-    recognition.onresult = (event) => {
-      const text = event.results[0]?.[0]?.transcript;
-      if (text) setDraft((current) => `${current} ${text}`.trim());
-    };
-    recognition.start();
-  }
-
+  // El mismo elemento sirve para los tres diseños: cambiar de lado no interrumpe una respuesta en curso.
   return (
     <aside
       data-tour="alexia-panel"
-      className="fixed inset-0 z-[60] flex bg-[#F4F6FA] p-0 lg:static lg:z-auto lg:w-[400px] lg:shrink-0 lg:bg-transparent lg:p-2 lg:pl-0"
+      data-layout={alexiaLayout}
+      style={{ "--alexia-left": collapsed ? "60px" : "236px" } as CSSProperties}
       aria-label="Panel de Alexia"
+      className={cn(
+        "no-print fixed inset-0 z-[60] flex bg-background",
+        alexiaLayout === "flotante"
+          ? "lg:inset-auto lg:bottom-5 lg:right-5 lg:z-40 lg:h-[min(720px,calc(100dvh-84px))] lg:w-[400px] lg:bg-transparent"
+          : // Entre 1024 y 1279 px no cabe al lado del contenido: se superpone a ese costado.
+            "lg:inset-y-0 lg:top-12 lg:z-40 lg:w-[416px] lg:bg-transparent lg:p-4 xl:static xl:z-auto xl:shrink-0",
+        alexiaLayout === "izquierda" && "lg:left-[var(--alexia-left)] lg:right-auto xl:pr-0",
+        alexiaLayout === "derecha" && "lg:left-auto lg:right-0 xl:order-last xl:pl-0",
+      )}
     >
-      <div className="flex h-full min-w-0 flex-1 flex-col overflow-hidden bg-white lg:rounded-[16px] lg:border lg:border-[#E3E8EF]">
-        <div className="flex h-11 shrink-0 items-center gap-2 px-3">
-          <AlexiaSpark size={16} />
-          <div className="relative mr-auto">
-            <button
-              type="button"
-              className="inline-flex items-center gap-1 text-[14px] font-medium text-ink"
-              aria-expanded={menuOpen}
-              onClick={() => setMenuOpen((value) => !value)}
-            >
-              Alexia
-              <ChevronDown size={16} strokeWidth={1.5} />
-            </button>
-            {menuOpen && (
-              <div className="absolute left-0 top-full z-10 mt-1 min-w-[180px] rounded-[8px] border border-border bg-card p-1 shadow-lg">
-                <Link href="/chat" className="flex h-9 items-center rounded-[6px] px-3 text-sm hover:bg-surface-2" onClick={() => setAlexiaOpen(false)}>
-                  Abrir chat completo
-                </Link>
-              </div>
-            )}
-          </div>
-          <Link
-            href="/chat"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-ink-2 hover:bg-surface-2"
-            aria-label="Expandir Alexia"
-            title="Expandir"
-            onClick={() => setAlexiaOpen(false)}
-          >
-            <Maximize2 size={16} strokeWidth={1.5} />
-          </Link>
-          <button
-            type="button"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-ink-2 hover:bg-surface-2"
-            aria-label="Cerrar panel"
-            title="Cerrar"
-            onClick={() => setAlexiaOpen(false)}
-          >
-            <X size={16} strokeWidth={1.5} />
-          </button>
-        </div>
-
-        {empty ? (
-          <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-3">
-            <div className="pt-4">
-              <AlexiaSpark size={48} />
-              <h2 className="mt-4 font-display text-[28px] font-normal leading-9 tracking-[-0.02em] text-ink">
-                ¿Qué tienes en mente{firstName ? `, ${firstName}` : ""}?
-              </h2>
-            </div>
-            <p className="mt-5 text-[13px] font-medium text-ink-2">Sugerido</p>
-            <ul className="mt-1">
-              {suggestions.map((suggestion) => (
-                <li key={suggestion}>
-                  <button
-                    type="button"
-                    className="flex w-full items-center gap-2 rounded-[8px] px-1 py-2 text-left text-[14px] text-ink hover:bg-surface-2"
-                    onClick={() => ask(suggestion)}
-                  >
-                    <ArrowUpRight size={16} strokeWidth={1.5} className="shrink-0 text-ink-3" />
-                    <span>{suggestion}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              {ACTIONS.map((action) => (
-                <button
-                  key={action.label}
-                  type="button"
-                  className="rounded-[8px] border border-[#E3E8EF] bg-white px-3 py-3 text-left text-[13px] font-medium text-ink hover:bg-surface-2"
-                  onClick={() => ask(action.prompt)}
-                >
-                  {action.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        ) : (
-          <div className="min-h-0 flex-1 overflow-hidden">
-            <ChatView variant="drawer" />
-          </div>
-        )}
-
-        {empty && (
-          <form onSubmit={onSubmit} className="shrink-0 border-t border-[#E3E8EF] px-3 py-3">
-            <div className="mb-2">
-              <CaseContextSelect allowNone className="w-full" />
-            </div>
-            <div className="flex items-end gap-1 rounded-[12px] border border-[#E3E8EF] bg-[#F4F6FA] px-2 py-1.5">
-              <button type="button" className="inline-flex h-8 w-8 items-center justify-center rounded-full text-ink-2 hover:bg-white" aria-label="Adjuntar" title="Adjuntar">
-                <Plus size={16} strokeWidth={1.5} />
-              </button>
-              <textarea
-                value={draft}
-                onChange={(event) => setDraft(event.target.value)}
-                rows={2}
-                placeholder="Pregunta lo que quieras a Alexia…"
-                aria-label="Pregunta para Alexia"
-                className="max-h-28 min-h-[40px] flex-1 resize-none bg-transparent text-[14px] outline-none"
-              />
-              <button type="button" className="inline-flex h-8 w-8 items-center justify-center rounded-full text-ink-2 hover:bg-white" aria-label="Dictar" title="Dictar" onClick={dictate}>
-                <Mic size={16} strokeWidth={1.5} />
-              </button>
-              <button
-                type="submit"
-                disabled={!draft.trim()}
-                aria-label="Enviar"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#1B2F5B] text-white hover:bg-[#2A4478] disabled:opacity-40"
-              >
-                <Send size={16} strokeWidth={1.5} />
-              </button>
-            </div>
-            <p className="mt-2 text-center text-[12px] text-ink-3">Alexia usa IA y puede cometer errores.</p>
-          </form>
-        )}
-      </div>
+      <PanelCard historyFirst={historyFirst} onClose={() => { setHistoryFirst(false); setAlexiaOpen(false); }} />
     </aside>
   );
 }
 
-type SpeechRecognition = {
-  lang: string;
-  start: () => void;
-  onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-};
+function PanelCard({ historyFirst, onClose }: { historyFirst: boolean; onClose: () => void }) {
+  const pathname = usePathname();
+  const { session } = useAuth();
+  const { alexiaLayout, setPendingPrompt } = useWorkspace();
+  const firstName = session?.name?.trim().split(/\s+/)[0] || "";
+  const suggestions = useMemo(() => alexiaSuggestions(pathname).slice(0, 3), [pathname]);
 
-declare global {
-  interface Window {
-    SpeechRecognition?: new () => SpeechRecognition;
-    webkitSpeechRecognition?: new () => SpeechRecognition;
+  return (
+    <div
+      className={cn(
+        "flex h-full min-w-0 flex-1 flex-col bg-card lg:rounded-[20px] lg:border lg:border-border",
+        alexiaLayout === "flotante" ? "lg:shadow-[0_24px_56px_-16px_rgba(15,30,61,0.35)]" : "lg:shadow-[0_24px_56px_-16px_rgba(15,30,61,0.35)] xl:shadow-[var(--elev-sm)]",
+      )}
+    >
+      <div className="flex h-14 shrink-0 items-center gap-1 px-4">
+        <ConversationMenu startOpen={historyFirst} />
+        <AlexiaLayoutMenu className="hidden lg:block" />
+        <button type="button" className="alexia-icon-btn" aria-label="Cerrar panel" title="Cerrar" onClick={onClose}>
+          <X size={16} />
+        </button>
+      </div>
+      <div className="min-h-0 flex-1">
+        <ChatView
+          variant="drawer"
+          emptyState={
+            <div className="flex min-h-full flex-col">
+              <div className="pb-6 pt-2">
+                <AlexiaSpark size={40} />
+                <h2 className="app-serif mt-3 text-[28px] leading-[34px] text-ink">
+                  ¿En qué te ayudo{firstName ? `, ${firstName}` : ""}?
+                </h2>
+              </div>
+              <section className="mt-auto rounded-[16px] border border-border px-3 py-3" aria-labelledby="alexia-sugerido">
+                <h3 id="alexia-sugerido" className="flex items-center gap-2 px-1.5 text-[14px] text-ink">
+                  <Lightbulb size={16} aria-hidden="true" /> Sugerido
+                </h3>
+                <ul className="mt-1.5">
+                  {suggestions.map((suggestion) => (
+                    <li key={suggestion}>
+                      <button
+                        type="button"
+                        className="flex min-h-9 w-full items-center gap-2 rounded-[8px] px-1.5 py-1.5 text-left text-[14px] leading-5 text-ink hover:bg-surface-2"
+                        onClick={() => setPendingPrompt(suggestion)}
+                      >
+                        <CornerDownRight size={16} className="alexia-accent shrink-0" aria-hidden="true" />
+                        {suggestion}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                {ACTIONS.map(({ label, prompt, icon: Icon }) => (
+                  <button
+                    key={label}
+                    type="button"
+                    className="flex flex-col items-start gap-2 rounded-[16px] border border-border px-3 py-2.5 text-left text-[13px] leading-5 text-ink transition hover:border-border-strong hover:bg-surface-2"
+                    onClick={() => setPendingPrompt(prompt)}
+                  >
+                    <Icon size={18} className="alexia-accent" aria-hidden="true" />
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          }
+        />
+      </div>
+    </div>
+  );
+}
+
+/** «Alexia ⌄»: nueva conversación y conversaciones recientes. */
+function ConversationMenu({ startOpen }: { startOpen: boolean }) {
+  const { conversations, activeConversation, setActiveConversationId, createConversation } = useWorkspace();
+  const [open, setOpen] = useState(startOpen);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const recent = conversations.filter((item) => item.messages.length > 0).slice(0, RECENT_LIMIT);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (event: PointerEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", onDown);
+    return () => document.removeEventListener("pointerdown", onDown);
+  }, [open]);
+
+  const item = "flex min-h-9 w-full items-center gap-2 rounded-[8px] px-2.5 py-1.5 text-left text-[14px] leading-5 hover:bg-surface-2";
+  return (
+    <div
+      ref={rootRef}
+      className="relative mr-auto"
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && open) {
+          setOpen(false);
+          buttonRef.current?.focus();
+        }
+      }}
+    >
+      <button
+        ref={buttonRef}
+        type="button"
+        className="-ml-1 inline-flex h-9 items-center gap-2 rounded-full bg-surface-2 px-3 text-[14px] text-ink hover:bg-[var(--row-hover)]"
+        aria-expanded={open}
+        aria-label="Alexia: conversaciones"
+        onClick={() => setOpen((value) => !value)}
+      >
+        <AlexiaSpark size={18} />
+        Alexia
+        <ChevronDown size={16} aria-hidden="true" />
+      </button>
+      {open && (
+        <div className="absolute left-0 top-full z-20 mt-1 max-h-[320px] w-[280px] overflow-y-auto rounded-[12px] border border-border bg-card p-1.5 text-ink shadow-[var(--elev-pop)]">
+          <button
+            type="button"
+            className={item}
+            onClick={() => {
+              if (activeConversation.messages.length > 0) createConversation();
+              setOpen(false);
+            }}
+          >
+            <SquarePen size={16} className="shrink-0 text-ink-2" aria-hidden="true" /> Nueva conversación
+          </button>
+          <p className="px-2.5 pb-1 pt-2 text-[12px] leading-4 text-ink-3">Recientes</p>
+          {recent.length === 0 && <p className="px-2.5 pb-2 text-[13px] text-ink-2">Aún no hay conversaciones.</p>}
+          {recent.map((conversation) => (
+            <button
+              key={conversation.id}
+              type="button"
+              aria-current={conversation.id === activeConversation.id ? "true" : undefined}
+              className={cn(item, conversation.id === activeConversation.id && "bg-surface-2")}
+              onClick={() => {
+                setActiveConversationId(conversation.id);
+                setOpen(false);
+              }}
+            >
+              <span className="truncate">{conversation.title}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Diseño flotante con el chat cerrado: una barra breve al pie, siempre a mano. */
+function AskPill({ onOpen }: { onOpen: (history: boolean) => void }) {
+  const { setPendingPrompt } = useWorkspace();
+  const [draft, setDraft] = useState("");
+
+  function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    if (draft.trim()) setPendingPrompt(draft.trim());
+    setDraft("");
+    onOpen(false);
   }
+
+  return (
+    <div className="no-print pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-4">
+      <form onSubmit={onSubmit} className="alexia-pill pointer-events-auto flex h-12 w-full max-w-[380px] items-center gap-1 pl-4 pr-1.5">
+        <AlexiaSpark size={20} />
+        <input
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+          placeholder="Pregunta lo que quieras"
+          aria-label="Pregunta para Alexia"
+          className="alexia-ask-input ml-2 min-w-0 flex-1 bg-transparent text-[14px] text-ink outline-none"
+        />
+        <button type="button" className="alexia-icon-btn" aria-label="Conversaciones recientes" title="Conversaciones recientes" onClick={() => onOpen(true)}>
+          <History size={16} />
+        </button>
+        <AlexiaLayoutMenu trigger="dots" side="top" className="hidden lg:block" />
+      </form>
+    </div>
+  );
 }
