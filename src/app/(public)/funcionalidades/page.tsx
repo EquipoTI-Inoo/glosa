@@ -118,7 +118,6 @@ export default function FuncionalidadesPage() {
             la jurisprudencia, la redacción y la gestión de expedientes y plazos.
           </p>
         }
-        photo="/fotos/ciudad-anochecer.jpg"
       >
         <HeroCtas secondary={{ href: "#modulos", label: "Ver los módulos" }} />
       </PageHero>
@@ -140,13 +139,12 @@ export default function FuncionalidadesPage() {
         <section key={row.id} id={row.id} className={cn("scroll-mt-20 py-14 lg:py-20", i % 2 === 0 ? "pub-lav" : "pub-bg")}>
           <Container className="grid gap-10 lg:grid-cols-2 lg:items-center" >
             <div className={cn(i % 2 === 1 && "lg:order-2")} data-reveal>
-              <p className="v6-eyebrow">Módulo</p>
-              <h2 className="pub-h2 mt-3 !text-[clamp(26px,3.2vw,36px)]">{row.h2}</h2>
+              <h2 className="pub-h2 !text-[clamp(26px,3.2vw,36px)]">{row.h2}</h2>
               <p className="mt-4 text-[16px] leading-[1.75] pub-ink-2">{row.text}</p>
               <ul className="mt-5 space-y-2">
                 {row.bullets.map((b) => (
                   <li key={b} className="flex gap-3 text-[15px] pub-ink-2">
-                    <span aria-hidden="true" className="mt-[8px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#C2A15A]" />
+                    <span aria-hidden="true" className="mt-[8px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#1E4FD8]" />
                     {b}
                   </li>
                 ))}
@@ -159,7 +157,7 @@ export default function FuncionalidadesPage() {
               {row.mockup ? (
                 <FeatureMockup kind={row.mockup} />
               ) : (
-                <div className="relative h-[400px] overflow-hidden rounded-[22px]">
+                <div className="relative h-[400px] overflow-hidden rounded-[16px]">
                   <Image src={row.photo!} alt="Escritorio de trabajo con documentos, fotografía ilustrativa" fill sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover" />
                 </div>
               )}

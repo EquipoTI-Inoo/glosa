@@ -49,7 +49,7 @@ export function FeatureTemplate({ page, parent = { name: "Funcionalidades", path
             <div className="mt-14 space-y-12">
               {page.sections.map((s) => (
                 <div key={s.h2} id={s.id} className="scroll-mt-28" data-reveal>
-                  <h2 className="font-display text-[24px] font-extrabold leading-tight tracking-[-0.03em] sm:text-[28px]">{s.h2}</h2>
+                  <h2 className="text-[24px] font-semibold leading-tight tracking-[-0.03em] sm:text-[28px]">{s.h2}</h2>
                   {s.paragraphs.map((p) => (
                     <p key={p} className="mt-3 text-[16px] leading-[1.75] pub-ink-2">{p}</p>
                   ))}
@@ -57,7 +57,7 @@ export function FeatureTemplate({ page, parent = { name: "Funcionalidades", path
                     <ul className="mt-4 space-y-2">
                       {s.bullets.map((b) => (
                         <li key={b} className="flex gap-3 text-[15.5px] leading-[1.65] pub-ink-2">
-                          <span aria-hidden="true" className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#C2A15A]" />
+                          <span aria-hidden="true" className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#1E4FD8]" />
                           {b}
                         </li>
                       ))}
@@ -69,7 +69,7 @@ export function FeatureTemplate({ page, parent = { name: "Funcionalidades", path
           </div>
           <aside className="space-y-4 lg:sticky lg:top-28 lg:self-start" aria-label="Enlaces relacionados">
             <div className="pub-card p-5">
-              <p className="font-display text-[12px] font-bold uppercase tracking-[0.14em] pub-ink-3">También en LexIA</p>
+              <p className="text-[14px] font-medium pub-ink-3">También en LexIA</p>
               <ul className="mt-3 space-y-2">
                 {page.related.map((r) => (
                   <li key={r.href}>
@@ -85,8 +85,8 @@ export function FeatureTemplate({ page, parent = { name: "Funcionalidades", path
                 </li>
               </ul>
             </div>
-            <div className="rounded-[20px] bg-[#0A1428] p-5 text-white">
-              <p className="font-display text-[17px] font-extrabold">¿Lo vemos con tus documentos?</p>
+            <div className="rounded-[16px] pub-night p-5">
+              <p className="font-display text-[17px] font-semibold">¿Lo vemos con tus documentos?</p>
               <p className="mt-1.5 text-[14px] leading-[1.6] text-white/75">Coordinamos una demostración con ejemplos o documentos anonimizados.</p>
               <Link href="/demo" className="v6-btn-violet mt-4 w-full">Solicitar demostración</Link>
             </div>
@@ -97,7 +97,7 @@ export function FeatureTemplate({ page, parent = { name: "Funcionalidades", path
       {posts.length > 0 && (
         <section className="pub-bg pb-16">
           <Container>
-            <h2 className="font-display text-[24px] font-extrabold tracking-[-0.03em]">Guías relacionadas</h2>
+            <h2 className="text-[24px] font-semibold tracking-[-0.03em]">Guías relacionadas</h2>
             <ul className="mt-6 grid gap-5 md:grid-cols-2">
               {posts.map((p) => (
                 <li key={p.slug}><BlogCard post={p} /></li>

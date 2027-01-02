@@ -19,7 +19,7 @@ export function BlogCard({ post, headingLevel = "h3", featured = false }: { post
           sizes={featured ? "(min-width: 1024px) 680px, 100vw" : "(min-width: 1024px) 380px, (min-width: 640px) 50vw, 100vw"}
           className="object-cover transition duration-500 group-hover:scale-[1.03]"
         />
-        <span className="absolute left-3 top-3 rounded-[8px] bg-[#0A1428]/80 px-2 py-1 font-display text-[11px] font-bold uppercase tracking-[0.1em] text-white backdrop-blur">
+        <span className="absolute left-3 top-3 rounded-[8px] bg-[#0A1428]/80 px-2 py-1 font-display text-[11px] font-semibold text-white backdrop-blur">
           {post.category}
         </span>
       </div>
@@ -27,8 +27,8 @@ export function BlogCard({ post, headingLevel = "h3", featured = false }: { post
         <p className="text-[12.5px] pub-ink-3">
           <time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time> · {readingMinutes(post)} min de lectura
         </p>
-        <Heading className={cn("mt-2 font-display font-extrabold leading-[1.2] tracking-[-0.025em] pub-ink", featured ? "text-[24px] lg:text-[30px]" : "text-[18px]")}>
-          <Link href={`/blog/${post.slug}`} className="after:absolute after:inset-0 after:rounded-[20px]">
+        <Heading className={cn("mt-2 font-display font-semibold leading-[1.2] tracking-[-0.025em] pub-ink", featured ? "text-[24px] lg:text-[30px]" : "text-[18px]")}>
+          <Link href={`/blog/${post.slug}`} className="after:absolute after:inset-0 after:rounded-[16px]">
             {post.title}
           </Link>
         </Heading>

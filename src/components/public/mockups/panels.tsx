@@ -15,7 +15,7 @@ import {
   Sparkles,
   Underline,
 } from "lucide-react";
-import { AlexiaAvatar } from "@/components/alexia/AlexiaAvatar";
+import { AlexiaSpark } from "@/components/alexia/AlexiaSpark";
 import { Face } from "@/components/equipo/AgentAvatar";
 import { cn } from "@/lib/cn";
 import { AGENT_STEPS } from "@/lib/public/agent-steps";
@@ -23,14 +23,14 @@ import { AGENT_STEPS } from "@/lib/public/agent-steps";
 /** Marco de ventana de aplicación para los mockups (datos ilustrativos). */
 export function AppFrame({ title, children, className, right }: { title: string; children: ReactNode; className?: string; right?: ReactNode }) {
   return (
-    <div className={cn("flex h-full flex-col overflow-hidden rounded-[18px] border border-[#111D36]/10 bg-[#FBF8F4] text-[#111D36] shadow-[0_30px_70px_-35px_rgba(0,0,0,0.6)]", className)}>
+    <div className={cn("flex h-full flex-col overflow-hidden rounded-[16px] border border-[#CBD3DF] bg-[#F7F9FC] text-[#111D36] shadow-[0_24px_48px_-32px_rgba(10,20,40,0.45)]", className)}>
       <div className="flex items-center gap-3 border-b border-[#111D36]/8 bg-white px-4 py-2.5">
         <span aria-hidden="true" className="flex gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-[#DCCFA6]" />
-          <span className="h-2.5 w-2.5 rounded-full bg-[#BFD0EA]" />
-          <span className="h-2.5 w-2.5 rounded-full bg-[#C2A15A]" />
+          <span className="h-2.5 w-2.5 rounded-full bg-[#CBD3DF]" />
+          <span className="h-2.5 w-2.5 rounded-full bg-[#CBD3DF]" />
+          <span className="h-2.5 w-2.5 rounded-full bg-[#CBD3DF]" />
         </span>
-        <span className="min-w-0 flex-1 truncate font-display text-[12.5px] font-bold text-[#434B5B]">{title}</span>
+        <span className="min-w-0 flex-1 truncate font-display text-[12.5px] font-semibold text-[#434B5B]">{title}</span>
         {right}
         <Badge />
       </div>
@@ -41,7 +41,7 @@ export function AppFrame({ title, children, className, right }: { title: string;
 
 function Badge() {
   return (
-    <span className="rounded-[6px] border border-[#EED0A2] bg-[#FDF3E3] px-1.5 py-0.5 font-display text-[10px] font-bold uppercase tracking-[0.1em] text-[#8A5210]">
+    <span className="rounded-[6px] border border-[#CBD3DF] px-1.5 py-0.5 text-[11px] font-medium text-[#434B5B]">
       Ejemplo
     </span>
   );
@@ -77,7 +77,7 @@ export function AlexiaPanel() {
             Revisa el contrato y dime qué inconsistencias ves antes de enviarlo al cliente.
           </div>
           <div className="flex gap-2.5">
-            <AlexiaAvatar size="sm" mood="idle" label="" />
+            <AlexiaSpark size={24} />
             <div className="rounded-[14px] rounded-tl-[4px] border border-[#111D36]/8 bg-white px-3.5 py-3 text-[13px] leading-[1.65]">
               <p>Encontré tres puntos para revisar:</p>
               <ol className="mt-1.5 list-decimal space-y-1 pl-4">
@@ -94,7 +94,7 @@ export function AlexiaPanel() {
           </div>
         </div>
         <aside className="hidden border-l border-[#111D36]/8 bg-white p-4 md:block" aria-label="Panel de fuentes">
-          <p className="font-display text-[11px] font-bold uppercase tracking-[0.12em] text-[#576072]">Fuentes citadas</p>
+          <p className="font-display text-[11px] font-semibold text-[#576072]">Fuentes citadas</p>
           <ul className="mt-3 space-y-2">
             {SOURCES.map((s) => (
               <li key={s.n}>
@@ -103,7 +103,7 @@ export function AlexiaPanel() {
                   onClick={() => setActive(s.n)}
                   className={cn(
                     "w-full rounded-[12px] border p-2.5 text-left transition",
-                    active === s.n ? "border-[#1B2F5B]/50 bg-[#E8EDF5]" : "border-[#111D36]/8 hover:bg-[#FBF8F4]",
+                    active === s.n ? "border-[#1B2F5B]/50 bg-[#E8EDF5]" : "border-[#111D36]/8 hover:bg-[#F7F9FC]",
                   )}
                 >
                   <span className="flex items-center gap-2 text-[12.5px] font-semibold">
@@ -114,7 +114,7 @@ export function AlexiaPanel() {
               </li>
             ))}
           </ul>
-          <div className="mt-3 rounded-[12px] border-l-[3px] border-[#1B2F5B] bg-[#FBF8F4] p-3 font-mono text-[11.5px] leading-[1.6] text-[#111D36]">
+          <div className="mt-3 rounded-[12px] border-l-[3px] border-[#1B2F5B] bg-[#F7F9FC] p-3 font-mono text-[11.5px] leading-[1.6] text-[#111D36]">
             {source.quote}
           </div>
         </aside>
@@ -137,7 +137,7 @@ export function ReviewerPanel() {
       <div className="grid h-full md:grid-cols-[0.9fr_1.1fr]">
         <div className="border-b border-[#111D36]/8 p-4 md:border-b-0 md:border-r">
           <div className="flex items-center justify-between">
-            <p className="font-display text-[13px] font-bold">Hallazgos</p>
+            <p className="font-display text-[13px] font-semibold">Hallazgos</p>
             <p className="text-[11.5px] text-[#576072]">4 · ordenados por severidad</p>
           </div>
           <ul className="mt-3 space-y-2">
@@ -153,7 +153,7 @@ export function ReviewerPanel() {
           </ul>
         </div>
         <div className="flex flex-col p-4">
-          <p className="font-display text-[13px] font-bold">Cláusula tercera · Plazo</p>
+          <p className="font-display text-[13px] font-semibold">Cláusula tercera · Plazo</p>
           <div className="mt-3 rounded-[12px] border border-[#111D36]/8 bg-white p-3 font-mono text-[12px] leading-[1.75]">
             El arrendamiento tiene un plazo de un año, que{" "}
             {accepted ? (
@@ -171,7 +171,7 @@ export function ReviewerPanel() {
             <button
               type="button"
               onClick={() => setAccepted((v) => !v)}
-              className={cn("inline-flex items-center gap-1.5 rounded-[10px] px-3 py-2 font-display text-[12.5px] font-bold", accepted ? "bg-[#E9F5EE] text-[#256347]" : "bg-[#1B2F5B] text-white")}
+              className={cn("inline-flex items-center gap-1.5 rounded-[10px] px-3 py-2 font-display text-[12.5px] font-semibold", accepted ? "bg-[#E9F5EE] text-[#256347]" : "bg-[#1B2F5B] text-white")}
             >
               <Check size={14} aria-hidden="true" /> {accepted ? "Cambio aceptado · Deshacer" : "Aceptar cambio"}
             </button>
@@ -189,12 +189,12 @@ export function DrafterPanel() {
     <AppFrame
       title="Redactor · Carta notarial de requerimiento de pago"
       right={
-        <span className="hidden items-center gap-1 rounded-[8px] bg-[#1B2F5B] px-2 py-1 font-display text-[11px] font-bold text-white sm:inline-flex">
+        <span className="hidden items-center gap-1 rounded-[8px] bg-[#1B2F5B] px-2 py-1 font-display text-[11px] font-semibold text-white sm:inline-flex">
           <Download size={12} aria-hidden="true" /> Exportar .docx
         </span>
       }
     >
-      <div className="flex h-full flex-col bg-[#EFE8E1]">
+      <div className="flex h-full flex-col bg-[#EDF1F7]">
         <div className="flex items-center gap-1 border-b border-[#111D36]/8 bg-white px-3 py-1.5 text-[#434B5B]" aria-hidden="true">
           <span className="rounded px-1.5 py-0.5 text-[11.5px]">Inter</span>
           <span className="rounded px-1.5 py-0.5 text-[11.5px]">11</span>
@@ -274,8 +274,8 @@ export function AgentsPanel({ step: controlled, onStep }: { step?: number; onSte
               >
                 <span
                   className={cn(
-                    "grid h-6 w-6 shrink-0 place-items-center rounded-[7px] font-display text-[11px] font-bold",
-                    i < step ? "bg-[#E9F5EE] text-[#256347]" : i === step ? "bg-white/15 text-white" : "bg-[#EFE8E1] text-[#434B5B]",
+                    "grid h-6 w-6 shrink-0 place-items-center rounded-[7px] font-display text-[11px] font-semibold",
+                    i < step ? "bg-[#E9F5EE] text-[#256347]" : i === step ? "bg-white/15 text-white" : "bg-[#EDF1F7] text-[#434B5B]",
                   )}
                 >
                   {i < step ? <Check size={12} aria-hidden="true" /> : i + 1}
@@ -289,16 +289,16 @@ export function AgentsPanel({ step: controlled, onStep }: { step?: number; onSte
           <div className="flex items-center gap-3">
             <Face look={LOOKS[step]} size={52} busy={step === 6} />
             <div>
-              <p className="font-display text-[15px] font-bold">Vigía de plazos</p>
+              <p className="font-display text-[15px] font-semibold">Vigía de plazos</p>
               <p className="text-[12px] text-[#576072]">Paso {step + 1} de 7 · {AGENT_STEPS[step]}</p>
             </div>
           </div>
           <div key={step} className="pub-fade-in mt-4 rounded-[14px] border border-[#111D36]/8 bg-white p-3.5">
-            <p className="font-display text-[11px] font-bold uppercase tracking-[0.12em] text-[#13234A]">Así trabajará · {detail.title}</p>
+            <p className="font-display text-[11px] font-semibold text-[#13234A]">Así trabajará · {detail.title}</p>
             <ul className="mt-2 space-y-1.5 text-[12.5px] leading-[1.5]">
               {detail.lines.map((line) => (
                 <li key={line} className="flex gap-2">
-                  <span aria-hidden="true" className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#C2A15A]" />
+                  <span aria-hidden="true" className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#1E4FD8]" />
                   {line}
                 </li>
               ))}
@@ -331,7 +331,7 @@ export function DeadlinesPanel() {
         <div className="border-b border-[#111D36]/8 p-4 md:border-b-0 md:border-r">
           <div className="flex items-center gap-2">
             <AlarmClock size={15} className="text-[#1B2F5B]" aria-hidden="true" />
-            <p className="font-display text-[13px] font-bold">Próximos vencimientos</p>
+            <p className="font-display text-[13px] font-semibold">Próximos vencimientos</p>
           </div>
           <ul className="mt-3 space-y-2">
             {DEADLINES.map((d, i) => (
@@ -348,13 +348,13 @@ export function DeadlinesPanel() {
         <div className="p-4">
           <div className="flex items-center gap-2">
             <CalendarDays size={15} className="text-[#1B2F5B]" aria-hidden="true" />
-            <p className="font-display text-[13px] font-bold">Semana</p>
+            <p className="font-display text-[13px] font-semibold">Semana</p>
           </div>
           <div className="mt-3 grid grid-cols-5 gap-1.5">
             {WEEK.map((day, i) => (
               <div key={day} className="rounded-[10px] bg-white p-1.5 text-center">
                 <p className="text-[10.5px] text-[#576072]">{day}</p>
-                <p className="font-display text-[13px] font-bold">{11 + i}</p>
+                <p className="font-display text-[13px] font-semibold">{11 + i}</p>
                 <div className="mt-1.5 space-y-1">
                   {i === 1 && <span className="block h-5 rounded-[5px] bg-[#FCECEE]" />}
                   {i === 2 && <span className="block h-8 rounded-[5px] bg-[#E8EDF5]" />}
@@ -431,7 +431,7 @@ export function DocumentalPanel() {
             ["1", "cambio de forma"],
           ].map(([n, l]) => (
             <div key={l} className="rounded-[12px] bg-white p-2">
-              <p className="font-display text-[20px] font-extrabold">{n}</p>
+              <p className="font-display text-[20px] font-semibold">{n}</p>
               <p className="text-[11px] leading-tight text-[#576072]">{l}</p>
             </div>
           ))}

@@ -26,14 +26,13 @@ const plexMono = IBM_Plex_Mono({
   display: "swap",
 });
 
-/** Serif de los saludos de Inicio y Alexia. Sin precarga: la web pública no la usa ni la descarga. */
+/** Serif de los saludos de Inicio y Alexia, y de los titulares de la web pública. */
 const newsreader = Newsreader({
   subsets: ["latin", "latin-ext"],
   weight: "variable",
   axes: ["opsz"],
   variable: "--font-newsreader",
   display: "swap",
-  preload: false,
 });
 
 export const metadata: Metadata = {

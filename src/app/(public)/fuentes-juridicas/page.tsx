@@ -71,14 +71,14 @@ export default function FuentesJuridicasPage() {
             />
             <div className="mt-12 space-y-10">
               <div data-reveal>
-                <h2 className="font-display text-[26px] font-extrabold tracking-[-0.03em]">Lectura anclada al expediente</h2>
+                <h2 className="text-[26px] font-semibold tracking-[-0.03em]">Lectura anclada al expediente</h2>
                 <p className="mt-3 text-[16px] leading-[1.75] pub-ink-2">
                   Alexia responde a partir de los documentos del caso que tienes abierto: contratos, escritos, resoluciones y notas. Por eso sus
                   citas apuntan a una página o cláusula concreta y no a conocimiento general.
                 </p>
               </div>
               <div data-reveal>
-                <h2 className="font-display text-[26px] font-extrabold tracking-[-0.03em]">Panel de fuentes con el fragmento literal</h2>
+                <h2 className="text-[26px] font-semibold tracking-[-0.03em]">Panel de fuentes con el fragmento literal</h2>
                 <p className="mt-3 text-[16px] leading-[1.75] pub-ink-2">
                   El panel lateral reúne todas las citas de la respuesta con su título, ubicación y el texto literal. Separa con claridad lo que
                   dice la fuente de lo que concluye Alexia. Aprende a usarlo en la guía{" "}
@@ -88,7 +88,7 @@ export default function FuentesJuridicasPage() {
             </div>
           </div>
           <aside className="pub-card h-fit p-6 lg:sticky lg:top-28" aria-labelledby="fuente-oficial">
-            <h2 id="fuente-oficial" className="font-display text-[22px] font-extrabold tracking-[-0.03em]">Contrasta siempre con la fuente oficial</h2>
+            <h2 id="fuente-oficial" className="font-display text-[22px] font-semibold tracking-[-0.03em]">Contrasta siempre con la fuente oficial</h2>
             <p className="mt-3 text-[15px] leading-[1.7] pub-ink-2">
               El corpus de jurisprudencia y normas del MVP de LexIA es de demostración. Antes de citar, verifica número, órgano, fecha, texto y
               vigencia en el portal oficial:
@@ -118,7 +118,7 @@ export default function FuentesJuridicasPage() {
             </p>
           </div>
 
-          <h3 className="mt-10 font-display text-[18px] font-extrabold">Entidades más consultadas</h3>
+          <h3 className="mt-10 font-display text-[18px] font-semibold">Entidades más consultadas</h3>
           <ul className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
             {MOST_SEARCHED.map((m) => {
               const src = sourceByName.get(m.name);
@@ -139,16 +139,16 @@ export default function FuentesJuridicasPage() {
             <div className="space-y-6 lg:sticky lg:top-28 lg:self-start">
               <DirectorySearch targetId="directorio-lista" total={DIRECTORY_COUNT} />
               <nav aria-label="Índice alfabético">
-                <p className="font-display text-[14px] font-bold">Índice A–Z</p>
+                <p className="font-display text-[14px] font-semibold">Índice A–Z</p>
                 <ul className="mt-2 flex flex-wrap gap-1.5">
                   {ALPHABET.map((l) => {
                     const has = groups.some((g) => g.letter === l);
                     return (
                       <li key={l}>
                         {has ? (
-                          <a href={`#letra-${l}`} className="grid h-9 w-9 place-items-center rounded-[9px] border pub-line bg-[var(--p-card)] font-display text-[14px] font-bold hover:bg-[#1B2F5B] hover:text-white">{l}</a>
+                          <a href={`#letra-${l}`} className="grid h-9 w-9 place-items-center rounded-[9px] border pub-line bg-[var(--p-card)] font-display text-[14px] font-semibold hover:bg-[#1B2F5B] hover:text-white">{l}</a>
                         ) : (
-                          <span className="grid h-9 w-9 place-items-center rounded-[9px] font-display text-[14px] font-bold opacity-35" aria-hidden="true">{l}</span>
+                          <span className="grid h-9 w-9 place-items-center rounded-[9px] font-display text-[14px] font-semibold opacity-35" aria-hidden="true">{l}</span>
                         )}
                       </li>
                     );
@@ -159,7 +159,7 @@ export default function FuentesJuridicasPage() {
             <div id="directorio-lista" className="pub-card max-h-[900px] overflow-y-auto p-5 sm:p-6" tabIndex={0} aria-label="Directorio alfabético de entidades">
               {groups.map((g) => (
                 <section key={g.letter} id={`letra-${g.letter}`} data-letter-group className="scroll-mt-4 border-b pub-line pb-6 pt-2 last:border-0">
-                  <h3 className="font-display text-[22px] font-extrabold">
+                  <h3 className="font-display text-[22px] font-semibold">
                     {g.letter} <span className="text-[13px] font-semibold pub-ink-3">· {g.items.length.toLocaleString("en-US")}</span>
                   </h3>
                   <ul className="mt-3 gap-x-6 sm:columns-2 xl:columns-3">

@@ -4,7 +4,9 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Eye, EyeOff, ShieldCheck } from "lucide-react";
-import { AlexiaMark, Logo } from "@/components/brand/Logo";
+import { AlexiaSpark } from "@/components/alexia/AlexiaSpark";
+import { Logo } from "@/components/brand/Logo";
+import { PeruMap } from "@/components/public/PeruMap";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { brand } from "@/lib/brand";
 
@@ -123,19 +125,9 @@ export function LoginView() {
   return (
     <main className="login-shell grid min-h-dvh w-full overflow-x-hidden bg-[#F4F6FA] text-[#111D36] lg:grid-cols-2">
       <section className="relative flex flex-col justify-between overflow-hidden bg-[#0A1428] px-6 py-8 text-white sm:px-10 sm:py-10 lg:px-14 lg:py-12">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-cover bg-center"
-          style={{ backgroundImage: "url('/fotos/hero-ciudad-atardecer.jpg')" }}
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0"
-          style={{
-            background:
-              "linear-gradient(180deg, rgba(10,20,40,0.52) 0%, rgba(10,20,40,0.28) 42%, rgba(10,20,40,0.92) 100%)",
-          }}
-        />
+        <div aria-hidden="true" className="pointer-events-none absolute -right-16 top-1/2 hidden w-[560px] -translate-y-1/2 opacity-30 lg:block">
+          <PeruMap tone="light" labels={false} className="h-auto w-full" />
+        </div>
 
         <div className="relative z-10 flex items-center justify-between gap-4">
           <Link href="/" aria-label="LexIA, volver a la web pública">
@@ -149,13 +141,13 @@ export function LoginView() {
         <div className="relative z-10 max-w-[500px] py-10 lg:py-0">
           <p className="text-[14px] font-medium text-white/80">Espacio del estudio</p>
 
-          <h1 className="mt-4 font-display text-[32px] font-normal leading-10 tracking-[-0.02em] text-white sm:text-[36px]">
+          <h1 className="app-serif mt-4 text-[38px] leading-[1.1] text-white sm:text-[46px]">
             Cada análisis, respaldado en su fuente verificable.
           </h1>
           <p className="mt-5 text-[15px] leading-[1.65] text-white/85">{brand.loginQuote}</p>
 
           <div className="mt-7 flex items-start gap-3.5 rounded-[16px] border border-white/15 bg-[#0A1428]/65 p-4 text-[12.5px] leading-[1.55] text-white/75 backdrop-blur-md">
-            <AlexiaMark size="sm" className="mt-0.5" />
+            <AlexiaSpark size={24} tone="light" className="mt-0.5" />
             <span>
               <strong className="font-semibold text-white">Confidencialidad y criterio humano.</strong>{" "}
               {brand.confidentiality}
@@ -168,8 +160,8 @@ export function LoginView() {
         {twoFactor ? (
           <form onSubmit={(event) => void onSubmitCode(event)} noValidate className="w-full max-w-[420px]">
             <p className="text-[14px] text-[#576072]">Verificación en dos pasos</p>
-            <h2 className="mt-3 flex items-center gap-2.5 font-display text-[24px] font-normal leading-8 tracking-[-0.02em] text-[#111D36]">
-              <ShieldCheck size={26} aria-hidden="true" className="text-[#C2A15A]" />
+            <h2 className="mt-3 flex items-center gap-2.5 app-serif text-[32px] leading-10 text-[#111D36]">
+              <ShieldCheck size={26} aria-hidden="true" className="text-[#1E4FD8]" />
               Ingresa tu código
             </h2>
             <p className="mt-2.5 text-[14px] leading-[1.55] text-[#434B5B]">
@@ -223,7 +215,7 @@ export function LoginView() {
         ) : (
         <form onSubmit={onSubmit} className="w-full max-w-[420px]">
           <p className="text-[14px] text-[#576072]">Acceso al estudio</p>
-          <h2 className="mt-3 font-display text-[24px] font-normal leading-8 tracking-[-0.02em] text-[#111D36]">
+          <h2 className="mt-3 app-serif text-[32px] leading-10 text-[#111D36]">
             Bienvenido a LexIA
           </h2>
           <p className="mt-2.5 text-[14px] leading-[1.55] text-[#434B5B]">

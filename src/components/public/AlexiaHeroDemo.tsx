@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { FileText, Sparkles } from "lucide-react";
-import { AlexiaAvatar } from "@/components/alexia/AlexiaAvatar";
+import { AlexiaSpark } from "@/components/alexia/AlexiaSpark";
 import { useInView, useReducedMotion } from "@/components/public/hooks";
 import { cn } from "@/lib/cn";
 
@@ -73,19 +73,19 @@ export function AlexiaHeroDemo() {
   return (
     <div
       ref={ref}
-      className="relative flex h-[500px] w-full flex-col overflow-hidden rounded-[22px] border border-white/14 bg-[#0C172E]/80 p-4 text-white shadow-[0_40px_80px_-40px_rgba(0,0,0,0.8)] backdrop-blur-xl sm:h-[450px] sm:p-5"
+      className="relative flex h-[500px] w-full flex-col overflow-hidden rounded-[16px] border border-white/14 bg-[#111D36] p-4 text-white sm:h-[450px] sm:p-5"
       aria-label="Ejemplo ilustrativo de una consulta a Alexia con citas numeradas"
       role="img"
     >
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2.5">
-          <AlexiaAvatar size="sm" mood={phase === 1 ? "thinking" : "idle"} label="" />
+          <AlexiaSpark size={26} tone="light" motion={phase === 1 ? "thinking" : "idle"} />
           <div>
-            <p className="font-display text-[13.5px] font-bold">Alexia</p>
+            <p className="font-display text-[13.5px] font-semibold">Alexia</p>
             <p className="text-[11px] text-white/60">Expediente EXP-2026-0142</p>
           </div>
         </div>
-        <span className="rounded-[6px] border border-[#BFD0EA]/40 bg-[#BFD0EA]/12 px-1.5 py-0.5 font-display text-[10px] font-bold uppercase tracking-[0.1em] text-[#E6D3A6]">
+        <span className="rounded-[6px] border border-white/20 px-1.5 py-0.5 text-[11px] font-medium text-white/75">
           Ejemplo
         </span>
       </div>
@@ -97,7 +97,7 @@ export function AlexiaHeroDemo() {
 
       <div className="relative mt-3 h-[22px]">
         <p className={cn("absolute inset-0 flex items-center gap-2 text-[12.5px] transition-opacity duration-300", phase === 1 ? "opacity-100" : "opacity-0")} aria-hidden="true">
-          <Sparkles size={13} className="text-[#DCCFA6]" />
+          <Sparkles size={13} className="text-[#9DBBFF]" />
           <span className="pub-shimmer font-medium">Alexia está revisando el contrato…</span>
         </p>
         <p className={cn("absolute inset-0 flex items-center gap-2 text-[12px] text-white/65 transition-opacity duration-300", phase >= 2 ? "opacity-100" : "opacity-0")}>
@@ -112,14 +112,14 @@ export function AlexiaHeroDemo() {
             className={cn(
               "flex items-start gap-2 rounded-[12px] border px-3 py-2 text-[13px] leading-[1.5] transition-[opacity,transform] duration-500",
               i < shownLines ? "translate-y-0 opacity-100" : "translate-y-1.5 opacity-0",
-              cite === line.cite ? "border-[#C2A15A]/60 bg-white/[0.08]" : "border-white/10 bg-white/[0.03]",
+              cite === line.cite ? "border-[#5B8DEF]/60 bg-white/[0.08]" : "border-white/10 bg-white/[0.03]",
             )}
           >
             <span className="min-w-0 flex-1">{line.text}</span>
             <span
               className={cn(
                 "mt-0.5 inline-flex h-[19px] min-w-[24px] shrink-0 items-center justify-center rounded-[6px] font-mono text-[11px] font-semibold transition-colors",
-                cite === line.cite ? "bg-[#C2A15A] text-[#0A1428]" : "bg-white/10 text-[#D9C089]",
+                cite === line.cite ? "bg-[#8FB4FF] text-[#0A1428]" : "bg-white/10 text-[#9DBBFF]",
               )}
             >
               [{line.cite}]
@@ -135,10 +135,10 @@ export function AlexiaHeroDemo() {
         )}
       >
         <p className="flex items-center gap-2 text-[11.5px] font-semibold text-white/75">
-          <span className="inline-flex h-[18px] min-w-[22px] items-center justify-center rounded-[5px] bg-[#C2A15A] font-mono text-[10.5px] text-[#0A1428]">[{cite || 2}]</span>
+          <span className="inline-flex h-[18px] min-w-[22px] items-center justify-center rounded-[5px] bg-[#8FB4FF] font-mono text-[10.5px] text-[#0A1428]">[{cite || 2}]</span>
           {source.title}
         </p>
-        <p className="mt-1.5 font-mono text-[11.5px] leading-[1.55] text-[#F1E6CC]">{source.quote}</p>
+        <p className="mt-1.5 font-mono text-[11.5px] leading-[1.55] text-[#DCE6FA]">{source.quote}</p>
       </div>
     </div>
   );

@@ -56,12 +56,12 @@ export default function DemoPage() {
               answer="Solicita una demostración desde el formulario de esta página: indica tu nombre, el estudio, tu correo y qué necesitas revisar. Coordinamos contigo el alcance, los accesos por equipo y la incorporación. La demostración se hace con documentos de ejemplo o anonimizados para que evalúes el flujo completo antes de decidir."
             />
             <div>
-              <h2 className="font-display text-[26px] font-extrabold tracking-[-0.03em]">Qué incluye la demostración</h2>
+              <h2 className="text-[26px] font-semibold tracking-[-0.03em]">Qué incluye la demostración</h2>
               <ul className="mt-5 grid gap-3 sm:grid-cols-2">
                 {INCLUDES.map((i) => (
                   <li key={i.t} className="pub-card p-4">
                     <i.icon size={19} className="pub-accent" aria-hidden="true" />
-                    <h3 className="mt-2 font-display text-[16px] font-bold">{i.t}</h3>
+                    <h3 className="mt-2 font-display text-[16px] font-semibold">{i.t}</h3>
                     <p className="mt-1 text-[14px] leading-[1.6] pub-ink-2">{i.d}</p>
                   </li>
                 ))}
@@ -69,7 +69,7 @@ export default function DemoPage() {
             </div>
           </div>
           <div id="formulario" className="pub-card h-fit scroll-mt-28 p-5 sm:p-8 lg:sticky lg:top-28">
-            <h2 className="font-display text-[24px] font-extrabold tracking-[-0.03em]">Formulario de solicitud</h2>
+            <h2 className="text-[24px] font-semibold tracking-[-0.03em]">Formulario de solicitud</h2>
             <p className="mb-6 mt-2 text-[14.5px] leading-[1.6] pub-ink-2">Los campos con * son obligatorios. Te responderemos al correo que indiques.</p>
             <DemoRequestForm source="demo-page" tone="card" />
           </div>

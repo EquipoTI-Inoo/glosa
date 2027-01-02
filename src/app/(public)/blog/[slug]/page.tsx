@@ -55,14 +55,13 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
 
   return (
     <>
-      <section className="relative overflow-hidden bg-[#0A1428] pb-12 pt-[108px] text-white lg:pt-[128px]">
-        <div aria-hidden="true" className="absolute -right-24 -top-24 h-[380px] w-[380px] rounded-full bg-[#1B2F5B]/25 blur-[110px]" />
+      <section className="relative overflow-hidden pub-night pb-12 pt-[108px] lg:pt-[128px]">
         <Container className="relative max-w-[1000px]">
           <Breadcrumbs items={[{ name: "Blog", path: "/blog" }, { name: post.shortTitle, path }]} />
-          <p className="mt-6 inline-flex rounded-[8px] bg-white/10 px-2.5 py-1 font-display text-[12px] font-bold uppercase tracking-[0.12em] text-[#D9C089]">
+          <p className="v6-eyebrow mt-8">
             {post.category}
           </p>
-          <h1 className="mt-4 font-display text-[32px] font-extrabold leading-[1.08] tracking-[-0.04em] sm:text-[44px] lg:text-[50px]">{post.title}</h1>
+          <h1 className="mt-4 text-[clamp(34px,4.6vw,56px)] leading-[1.08]">{post.title}</h1>
           <p className="mt-5 text-[14.5px] text-white/75">
             Por <span className="font-semibold text-white">Equipo LexIA</span> · Publicado el{" "}
             <time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time> · Actualizado el{" "}
@@ -73,7 +72,7 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
 
       <div className="pub-bg">
         <Container className="max-w-[1000px]">
-          <div className="relative -mt-2 aspect-[1200/630] w-full overflow-hidden rounded-[22px] translate-y-6">
+          <div className="relative -mt-2 aspect-[1200/630] w-full overflow-hidden rounded-[16px] translate-y-6">
             <Image src={post.cover} alt={post.coverAlt} fill priority sizes="(min-width: 1040px) 1000px, 100vw" className="object-cover" />
           </div>
         </Container>
@@ -83,7 +82,7 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
         <Container className="grid max-w-[1180px] gap-10 lg:grid-cols-[240px_1fr]">
           <aside className="lg:sticky lg:top-28 lg:self-start" aria-label="Índice de contenidos">
             <nav className="pub-card p-4">
-              <p className="font-display text-[12px] font-bold uppercase tracking-[0.14em] pub-ink-3">Índice</p>
+              <p className="text-[14px] font-medium pub-ink-3">Índice</p>
               <ol className="mt-3 space-y-1.5 text-[14px] leading-[1.45]">
                 {toc.map((item) => (
                   <li key={item.id}>
@@ -104,8 +103,8 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
           <div className="min-w-0 max-w-[740px]">
             <p className="text-[18px] leading-[1.75] pub-ink">{post.intro}</p>
 
-            <div className="mt-8 rounded-[18px] border border-[#C2A15A]/40 bg-[var(--p-lav)] p-5 sm:p-6">
-              <p className="flex items-center gap-2 font-display text-[13px] font-bold uppercase tracking-[0.12em] pub-accent">
+            <div className="mt-8 rounded-[16px] border border-[#5B8DEF]/40 bg-[var(--p-lav)] p-5 sm:p-6">
+              <p className="flex items-center gap-2 font-display text-[13px] font-semibold pub-accent">
                 <Zap size={15} aria-hidden="true" /> Respuesta rápida
               </p>
               <p className="mt-2 text-[17px] leading-[1.7] pub-ink">{post.quickAnswer}</p>
@@ -115,7 +114,7 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
               <Markdown source={first} />
             </div>
 
-            <aside className="my-10 flex flex-col gap-4 rounded-[18px] border pub-line bg-[var(--p-card)] p-5 sm:flex-row sm:items-center sm:justify-between" aria-label="Demostración">
+            <aside className="my-10 flex flex-col gap-4 rounded-[16px] border pub-line bg-[var(--p-card)] p-5 sm:flex-row sm:items-center sm:justify-between" aria-label="Demostración">
               <p className="text-[15px] leading-[1.6] pub-ink-2">
                 <strong className="pub-ink">¿Quieres verlo en tu estudio?</strong> Te mostramos este flujo en LexIA con documentos de ejemplo.
               </p>
@@ -127,12 +126,12 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
             </div>
 
             <section id="preguntas-frecuentes" className="mt-14 scroll-mt-28">
-              <h2 className="font-display text-[26px] font-extrabold tracking-[-0.03em]">Preguntas frecuentes</h2>
+              <h2 className="text-[26px] font-semibold tracking-[-0.03em]">Preguntas frecuentes</h2>
               <div className="mt-5 space-y-3">
                 {post.faq.map((f, i) => (
                   <details key={f.q} className="pub-faq pub-card px-5 py-1" open={i === 0}>
                     <summary className="flex items-start justify-between gap-4 py-4">
-                      <h3 className="font-display text-[16.5px] font-bold leading-snug">{f.q}</h3>
+                      <h3 className="font-display text-[16.5px] font-semibold leading-snug">{f.q}</h3>
                       <span className="pub-faq-icon mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-[8px] pub-chip">
                         <Plus size={15} aria-hidden="true" />
                       </span>
@@ -144,13 +143,13 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
             </section>
 
             <section className="mt-14" aria-labelledby="sigue-explorando">
-              <h2 id="sigue-explorando" className="font-display text-[22px] font-extrabold tracking-[-0.03em]">Sigue explorando LexIA</h2>
+              <h2 id="sigue-explorando" className="font-display text-[22px] font-semibold tracking-[-0.03em]">Sigue explorando LexIA</h2>
               <ul className="mt-4 grid gap-3 sm:grid-cols-2">
                 {EXPLORE.map((e) => (
                   <li key={e.href}>
                     <Link href={e.href} className="group pub-card flex h-full items-start justify-between gap-3 p-4 hover:bg-[var(--p-lav)]">
                       <span>
-                        <span className="block font-display text-[15.5px] font-bold">{e.label}</span>
+                        <span className="block font-display text-[15.5px] font-semibold">{e.label}</span>
                         <span className="mt-1 block text-[13.5px] leading-[1.5] pub-ink-2">{e.text}</span>
                       </span>
                       <ArrowRight size={16} className="mt-1 shrink-0 pub-accent" aria-hidden="true" />

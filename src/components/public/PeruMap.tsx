@@ -20,27 +20,23 @@ const CITIES: [string, number, number, boolean?][] = [
   ["Tacna", 454, 732],
 ];
 
-export function PeruMap({ className }: { className?: string }) {
+/** tone "light": puntos claros para fondos azul noche. labels={false} deja solo la silueta. */
+export function PeruMap({ className, tone = "auto", labels = true }: { className?: string; tone?: "auto" | "light"; labels?: boolean }) {
+  const ink = tone === "light" ? "#FFFFFF" : "var(--p-ink)";
+  const accent = tone === "light" ? "#8FB4FF" : "var(--p-accent)";
   return (
     <svg viewBox="0 0 540 770" className={className} role="img" aria-label="Silueta estilizada del Perú con sus principales ciudades">
       <defs>
-        <linearGradient id="peru-fill" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#BFD0EA" />
-          <stop offset="50%" stopColor="#DCCFA6" />
-          <stop offset="100%" stopColor="#C2A15A" />
-        </linearGradient>
-        <pattern id="peru-dots" width="14" height="14" patternUnits="userSpaceOnUse">
-          <circle cx="2" cy="2" r="1.4" fill="#0A1428" opacity="0.18" />
+        <pattern id="peru-dots" width="11" height="11" patternUnits="userSpaceOnUse">
+          <circle cx="3" cy="3" r="1.9" style={{ fill: ink }} opacity="0.3" />
         </pattern>
       </defs>
-      <path d={PATH} fill="url(#peru-fill)" opacity="0.92" />
       <path d={PATH} fill="url(#peru-dots)" />
-      <path d={PATH} fill="none" stroke="#FFFFFF" strokeOpacity="0.55" strokeWidth="2" />
-      {CITIES.map(([name, x, y, main]) => (
+      {labels && CITIES.map(([name, x, y, main]) => (
         <g key={name}>
-          {main && <circle cx={x} cy={y} r="16" fill="#1B2F5B" opacity="0.35" className="pub-pulse" style={{ transformOrigin: `${x}px ${y}px` }} />}
-          <circle cx={x} cy={y} r={main ? 7 : 4.5} fill={main ? "#1B2F5B" : "#111D36"} stroke="#FFFFFF" strokeWidth="2" />
-          <text x={x + 10} y={y + 4} fontSize={main ? 17 : 13} fontWeight={main ? 800 : 600} fill="#111D36" fontFamily="var(--font-display)">
+          {main && <circle cx={x} cy={y} r="16" opacity="0.25" className="pub-pulse" style={{ transformOrigin: `${x}px ${y}px`, fill: accent }} />}
+          <circle cx={x} cy={y} r={main ? 7 : 4.5} style={{ fill: main ? accent : ink }} />
+          <text x={x + 10} y={y + 4} fontSize={main ? 17 : 13} fontWeight={main ? 600 : 500} fontFamily="var(--font-ui)" strokeWidth="5" strokeLinejoin="round" paintOrder="stroke" style={{ fill: ink, stroke: "var(--p-lav)" }}>
             {name}
           </text>
         </g>
