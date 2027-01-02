@@ -16,6 +16,15 @@ export function countdown(deadline: Deadline, today: string) {
   };
 }
 
+/** Cuenta regresiva en palabras: «Venció hace 9 días», no «-9 d.». */
+export function countdownLabel(left: { calendar: number; business: number }) {
+  const days = (n: number) => `${n} ${n === 1 ? "día" : "días"}`;
+  const business = Math.abs(left.business);
+  const main =
+    left.calendar === 0 ? "Vence hoy" : left.calendar > 0 ? `En ${days(left.calendar)}` : `Venció hace ${days(-left.calendar)}`;
+  return { main, business: `${days(business)} ${business === 1 ? "hábil" : "hábiles"}` };
+}
+
 export const statusLabel: Record<DeadlineStatus, string> = {
   critico: "Crítico",
   proximo: "Próximo",

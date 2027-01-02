@@ -93,7 +93,7 @@ export function Dialog({
       >
         <div className="flex items-start gap-3 border-b border-border px-5 py-4">
           <div className="min-w-0 flex-1">
-            <h2 id={titleId} className="font-serif text-xl leading-tight">{title}</h2>
+            <h2 id={titleId} className="text-[20px] font-medium leading-7">{title}</h2>
             {description ? <div id={descId} className="mt-1 text-sm text-ink-2">{description}</div> : null}
           </div>
           <button
@@ -101,9 +101,9 @@ export function Dialog({
             onClick={onClose}
             aria-label="Cerrar"
             title="Cerrar"
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-ink-2 hover:bg-surface-2 hover:text-ink"
+            className="lx-icon-btn"
           >
-            <X size={16} aria-hidden="true" />
+            <X size={16} strokeWidth={1.5} aria-hidden="true" />
           </button>
         </div>
         {children ? <div className="px-5 py-4">{children}</div> : null}

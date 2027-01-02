@@ -3,7 +3,7 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowUpRight, Check, Eye, EyeOff, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff, ShieldCheck } from "lucide-react";
 import { AlexiaMark, Logo } from "@/components/brand/Logo";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { brand } from "@/lib/brand";
@@ -121,7 +121,7 @@ export function LoginView() {
   }
 
   return (
-    <main className="grid min-h-dvh w-full overflow-x-hidden bg-[#F4F6FA] text-[#111D36] lg:grid-cols-2">
+    <main className="login-shell grid min-h-dvh w-full overflow-x-hidden bg-[#F4F6FA] text-[#111D36] lg:grid-cols-2">
       <section className="relative flex flex-col justify-between overflow-hidden bg-[#0A1428] px-6 py-8 text-white sm:px-10 sm:py-10 lg:px-14 lg:py-12">
         <div
           aria-hidden="true"
@@ -147,18 +147,10 @@ export function LoginView() {
         </div>
 
         <div className="relative z-10 max-w-[500px] py-10 lg:py-0">
-          <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 text-[12.5px] font-medium text-white/95 backdrop-blur-md">
-            <span
-              className="flex h-4 w-4 items-center justify-center rounded-full text-[#111D36]"
-              style={{ background: "linear-gradient(100deg, #BFD0EA 0%, #DCCFA6 48%, #C2A15A 100%)" }}
-            >
-              <Check size={10} strokeWidth={3} />
-            </span>
-            Espacio del estudio
-          </span>
+          <p className="text-[14px] font-medium text-white/80">Espacio del estudio</p>
 
-          <h1 className="mt-5 font-display text-[36px] font-extrabold leading-[1.03] tracking-[-0.04em] text-white sm:text-[48px]">
-            Cada análisis, respaldado en <span className="v6-grad">su fuente verificable.</span>
+          <h1 className="mt-4 font-display text-[32px] font-normal leading-10 tracking-[-0.02em] text-white sm:text-[36px]">
+            Cada análisis, respaldado en su fuente verificable.
           </h1>
           <p className="mt-5 text-[15px] leading-[1.65] text-white/85">{brand.loginQuote}</p>
 
@@ -175,8 +167,8 @@ export function LoginView() {
       <section className="flex items-center justify-center bg-[#F4F6FA] px-5 py-10 sm:px-10">
         {twoFactor ? (
           <form onSubmit={(event) => void onSubmitCode(event)} noValidate className="w-full max-w-[420px]">
-            <span className="v6-eyebrow">Verificación en dos pasos</span>
-            <h2 className="mt-4 flex items-center gap-2.5 font-display text-[28px] font-extrabold leading-[1.1] tracking-[-0.035em] text-[#111D36]">
+            <p className="text-[14px] text-[#576072]">Verificación en dos pasos</p>
+            <h2 className="mt-3 flex items-center gap-2.5 font-display text-[24px] font-normal leading-8 tracking-[-0.02em] text-[#111D36]">
               <ShieldCheck size={26} aria-hidden="true" className="text-[#C2A15A]" />
               Ingresa tu código
             </h2>
@@ -202,7 +194,7 @@ export function LoginView() {
                   placeholder="123456"
                   aria-invalid={Boolean(error) || undefined}
                   aria-describedby={error ? "login-error" : undefined}
-                  className="mt-1.5 h-12 w-full rounded-[12px] border border-[#111D36]/12 bg-white px-4 font-mono text-[16px] tracking-[0.2em] text-[#111D36] outline-none focus:border-[#1B2F5B]"
+                  className="lx-input mt-1.5 font-mono tracking-[0.2em]"
                 />
               </div>
               {error && (
@@ -210,11 +202,8 @@ export function LoginView() {
                   {error}
                 </p>
               )}
-              <button type="submit" className="v6-btn-violet w-full !py-3.5" disabled={busy}>
+              <button type="submit" className="lx-btn lx-btn-primary lx-btn-lg w-full" disabled={busy}>
                 <span>{busy ? "Verificando…" : "Verificar y entrar"}</span>
-                <span className="inline-grid h-6 w-6 place-items-center rounded-[7px] bg-white/20">
-                  <ArrowUpRight size={14} aria-hidden="true" />
-                </span>
               </button>
               <button
                 type="button"
@@ -224,7 +213,7 @@ export function LoginView() {
                   setCode("");
                   setError(null);
                 }}
-                className="flex h-12 w-full items-center justify-center gap-2 rounded-[12px] border border-[#111D36]/12 bg-white font-display text-[14px] font-bold text-[#111D36] transition hover:bg-[#F0F3F8]"
+                className="lx-btn lx-btn-secondary lx-btn-lg w-full"
               >
                 <ArrowLeft size={15} aria-hidden="true" />
                 Volver
@@ -233,9 +222,9 @@ export function LoginView() {
           </form>
         ) : (
         <form onSubmit={onSubmit} className="w-full max-w-[420px]">
-          <span className="v6-eyebrow">Acceso al estudio</span>
-          <h2 className="mt-4 font-display text-[32px] font-extrabold leading-[1.1] tracking-[-0.035em] text-[#111D36]">
-            Bienvenido a <span className="v6-grad">LexIA</span>
+          <p className="text-[14px] text-[#576072]">Acceso al estudio</p>
+          <h2 className="mt-3 font-display text-[24px] font-normal leading-8 tracking-[-0.02em] text-[#111D36]">
+            Bienvenido a LexIA
           </h2>
           <p className="mt-2.5 text-[14px] leading-[1.55] text-[#434B5B]">
             Ingresa con tu cuenta del estudio. La sesión queda protegida en el servidor.
@@ -253,7 +242,7 @@ export function LoginView() {
                 onChange={(event) => setEmail(event.target.value)}
                 placeholder="nombre@estudio.pe"
                 autoComplete="username"
-                className="mt-1.5 h-12 w-full rounded-[12px] border border-[#111D36]/12 bg-white px-4 text-[14px] text-[#111D36] outline-none focus:border-[#1B2F5B]"
+                className="lx-input mt-1.5"
               />
             </div>
 
@@ -269,7 +258,7 @@ export function LoginView() {
                   onChange={(event) => setPassword(event.target.value)}
                   placeholder="••••••••••"
                   autoComplete="current-password"
-                  className="h-12 w-full rounded-[12px] border border-[#111D36]/12 bg-white px-4 pr-11 text-[14px] text-[#111D36] outline-none focus:border-[#1B2F5B]"
+                  className="lx-input pr-11"
                 />
                 <button
                   type="button"
@@ -296,8 +285,8 @@ export function LoginView() {
                     }}
                     className={
                       email === profile.email
-                        ? "rounded-[10px] border border-[#1B2F5B] bg-[#E8EDF5] px-2 py-2 font-display text-[12px] font-bold text-[#13234A]"
-                        : "rounded-[10px] border border-[#111D36]/10 bg-white px-2 py-2 text-[12px] font-medium text-[#434B5B] hover:border-[#1B2F5B]/40"
+                        ? "lx-chip is-active justify-center"
+                        : "lx-chip justify-center"
                     }
                   >
                     {profile.roleLabel}
@@ -309,18 +298,15 @@ export function LoginView() {
 
             {error && <p role="alert" className="text-[13px] text-[#B42336]">{error}</p>}
 
-            <button type="submit" className="v6-btn-violet w-full !py-3.5" disabled={busy}>
+            <button type="submit" className="lx-btn lx-btn-primary lx-btn-lg w-full" disabled={busy}>
               <span>{busy ? "Ingresando…" : "Entrar a la plataforma"}</span>
-              <span className="inline-grid h-6 w-6 place-items-center rounded-[7px] bg-white/20">
-                <ArrowUpRight size={14} />
-              </span>
             </button>
 
             <button
               type="button"
               disabled={busy}
               onClick={() => void authenticate("/chat")}
-              className="flex h-12 w-full items-center justify-center rounded-[12px] border border-[#111D36]/12 bg-white font-display text-[14px] font-bold text-[#111D36] transition hover:bg-[#F0F3F8]"
+              className="lx-btn lx-btn-secondary lx-btn-lg w-full"
             >
               Ir directo a Alexia
             </button>

@@ -11,6 +11,7 @@ import {
 } from "react";
 import { createSyncTracker } from "@/lib/store/sync-status";
 import { onAuthReset, useAuth } from "@/lib/auth/AuthProvider";
+import { ALEXIA_LAYOUT_KEY, DEFAULT_ALEXIA_LAYOUT, parseAlexiaLayout, type AlexiaLayout } from "@/lib/alexia/layout";
 import { readSession } from "@/lib/auth/session";
 import { normalizeMatter } from "@/lib/cases/display";
 import type {
@@ -44,7 +45,9 @@ type Ephemeral = {
   commandOpen: boolean;
   pendingPrompt: string | null;
   alexiaOpen: boolean;
-  askBarHidden: boolean;
+  alexiaLayout: AlexiaLayout;
+  /** Alexia está preparando una respuesta (aunque el panel esté cerrado). */
+  alexiaBusy: boolean;
 };
 
 type Snapshot = Persisted & Ephemeral;
@@ -92,7 +95,8 @@ const serverSnapshot: Snapshot = {
   commandOpen: false,
   pendingPrompt: null,
   alexiaOpen: false,
-  askBarHidden: false,
+  alexiaLayout: DEFAULT_ALEXIA_LAYOUT,
+  alexiaBusy: false,
 };
 
 let snapshot: Snapshot = serverSnapshot;
@@ -191,7 +195,8 @@ function hydrate() {
     activeMatterId,
     activeConversationId,
     theme,
-    askBarHidden: localStorage.getItem("lexia.askbar.hidden") === "1",
+    alexiaLayout: parseAlexiaLayout(localStorage.getItem(ALEXIA_LAYOUT_KEY)),
+    alexiaOpen: localStorage.getItem("lexia.alexia.open") === "1",
   };
 }
 
@@ -317,7 +322,8 @@ type WorkspaceContextValue = Snapshot & {
   setCommandOpen: (open: boolean) => void;
   setPendingPrompt: (prompt: string | null) => void;
   setAlexiaOpen: (open: boolean) => void;
-  setAskBarHidden: (hidden: boolean) => void;
+  setAlexiaLayout: (layout: AlexiaLayout) => void;
+  setAlexiaBusy: (busy: boolean) => void;
   activeMatter: Matter;
   /** Expediente elegido explícitamente como contexto. null = «Sin expediente». */
   contextMatter: Matter | null;
@@ -510,12 +516,16 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       setCollapsed: (collapsed) => update({ collapsed }),
       setCommandOpen: (open) => update({ commandOpen: open }),
       setPendingPrompt: (prompt) => update({ pendingPrompt: prompt }),
-      setAlexiaOpen: (open) => update({ alexiaOpen: open }),
-      setAskBarHidden: (hidden) => {
+      setAlexiaOpen: (open) => {
         if (typeof window !== "undefined") {
-          localStorage.setItem("lexia.askbar.hidden", hidden ? "1" : "0");
+          localStorage.setItem("lexia.alexia.open", open ? "1" : "0");
         }
-        update({ askBarHidden: hidden, alexiaOpen: hidden ? false : getSnapshot().alexiaOpen });
+        update({ alexiaOpen: open });
+      },
+      setAlexiaBusy: (busy) => update({ alexiaBusy: busy }),
+      setAlexiaLayout: (layout) => {
+        if (typeof window !== "undefined") localStorage.setItem(ALEXIA_LAYOUT_KEY, layout);
+        update({ alexiaLayout: layout });
       },
       activeMatter,
       activeConversation,

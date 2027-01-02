@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { ENTITY_LOGO_KEYS, entityLogoNeedsLabel } from "@/components/public/EntityLogoMark";
+import { parseAlexiaLayout, returnPath } from "@/lib/alexia/layout";
 import { FEATURED_ENTITIES, MODULES } from "@/lib/public/content";
 
 const ROOT = path.resolve(__dirname, "..");
@@ -23,24 +24,45 @@ describe("personaje y controles de Alexia", () => {
     expect(css).toContain(".alexia-avatar.is-idle");
   });
 
-  it("compacta la cabecera del panel y deja un botón flotante al minimizar", () => {
-    const drawer = read("src/components/alexia/AlexiaDrawer.tsx");
-    const fab = read("src/components/alexia/AlexiaFab.tsx");
-    expect(drawer).toContain('aria-label="Nueva conversación"');
-    expect(drawer).toContain('aria-label="Abrir chat completo"');
-    expect(drawer).toContain('aria-label="Minimizar Alexia"');
-    expect(drawer).toContain('aria-label="Cerrar panel"');
-    expect(drawer).not.toContain("Conversación nueva");
-    expect(drawer).not.toContain("Ocultar barra");
-    expect(drawer).not.toContain("Ver completo");
-    expect(fab).toContain('aria-label="Abrir Alexia"');
-    expect(fab).toContain("setAlexiaOpen(true)");
-    expect(fab).toContain('href="/chat"');
+  it("acopla el panel de Alexia y lo abre desde la barra superior", () => {
+    const panel = read("src/components/alexia/AlexiaPanel.tsx");
+    const topbar = read("src/components/shell/Topbar.tsx");
+    expect(panel).toContain('aria-label="Cerrar panel"');
+    expect(panel).toContain('variant="drawer"');
+    expect(read("src/components/chat/ChatView.tsx")).toContain("Alexia usa IA y puede cometer errores.");
+    expect(topbar).toContain('data-tour="alexia-toggle"');
+    expect(topbar).toContain("setAlexiaOpen");
   });
 
-  it("integra el personaje en el chat, la barra inferior y la web pública", () => {
-    expect(read("src/components/chat/ChatView.tsx")).toContain("<AlexiaAvatar");
-    expect(read("src/components/alexia/AlexiaAskBar.tsx")).toContain("<AlexiaAvatar");
+  it("ofrece barra lateral a ambos lados, flotante y pantalla completa", () => {
+    const menu = read("src/components/alexia/AlexiaLayoutMenu.tsx");
+    for (const label of ["Barra lateral izquierda", "Barra lateral derecha", "Flotante", "Pantalla completa"]) {
+      expect(menu).toContain(label);
+    }
+    expect(parseAlexiaLayout("derecha")).toBe("derecha");
+    expect(parseAlexiaLayout("otra cosa")).toBe("izquierda");
+    expect(parseAlexiaLayout(null)).toBe("izquierda");
+  });
+
+  it("al salir de pantalla completa vuelve a una ruta interna", () => {
+    expect(returnPath("/casos/1")).toBe("/casos/1");
+    expect(returnPath("/chat")).toBe("/inicio");
+    expect(returnPath("//sitio.externo")).toBe("/inicio");
+    expect(returnPath(null)).toBe("/inicio");
+  });
+
+  it("anima el icono y respeta el movimiento reducido", () => {
+    const css = read("src/app/globals.css");
+    const block = css.slice(css.indexOf("/* Icono de Alexia en movimiento"), css.indexOf("@keyframes alexia-draw"));
+    const animated = block.slice(block.indexOf("@media (prefers-reduced-motion: no-preference)"));
+    expect(block.indexOf("animation:")).toBeGreaterThan(block.indexOf("@media (prefers-reduced-motion: no-preference)"));
+    for (const state of ["is-idle", "is-enter", "is-thinking"]) expect(animated).toContain(state);
+    expect(read("src/components/shell/Topbar.tsx")).toContain('alexiaBusy ? "thinking" : "idle"');
+  });
+
+  it("usa el destello de Alexia en el chat y conserva el personaje en la web pública", () => {
+    expect(read("src/components/chat/ChatView.tsx")).toContain("<AlexiaSpark");
+    expect(read("src/components/alexia/AlexiaPanel.tsx")).toContain("<AlexiaSpark");
     expect(read("src/components/public/home/HomeView.tsx")).toContain("<AlexiaAvatar");
     expect(read("src/app/(public)/alexia/page.tsx")).toContain("<AlexiaAvatar");
     expect(read("src/components/public/mockups/panels.tsx")).toContain("<AlexiaAvatar");

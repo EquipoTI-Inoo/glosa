@@ -3,10 +3,10 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ChevronRight, KeyRound, LogOut, MessageSquare, PanelLeftClose, PanelLeftOpen, UserRound, X } from "lucide-react";
+import { ChevronRight, Compass, LogOut, MoreHorizontal, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import { ChangePasswordDialog } from "@/components/auth/ChangePasswordDialog";
-import { AlexiaMark, Logo } from "@/components/brand/Logo";
 import { navGroups, navGroupsOpenByDefault } from "@/components/shell/nav";
+import { useTour } from "@/components/tour/TourProvider";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { canAccess } from "@/lib/auth/session";
 import { cn } from "@/lib/cn";
@@ -38,12 +38,6 @@ function isActiveHref(pathname: string, href: string) {
     : pathname === href || pathname.startsWith(`${href}/`);
 }
 
-function initialsFrom(name?: string) {
-  if (!name) return "AR";
-  const parts = name.trim().split(/\s+/);
-  return ((parts[0]?.[0] ?? "") + (parts[1]?.[0] ?? parts[0]?.[1] ?? "")).toUpperCase() || "AR";
-}
-
 export function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
@@ -53,10 +47,11 @@ export function Sidebar() {
     collapsed,
     setSidebarOpen,
     setCollapsed,
-    askBarHidden,
-    setAskBarHidden,
   } = useWorkspace();
+  const { startTour, state: tourState } = useTour();
   const [passwordOpen, setPasswordOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [moreGroup, setMoreGroup] = useState(navGroups.find((group) => group.label)?.label ?? "Expedientes");
   const closePassword = useCallback(() => setPasswordOpen(false), []);
   const expanded = !collapsed;
   const [pendingProposals, setPendingProposals] = useState(0);
@@ -101,35 +96,32 @@ export function Sidebar() {
   }, [pathname]);
 
   const content = (
-    <div className="relative flex h-full flex-col overflow-hidden bg-[#0A1428] text-white">
+    <div className="relative flex h-full flex-col overflow-visible bg-[#0A1428] text-white">
 
-      {/* Brand header */}
-      <div className="relative z-10 flex h-[60px] shrink-0 items-center justify-between px-5">
-        <Link href="/inicio" className="flex items-center" aria-label="LexIA, inicio">
-          <Logo compact={collapsed} force="dark" />
-        </Link>
+      <div className="relative z-10 flex h-9 shrink-0 items-center justify-end px-2">
         <button
           type="button"
           onClick={() => setCollapsed(!collapsed)}
-          className="hidden rounded-[10px] p-1.5 text-white/60 transition hover:bg-white/10 hover:text-white lg:inline-flex"
+          className="hidden rounded-[8px] p-1.5 text-white/60 transition hover:bg-white/10 hover:text-white lg:inline-flex"
           aria-label={collapsed ? "Expandir menú lateral" : "Contraer menú lateral"}
         >
-          {collapsed ? <PanelLeftOpen size={15} /> : <PanelLeftClose size={15} />}
+          {collapsed ? <PanelLeftOpen size={16} strokeWidth={1.5} /> : <PanelLeftClose size={16} strokeWidth={1.5} />}
         </button>
         <button
           type="button"
           onClick={() => setSidebarOpen(false)}
-          className="inline-flex h-9 w-9 items-center justify-center rounded-[10px] text-white/80 transition hover:bg-white/10 hover:text-white lg:hidden"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-[8px] text-white/80 transition hover:bg-white/10 hover:text-white lg:hidden"
           aria-label="Cerrar menú"
         >
-          <X size={18} />
+          <X size={16} strokeWidth={1.5} />
         </button>
       </div>
 
       {/* Navigation */}
       <nav className="relative z-10 min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-2 [scrollbar-color:rgba(255,255,255,0.18)_transparent] [scrollbar-width:thin]" aria-label="Módulos de LexIA">
         {navGroups.map((group) => {
-          const allowed = group.items.filter((item) => !session || canAccess(session.role, item.href));
+          // Alexia no es un módulo más: se abre con su botón junto al buscador.
+          const allowed = group.items.filter((item) => !("isAlexia" in item) && (!session || canAccess(session.role, item.href)));
           if (!allowed.length) return null;
           const hasActive = allowed.some((item) => isActiveHref(pathname, item.href));
           const collapsible = expanded && group.label !== "";
@@ -137,7 +129,7 @@ export function Sidebar() {
           const open = !collapsible || hasActive || chosen;
           const listId = `nav-grupo-${group.label || "principal"}`.toLowerCase().replace(/\s+/g, "-");
           return (
-            <div key={group.label || "principal"} className="mb-3">
+            <div key={group.label || "principal"} className={cn("mb-3", !group.label && "border-b border-white/15 pb-3")}>
               {collapsible && (
                 <button
                   type="button"
@@ -145,16 +137,15 @@ export function Sidebar() {
                   disabled={hasActive}
                   aria-expanded={open}
                   aria-controls={listId}
-                  className="flex w-full items-center justify-between rounded-[8px] px-3 pb-1.5 pt-1 text-left font-display text-[12px] font-semibold text-white/50 transition hover:text-white/80 disabled:cursor-default disabled:hover:text-white/50"
+                  className="flex h-8 w-full items-center gap-3 rounded-full px-3 text-left text-[14px] text-white/60 transition hover:text-white/85 disabled:cursor-default disabled:hover:text-white/60"
                 >
+                  <ChevronRight
+                    size={16}
+                    strokeWidth={1.5}
+                    aria-hidden="true"
+                    className={cn("shrink-0 transition-transform", open && "rotate-90")}
+                  />
                   {group.label}
-                  {!hasActive && (
-                    <ChevronRight
-                      size={13}
-                      aria-hidden="true"
-                      className={cn("transition-transform", open && "rotate-90")}
-                    />
-                  )}
                 </button>
               )}
               {open && (
@@ -162,7 +153,6 @@ export function Sidebar() {
                 {allowed.map((item) => {
                   const Icon = item.icon;
                   const active = isActiveHref(pathname, item.href);
-                  const isAlexia = "isAlexia" in item && item.isAlexia;
                   return (
                     <li key={item.href}>
                       <Link
@@ -170,22 +160,18 @@ export function Sidebar() {
                         title={collapsed ? item.label : undefined}
                         aria-current={active ? "page" : undefined}
                         className={cn(
-                          "relative flex items-center gap-2.5 rounded-[10px] px-3 py-2 text-[13.5px] transition",
+                          "relative flex h-8 items-center gap-3 rounded-full px-3 text-[14px] transition",
                           active
-                            ? "bg-white/10 font-medium text-white before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-full before:bg-[#C2A15A]"
-                            : "text-white/70 hover:bg-white/[0.06] hover:text-white",
+                            ? "border border-[#C2A15A] bg-white/[0.14] font-medium text-white"
+                            : "border border-transparent text-white/90 hover:bg-white/[0.08] hover:text-white",
                           collapsed && "justify-center px-2",
                         )}
                       >
-                        {isAlexia ? (
-                          <AlexiaMark size="xs" />
-                        ) : (
-                          <Icon size={15} className="shrink-0 opacity-85" />
-                        )}
+                        <Icon size={16} strokeWidth={1.5} className="shrink-0 opacity-90" />
                         {expanded && <span className="truncate">{item.label}</span>}
                         {expanded && item.href === "/equipo-ia" && pendingProposals > 0 && (
                           <span
-                            className="ml-auto rounded-full bg-[#1B2F5B] px-1.5 py-0.5 text-[12px] font-semibold leading-none text-white"
+                            className="ml-auto text-[12px] font-medium tabular-nums text-white/80"
                             aria-label={`${pendingProposals} propuestas pendientes`}
                           >
                             {pendingProposals}
@@ -200,59 +186,55 @@ export function Sidebar() {
             </div>
           );
         })}
+        <button
+          type="button"
+          data-tour="nav-mas"
+          aria-expanded={moreOpen}
+          aria-haspopup="dialog"
+          onClick={() => setMoreOpen((value) => !value)}
+          className={cn(
+            "mt-1 flex h-8 w-full items-center gap-3 rounded-full px-3 text-[14px] text-white/90 hover:bg-white/[0.08] hover:text-white",
+            collapsed && "justify-center px-2",
+            moreOpen && "bg-white/10 text-white",
+          )}
+        >
+          <MoreHorizontal size={16} strokeWidth={1.5} />
+          {expanded && (
+            <>
+              <span>Más</span>
+              <ChevronRight size={16} strokeWidth={1.5} className="ml-auto" />
+            </>
+          )}
+        </button>
       </nav>
 
-      {/* Footer: user & public web / logout */}
-      <div className="relative z-10 shrink-0 border-t border-white/10 px-4 py-4">
-        {session && (
-          <div className={cn("flex items-center gap-3", collapsed && "justify-center")}>
-            <div
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] font-display text-[12px] font-bold text-[#0A1428]"
-              style={{ background: "linear-gradient(100deg, #BFD0EA 0%, #DCCFA6 48%, #C2A15A 100%)" }}
-            >
-              {initialsFrom(session.name)}
-            </div>
-            {expanded && (
-              <div className="min-w-0">
-                <p className="truncate font-display text-[13px] font-bold text-white">{session.name}</p>
-                <p className="truncate text-[12px] text-white/60">
-                  {session.roleLabel} · {session.firm}
-                </p>
-              </div>
-            )}
-          </div>
-        )}
-        {expanded && session && (
-          <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-[12px] text-white/60">
-            <Link href="/perfil" aria-label="Mi perfil" aria-current={pathname === "/perfil" ? "page" : undefined} className="inline-flex items-center gap-1 transition hover:text-white">
-              <UserRound size={13} aria-hidden="true" />
-              Mi perfil
-            </Link>
-            <button type="button" onClick={() => setPasswordOpen(true)} className="inline-flex items-center gap-1 transition hover:text-white">
-              <KeyRound size={13} />
-              Cambiar contraseña
-            </button>
-            {askBarHidden && (
-              <button type="button" onClick={() => setAskBarHidden(false)} className="inline-flex items-center gap-1 transition hover:text-white">
-                <MessageSquare size={13} />
-                Mostrar barra de Alexia
-              </button>
-            )}
-          </div>
-        )}
+      {expanded && tourState && tourState.welcome !== "completed" && (
+        <div className="relative z-10 mx-2 mb-2 rounded-[16px] bg-white/[0.09] p-3">
+          <p className="text-[13px] font-medium text-white">Completa tu configuración</p>
+          <p className="mt-1 text-[12px] leading-4 text-white/70 [@media(max-height:860px)]:hidden">Alexia te muestra el estudio en unos pasos.</p>
+          <button
+            type="button"
+            className="mt-2 inline-flex h-8 w-full items-center justify-center gap-2 rounded-full bg-white text-[13px] font-medium text-[#0A1428] hover:bg-[#F4F6FA]"
+            onClick={() => startTour("bienvenida")}
+          >
+            <Compass size={16} aria-hidden="true" />
+            Continuar
+          </button>
+        </div>
+      )}
+
+      <div className="relative z-10 shrink-0 border-t border-white/10 px-3 py-2">
         {expanded ? (
-          <div className="mt-3.5 flex items-center justify-between pt-1 text-[12px] text-white/60">
-            <Link href="/" className="transition hover:text-white">
-              ← Web pública
-            </Link>
+          <div className="flex items-center justify-between text-[12px] text-white/60">
+            <Link href="/" className="hover:text-white">← Web pública</Link>
             <button
               type="button"
               onClick={() => {
                 void logout().then(() => router.replace("/login"));
               }}
-              className="inline-flex items-center gap-1 transition hover:text-white"
+              className="inline-flex items-center gap-1 hover:text-white"
             >
-              <LogOut size={13} />
+              <LogOut size={16} strokeWidth={1.5} />
               Salir
             </button>
           </div>
@@ -262,13 +244,52 @@ export function Sidebar() {
             onClick={() => {
               void logout().then(() => router.replace("/login"));
             }}
-            className="mt-3 flex w-full justify-center rounded-[10px] p-1.5 text-white/60 hover:bg-white/10 hover:text-white"
+            className="flex w-full justify-center rounded-[8px] p-1.5 text-white/60 hover:bg-white/10 hover:text-white"
             aria-label="Cerrar sesión"
           >
-            <LogOut size={15} />
+            <LogOut size={16} strokeWidth={1.5} />
           </button>
         )}
       </div>
+      {moreOpen && (
+        <div
+          role="dialog"
+          aria-label="Más módulos"
+          className="absolute bottom-16 left-[calc(100%+4px)] z-50 flex w-[min(500px,calc(100vw-24px))] overflow-hidden rounded-[8px] border border-white/10 bg-[#111D36] text-white shadow-xl max-lg:fixed max-lg:inset-x-3 max-lg:bottom-20 max-lg:left-3 max-lg:w-auto"
+        >
+          <div className="w-[200px] shrink-0 border-r border-white/10 py-2">
+            {navGroups.filter((group) => group.label).map((group) => (
+              <button
+                key={group.label}
+                type="button"
+                className={cn(
+                  "flex h-[34px] w-full items-center justify-between px-3 text-left text-[13.5px]",
+                  moreGroup === group.label ? "bg-white/10" : "hover:bg-white/[0.06]",
+                )}
+                onMouseEnter={() => setMoreGroup(group.label)}
+                onClick={() => setMoreGroup(group.label)}
+              >
+                {group.label}
+                <ChevronRight size={16} strokeWidth={1.5} />
+              </button>
+            ))}
+          </div>
+          <div className="min-w-0 flex-1 py-2">
+            {(navGroups.find((group) => group.label === moreGroup)?.items ?? [])
+              .filter((item) => !session || canAccess(session.role, item.href))
+              .map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="flex h-[34px] items-center px-3 text-[13.5px] text-white/90 hover:bg-white/[0.06]"
+                  onClick={() => setMoreOpen(false)}
+                >
+                  {item.label}
+                </Link>
+              ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 
@@ -277,15 +298,15 @@ export function Sidebar() {
       <ChangePasswordDialog open={passwordOpen} onClose={closePassword} />
       <aside
         className={cn(
-          "no-print hidden shrink-0 lg:block lg:h-dvh",
-          collapsed ? "w-16" : "w-[264px]",
+          "no-print relative z-30 hidden h-full shrink-0 overflow-visible lg:block",
+          collapsed ? "w-[60px]" : "w-[236px]",
         )}
       >
         {content}
       </aside>
       {sidebarOpen && (
-        <div className="no-print fixed inset-0 z-50 flex lg:hidden">
-          <div className="h-full w-[268px] max-w-[85vw]">{content}</div>
+        <div className="no-print fixed inset-x-0 bottom-0 top-12 z-50 flex lg:hidden">
+          <div className="h-full w-[236px] max-w-[85vw]">{content}</div>
           <button
             type="button"
             aria-label="Cerrar menú"

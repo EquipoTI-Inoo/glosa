@@ -5,7 +5,7 @@ import { cn } from "@/lib/cn";
 
 /** Clases base de los controles de ícono de la plataforma interna (36 px de área táctil en móvil). */
 export const iconControlClass =
-  "relative inline-flex h-9 min-w-9 shrink-0 items-center justify-center gap-1.5 rounded-md border text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50 sm:h-8 sm:min-w-8";
+  "relative inline-flex h-9 min-w-9 shrink-0 items-center justify-center gap-1.5 rounded-[8px] border text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-50";
 
 const variants = {
   default: "border-line bg-surface text-ink hover:border-border-strong hover:bg-surface-2",

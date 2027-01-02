@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { ArrowRight, Copy, Paperclip, Send, SquarePen } from "lucide-react";
-import { AlexiaAvatar } from "@/components/alexia/AlexiaAvatar";
+import { ArrowRight, ArrowUp, Copy, Mic, Plus, SquarePen } from "lucide-react";
+import { AlexiaLayoutMenu } from "@/components/alexia/AlexiaLayoutMenu";
+import { AlexiaSpark } from "@/components/alexia/AlexiaSpark";
 import { CaseContextSelect } from "@/components/cases/CaseContextSelect";
 import { SaveToCase } from "@/components/cases/SaveToCase";
 import { SourceSelector } from "@/components/sources/SourceSelector";
@@ -45,7 +46,29 @@ function StepTrace({ steps }: { steps: AgentStep[] }) {
   );
 }
 
-export function ChatView({ variant = "page" }: { variant?: "page" | "drawer" }) {
+type SpeechRecognition = {
+  lang: string;
+  start: () => void;
+  onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+};
+
+declare global {
+  interface Window {
+    SpeechRecognition?: new () => SpeechRecognition;
+    webkitSpeechRecognition?: new () => SpeechRecognition;
+  }
+}
+
+const noSubscription = () => () => undefined;
+
+export function ChatView({
+  variant = "page",
+  emptyState,
+}: {
+  variant?: "page" | "drawer";
+  /** Contenido inicial propio del panel; la página usa su bienvenida. */
+  emptyState?: ReactNode;
+}) {
   const {
     activeConversation,
     contextMatter,
@@ -55,12 +78,12 @@ export function ChatView({ variant = "page" }: { variant?: "page" | "drawer" }) 
     setSource,
     pendingPrompt,
     setPendingPrompt,
+    setAlexiaBusy,
   } = useWorkspace();
   const searchParams = useSearchParams();
   const pathname = usePathname();
-  // En el panel de Alexia el contexto sigue la ruta: el caso o el cliente solo se adjuntan
-  // dentro de /casos/[id] o /clientes/[id]; en el resto de pantallas solo viaja la pantalla.
-  const routeCaseId = pathname.match(/^\/casos\/([^/?#]+)/)?.[1];
+  // Viaja el caso que se ve en el selector del chat (MatterRouteSync lo ajusta al abrir un caso
+  // o un cliente). En la ficha de un cliente también se adjunta ese cliente.
   const routeClientId = pathname.match(/^\/clientes\/([^/?#]+)/)?.[1];
   const safeDecodeParam = (raw: string | undefined) => {
     if (!raw) return undefined;
@@ -70,10 +93,8 @@ export function ChatView({ variant = "page" }: { variant?: "page" | "drawer" }) 
       return raw;
     }
   };
-  const contextMatterId =
-    variant === "drawer" ? safeDecodeParam(routeCaseId) : (contextMatter?.id ?? undefined);
-  const contextClientId =
-    variant === "drawer" ? safeDecodeParam(routeClientId) : (contextMatter?.clientId ?? undefined);
+  const contextMatterId = contextMatter?.id ?? undefined;
+  const contextClientId = safeDecodeParam(routeClientId) ?? contextMatter?.clientId ?? undefined;
   const initialQ = searchParams.get("q") ?? "";
   const [draft, setDraft] = useState(initialQ);
   const [selectedCiteId, setSelectedCiteId] = useState<string | null>(null);
@@ -85,6 +106,11 @@ export function ChatView({ variant = "page" }: { variant?: "page" | "drawer" }) 
   const [attachments, setAttachments] = useState<AttachmentMeta[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const canDictate = useSyncExternalStore(
+    noSubscription,
+    () => Boolean(window.SpeechRecognition || window.webkitSpeechRecognition),
+    () => false,
+  );
   const fileRef = useRef<HTMLInputElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const sendGuard = useRef(createSendGuard());
@@ -136,6 +162,7 @@ export function ChatView({ variant = "page" }: { variant?: "page" | "drawer" }) 
     const guardKey = approved ? "aprobar:" + (planMessageId ?? message) : message;
     if (!sendGuard.current.tryAcquire(guardKey)) return;
     setBusy(true);
+    setAlexiaBusy(true);
     setError(null);
     const conversationId = activeConversation.id;
     // Id local provisional del mensaje del usuario; se reemplaza por el id persistido que devuelve el servidor.
@@ -251,7 +278,20 @@ export function ChatView({ variant = "page" }: { variant?: "page" | "drawer" }) 
     } finally {
       sendGuard.current.release();
       setBusy(false);
+      setAlexiaBusy(false);
     }
+  }
+
+  function dictate() {
+    const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!Speech) return;
+    const recognition = new Speech();
+    recognition.lang = "es-PE";
+    recognition.onresult = (event) => {
+      const text = event.results[0]?.[0]?.transcript;
+      if (text) setDraft((current) => `${current} ${text}`.trim());
+    };
+    recognition.start();
   }
 
   async function saveEditedDraft() {
@@ -307,11 +347,11 @@ export function ChatView({ variant = "page" }: { variant?: "page" | "drawer" }) 
 
   return (
     <div className={variant === "drawer" ? "flex h-full min-w-0 flex-col" : "grid h-full min-w-0 lg:grid-cols-[1fr_320px]"}>
-      <div className="flex min-h-0 min-w-0 flex-col lg:border-r lg:border-border">
+      <div className={cn("flex min-h-0 min-w-0 flex-1 flex-col", variant === "page" && "lg:border-r lg:border-border")}>
         {/* Alexia v7 header */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-card px-4 py-3.5 lg:px-8">
+        <div className={variant === "drawer" ? "hidden" : "flex flex-wrap items-center justify-between gap-3 border-b border-border bg-card px-4 py-3.5 lg:px-8"}>
           <div className="flex items-center gap-3">
-            <AlexiaAvatar size="md" mood={busy ? "thinking" : "idle"} label="" />
+            <AlexiaSpark size={32} motion={busy ? "thinking" : "enter"} />
             <div>
               <h1 className="text-[15px] font-medium text-ink">Alexia</h1>
               <p className="text-[12px] text-ink-3">
@@ -320,15 +360,20 @@ export function ChatView({ variant = "page" }: { variant?: "page" | "drawer" }) 
             </div>
           </div>
           {variant === "page" ? (
-            <CaseContextSelect allowNone />
+            <div className="flex items-center gap-2">
+              <CaseContextSelect allowNone />
+              <AlexiaLayoutMenu className="hidden lg:block" />
+            </div>
           ) : null}
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 lg:px-8">
-        {empty ? (
+        <div className={cn("min-h-0 flex-1 overflow-y-auto", variant === "drawer" ? "px-4 py-2" : "px-4 py-5 lg:px-8")}>
+        {empty && emptyState && !busy ? (
+          emptyState
+        ) : empty ? (
           <div className="mx-auto max-w-2xl pt-8">
-            <h2 className="text-[28px] font-medium leading-tight tracking-[-0.025em]">
-              ¿Qué necesita el expediente <span className="v6-grad">hoy?</span>
+            <h2 className="app-serif text-[36px] leading-[42px]">
+              ¿Qué necesita el expediente hoy?
             </h2>
             <p className="mt-2 max-w-xl text-sm leading-6 text-ink-2">
               Alexia cita sus fuentes; tú apruebas y decides qué sale del estudio.
@@ -359,7 +404,7 @@ export function ChatView({ variant = "page" }: { variant?: "page" | "drawer" }) 
                 )}
               >
                 <div className="flex items-center gap-2">
-                  {message.role === "assistant" && <AlexiaAvatar size="xs" mood="idle" label="" />}
+                  {message.role === "assistant" && <AlexiaSpark size={16} />}
                   <p className="text-[12px] font-medium text-ink-3">
                     {message.role === "user"
                       ? "Tu consulta"
@@ -444,7 +489,12 @@ export function ChatView({ variant = "page" }: { variant?: "page" | "drawer" }) 
                 )}
               </article>
             ))}
-            {busy && <p className="text-sm text-ink-2">Alexia está analizando el expediente…</p>}
+            {busy && (
+              <p role="status" className="flex items-center gap-2.5 text-sm text-ink-2">
+                <AlexiaSpark size={24} motion="thinking" />
+                Alexia está analizando el expediente…
+              </p>
+            )}
             {error && <p className="text-sm text-alto">{error}</p>}
             <div ref={endRef} />
           </div>
@@ -452,7 +502,7 @@ export function ChatView({ variant = "page" }: { variant?: "page" | "drawer" }) 
       </div>
 
       <form
-        className="border-t border-line bg-surface px-4 py-3 lg:px-8"
+        className={variant === "drawer" ? "px-4 pb-3 pt-2" : "border-t border-line bg-surface px-4 py-3 lg:px-8"}
         onSubmit={(event) => {
           event.preventDefault();
           void send(composerValue);
@@ -466,21 +516,25 @@ export function ChatView({ variant = "page" }: { variant?: "page" | "drawer" }) 
         }}
       >
         <div className="mx-auto max-w-3xl">
-          <div className="mb-2">
-            <SourceSelector compact />
-          </div>
-          <div className="mb-2 flex flex-wrap gap-1.5">
-            {QUICK_ACTIONS.map((action) => (
-              <button
-                key={action}
-                type="button"
-                className="rounded-[12px] border border-line px-2.5 py-1 text-xs hover:bg-surface-2"
-                onClick={() => setDraft(action)}
-              >
-                {action}
-              </button>
-            ))}
-          </div>
+          {variant === "page" && (
+            <>
+              <div className="mb-2">
+                <SourceSelector compact />
+              </div>
+              <div className="mb-2 flex flex-wrap gap-1.5">
+                {QUICK_ACTIONS.map((action) => (
+                  <button
+                    key={action}
+                    type="button"
+                    className="rounded-full border border-line px-3 py-1 text-xs hover:bg-surface-2"
+                    onClick={() => setDraft(action)}
+                  >
+                    {action}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
           {attachments.length > 0 && (
             <ul className="mb-2 flex flex-wrap gap-2 text-xs">
               {attachments.map((file) => (
@@ -490,15 +544,8 @@ export function ChatView({ variant = "page" }: { variant?: "page" | "drawer" }) 
               ))}
             </ul>
           )}
-          <div className="flex items-end gap-2 rounded-[12px] border border-line bg-bg px-3 py-2">
-            <button
-              type="button"
-              className="rounded-md p-2 hover:bg-surface-2"
-              onClick={() => fileRef.current?.click()}
-              aria-label="Adjuntar archivo"
-            >
-              <Paperclip size={16} />
-            </button>
+          {variant === "drawer" && <CaseContextSelect allowNone className="alexia-case-tab" />}
+          <div className="alexia-composer">
             <input
               ref={fileRef}
               type="file"
@@ -523,19 +570,40 @@ export function ChatView({ variant = "page" }: { variant?: "page" | "drawer" }) 
                   void send(composerValue);
                 }
               }}
-              rows={2}
+              rows={variant === "drawer" ? 1 : 2}
               placeholder="Escribe un encargo o adjunta un contrato…"
-              className="max-h-40 min-h-[48px] flex-1 resize-none bg-transparent text-sm"
+              aria-label="Encargo para Alexia"
+              className="alexia-ask-input block max-h-40 min-h-[44px] w-full resize-none bg-transparent px-1 text-[14px] leading-6 outline-none"
             />
-            <button
-              type="submit"
-              className="rounded-md bg-primary p-2 text-primary-fg disabled:opacity-50"
-              disabled={busy || !composerValue.trim()}
-              aria-label="Enviar"
-            >
-              <Send size={16} />
-            </button>
+            <div className="mt-1 flex items-center gap-1">
+              <button
+                type="button"
+                className="alexia-icon-btn border border-border"
+                onClick={() => fileRef.current?.click()}
+                aria-label="Adjuntar archivo"
+                title="Adjuntar archivo"
+              >
+                <Plus size={16} />
+              </button>
+              <span className="flex-1" />
+              {canDictate && (
+                <button type="button" className="alexia-icon-btn" aria-label="Dictar" title="Dictar" onClick={dictate}>
+                  <Mic size={16} />
+                </button>
+              )}
+              <button
+                type="submit"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-primary text-primary-fg transition hover:bg-[var(--primary-hover)] disabled:opacity-40"
+                disabled={busy || !composerValue.trim()}
+                aria-label="Enviar"
+              >
+                <ArrowUp size={18} />
+              </button>
+            </div>
           </div>
+          {variant === "drawer" && (
+            <p className="mt-2 text-center text-[12px] leading-4 text-ink-3">Alexia usa IA y puede cometer errores.</p>
+          )}
         </div>
       </form>
       </div>

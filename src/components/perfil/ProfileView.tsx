@@ -37,12 +37,9 @@ type Profile = {
 
 type Feedback = { kind: "error" | "ok"; text: string } | null;
 
-const input =
-  "mt-1 h-10 w-full rounded-[10px] border border-border bg-surface px-3 text-sm text-ink outline-none focus:border-[#1B2F5B] focus-visible:ring-2 focus-visible:ring-[#1B2F5B]/25 aria-[invalid=true]:border-alto";
-const primaryBtn =
-  "inline-flex items-center justify-center gap-1.5 rounded-[10px] bg-primary px-3.5 py-2 text-sm font-medium text-primary-foreground transition hover:bg-primary-hover disabled:opacity-60";
-const secondaryBtn =
-  "inline-flex items-center justify-center gap-1.5 rounded-[10px] border border-border bg-card px-3.5 py-2 text-sm font-medium text-ink transition hover:bg-muted disabled:opacity-60";
+const input = "lx-input mt-1 aria-[invalid=true]:border-alto";
+const primaryBtn = "lx-btn lx-btn-primary";
+const secondaryBtn = "lx-btn lx-btn-secondary";
 
 async function postJson<T>(url: string, body: unknown, method = "POST") {
   try {
@@ -85,16 +82,16 @@ function Section({
 }) {
   const headingId = useId();
   return (
-    <section aria-labelledby={headingId} className="rounded-[14px] border border-border bg-card p-5 sm:p-6">
+    <section aria-labelledby={headingId} className="lx-card p-5 sm:p-6">
       <div className="flex items-start gap-3">
         <span
           aria-hidden="true"
-          className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-[#0A1428] text-[#DCCFA6]"
+          className="grid h-9 w-9 shrink-0 place-items-center rounded-[8px] bg-[#0A1428] text-[#DCCFA6]"
         >
           {icon}
         </span>
         <div className="min-w-0">
-          <h2 id={headingId} className="font-display text-[16px] font-bold text-ink">
+          <h2 id={headingId} className="text-[16px] font-medium text-ink">
             {title}
           </h2>
           {description ? <p className="mt-0.5 text-[13px] text-ink-2">{description}</p> : null}
@@ -658,7 +655,7 @@ function TwoFactorSection({ profile, onChanged }: { profile: Profile; onChanged:
 function SettingsSection() {
   return (
     <div className="space-y-5 pt-2">
-      <h2 className="font-display text-[18px] font-bold text-ink">Ajustes</h2>
+      <h2 className="text-[18px] font-medium text-ink">Ajustes</h2>
       <TourSettings />
       <Section
         icon={<Stamp size={17} />}

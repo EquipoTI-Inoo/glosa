@@ -387,7 +387,7 @@ export function AgendaView() {
       </div>
 
       {view === "calendario" ? (
-        <div className="mt-4 grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="lx-dock-stack mt-4 grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
           <section className="min-w-0 rounded-[16px] border border-border bg-card p-2.5 sm:p-4" aria-label="Calendario mensual">
             <div className="flex items-center justify-between gap-2 px-1 pb-3">
               <h2 className="font-display text-lg font-bold text-ink" aria-live="polite">
@@ -541,7 +541,7 @@ export function AgendaView() {
           </aside>
         </div>
       ) : (
-        <div className="mt-4 grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="lx-dock-stack mt-4 grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
           <section className="min-w-0" aria-label="Lista de eventos">
             {visibleEvents.length === 0 && !deadlines.length && syncStatus === "error" ? (
               <LoadError

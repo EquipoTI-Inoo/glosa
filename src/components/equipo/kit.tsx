@@ -7,7 +7,7 @@ import { cn } from "@/lib/cn";
 /** Piezas comunes del Equipo IA y del estudio de agentes, con la estética LexIA v6 AGG. */
 
 const BTN =
-  "inline-flex min-h-10 items-center justify-center gap-2 rounded-[12px] px-4 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex min-h-10 items-center justify-center gap-2 rounded-[8px] px-4 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50";
 
 export const btn = {
   main: cn(BTN, "bg-primary text-primary-fg shadow-sm hover:bg-primary-hover"),
@@ -18,9 +18,9 @@ export const btn = {
 };
 
 export const input =
-  "w-full min-w-0 rounded-[12px] border border-input bg-card px-3 py-2 text-sm text-ink placeholder:text-ink-3 focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring/30";
+  "lx-input placeholder:text-ink-3";
 
-export const card = "rounded-[20px] border border-border bg-card shadow-sm";
+export const card = "rounded-[16px] border border-border bg-card";
 
 export function Badge({ tone = "plain", children }: { tone?: "plain" | "violet" | "warn" | "ok" | "bad"; children: ReactNode }) {
   return (
@@ -168,7 +168,7 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
         aria-modal="true"
         aria-labelledby={titleId}
         onMouseDown={(event) => event.stopPropagation()}
-        className="max-h-[92dvh] w-full max-w-2xl overflow-y-auto rounded-t-[20px] border border-border bg-card p-5 shadow-pop sm:rounded-[20px] sm:p-6"
+        className="max-h-[92dvh] w-full max-w-2xl overflow-y-auto rounded-t-[16px] border border-border bg-card p-5 shadow-pop sm:rounded-[16px] sm:p-6"
       >
         <div className="mb-4 flex items-start justify-between gap-3">
           <h2 id={titleId} className="font-display text-lg font-bold">

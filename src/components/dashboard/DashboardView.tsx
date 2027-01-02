@@ -2,8 +2,9 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { CalendarClock, ChevronRight, CircleAlert, ClipboardCheck, Users2 } from "lucide-react";
-import { AlexiaMark } from "@/components/brand/Logo";
+import { useRouter } from "next/navigation";
+import { ArrowRight, CalendarClock, ChevronRight, CircleAlert, ClipboardCheck, Users2 } from "lucide-react";
+import { ActionMenu } from "@/components/ui/ActionMenu";
 import { brand } from "@/lib/brand";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { useOps } from "@/lib/store/ops";
@@ -14,6 +15,12 @@ import { shortDate } from "@/lib/modules/calendar";
 import { sentence } from "@/lib/text";
 import { daysBetween, limaToday, LIMA_TIME_ZONE } from "@/lib/time";
 import type { Matter } from "@/lib/types";
+
+const QUICK_LINKS = [
+  { href: "/revisor", label: "Revisar contrato" },
+  { href: "/jurisprudencia", label: "Buscar jurisprudencia" },
+  { href: "/casos", label: "Abrir un caso" },
+];
 
 const RECENT_LIMIT = 5;
 const DEADLINE_LIMIT = 5;
@@ -60,6 +67,7 @@ function recentMatters(matters: Matter[]) {
 }
 
 export function DashboardView() {
+  const router = useRouter();
   const { session } = useAuth();
   const { matters, activeMatter, setActiveMatterId, conversations } = useWorkspace();
   const { deadlines, milestones, customEvents } = useOps();
@@ -129,61 +137,55 @@ export function DashboardView() {
 
   const firstName = session?.name?.trim().split(/\s+/)[0];
   const urgentCount = overdue.length + urgent.length;
-  const status = [
-    urgentCount > 0 && `${urgentCount} ${plural(urgentCount, "plazo pide", "plazos piden")} atención`,
-    pendingProposals > 0 &&
-      `${pendingProposals} ${plural(pendingProposals, "propuesta espera", "propuestas esperan")} tu decisión`,
-  ].filter(Boolean) as string[];
-  const brief = `${longToday(now)}. ${status.length ? `${sentence(status.join(" y "))}.` : "Todo está al día."}`;
+  const name = firstName ? `, ${firstName}` : "";
+  const headline =
+    urgentCount > 0
+      ? `${urgentCount} ${plural(urgentCount, "plazo pide", "plazos piden")} tu atención${name}`
+      : pendingProposals > 0
+        ? `${pendingProposals} ${plural(pendingProposals, "propuesta espera", "propuestas esperan")} tu decisión${name}`
+        : `Tu estudio está al día${name}`;
+  const brief =
+    overdue.length > 0
+      ? "Empieza por los vencidos: márcalos como cumplidos o revisa el expediente. Alexia puede ayudarte desde el botón junto al buscador."
+      : "Redacta, revisa un contrato o pregúntale a Alexia desde el botón junto al buscador.";
 
   return (
-    <div className="mx-auto w-full max-w-[1240px] space-y-5 px-4 py-5 lg:px-8 lg:py-6">
-      {/* Banda de bienvenida compacta (v6 noche + foto, sin degradados en el texto) */}
-      <section className="relative overflow-hidden rounded-[18px] bg-[#0A1428] px-5 py-5 text-white sm:px-6">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-60"
-          style={{ backgroundImage: "url('/fotos/hero-ciudad-atardecer.jpg')" }}
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0"
-          style={{ background: "linear-gradient(100deg, rgba(10,20,40,0.94) 0%, rgba(10,20,40,0.82) 60%, rgba(17,29,54,0.7) 100%)" }}
-        />
-        <div className="relative z-10 flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
-          <div className="flex min-w-0 items-start gap-3">
-            <span className="mt-1 hidden shrink-0 sm:block">
-              <AlexiaMark size="sm" />
-            </span>
-            <div className="min-w-0">
-              <h1 className="font-display text-[22px] font-semibold leading-tight tracking-[-0.02em] sm:text-[26px]">
-                {greeting(now)}
-                {firstName ? `, ${firstName}` : ""}
-              </h1>
-              <p className="mt-1 text-[14px] text-white/75">{brief}</p>
-            </div>
-          </div>
-          <nav aria-label="Accesos principales" className="flex flex-wrap gap-2">
-            {[
-              { href: "/redactor", label: "Redactar escrito" },
-              { href: "/revisor", label: "Revisar contrato" },
-              { href: "/jurisprudencia", label: "Buscar jurisprudencia" },
-            ].map((item) => (
+    <div className="min-h-full">
+      <section className="home-hero px-4 pb-14 pt-12 lg:px-10 lg:pb-20 lg:pt-20">
+        <div className="mx-auto max-w-[1160px]">
+          <p className="text-[14px] text-ink-2">
+            {greeting(now)}. {longToday(now)}.
+          </p>
+          <h1 className="app-serif home-title mt-3 max-w-[17ch] text-ink">{headline}</h1>
+          <p className="mt-4 max-w-[56ch] text-[16px] leading-6 text-ink-2">{brief}</p>
+          <nav aria-label="Accesos principales" className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
+            <span className="inline-flex">
               <Link
-                key={item.href}
-                href={item.href}
-                className="rounded-[10px] border border-white/20 bg-white/[0.06] px-3 py-2 text-[13px] font-medium text-white/95 transition hover:bg-white/[0.14] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                href="/redactor"
+                className="inline-flex h-10 items-center rounded-l-full bg-primary pl-5 pr-4 text-[14px] font-medium text-primary-fg transition hover:bg-[var(--primary-hover)]"
               >
-                {item.label}
+                Redactar escrito
               </Link>
-            ))}
+              <ActionMenu
+                label="Más acciones"
+                icon={null}
+                align="start"
+                items={QUICK_LINKS.map((item) => ({ id: item.href, name: item.label }))}
+                onSelect={(href) => router.push(href)}
+                buttonClassName="home-split h-10 w-11 justify-center rounded-l-none rounded-r-full"
+              />
+            </span>
+            <Link href="/plazos" className="inline-flex h-10 items-center gap-2 text-[14px] text-ink hover:underline">
+              Ver plazos <ArrowRight size={16} aria-hidden="true" />
+            </Link>
           </nav>
         </div>
       </section>
 
+      <div className="lx-page mx-auto w-full max-w-[1208px] space-y-4">
       {attention.length > 0 && (
         <section className="v6-card overflow-hidden" aria-labelledby="atender-hoy">
-          <h2 id="atender-hoy" className="border-b border-border px-5 py-3.5 font-display text-[16px] font-semibold text-ink">
+          <h2 id="atender-hoy" className="border-b border-border px-6 py-3 text-[16px] font-medium text-ink">
             Para atender hoy
           </h2>
           <ul className="divide-y divide-border">
@@ -192,7 +194,7 @@ export function DashboardView() {
               return (
                 <li key={item.key}>
                   <Link href={item.href} className="flex min-h-12 items-center gap-3 px-5 py-2.5 text-[14px] text-ink transition hover:bg-surface-2/60">
-                    <Icon size={17} aria-hidden="true" className={`shrink-0 ${item.tone}`} />
+                    <Icon size={16} strokeWidth={1.5} aria-hidden="true" className={`shrink-0 ${item.tone}`} />
                     <span className="min-w-0 flex-1">{item.text}</span>
                     <ChevronRight size={16} aria-hidden="true" className="shrink-0 text-ink-3" />
                   </Link>
@@ -203,10 +205,10 @@ export function DashboardView() {
         </section>
       )}
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      <div className="lx-dock-stack grid gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <section className="v6-card min-w-0 overflow-hidden" aria-labelledby="expedientes-recientes">
           <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-3.5">
-            <h2 id="expedientes-recientes" className="font-display text-[16px] font-semibold text-ink">
+            <h2 id="expedientes-recientes" className="text-[16px] font-medium text-ink">
               Expedientes recientes
             </h2>
             <Link href="/casos" className="text-[13px] font-medium text-primary-text hover:underline">
@@ -246,7 +248,7 @@ export function DashboardView() {
 
         <section className="v6-card min-w-0 overflow-hidden" aria-labelledby="proximos-plazos">
           <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-3.5">
-            <h2 id="proximos-plazos" className="font-display text-[16px] font-semibold text-ink">
+            <h2 id="proximos-plazos" className="text-[16px] font-medium text-ink">
               Próximos plazos
             </h2>
             <Link href="/plazos" className="text-[13px] font-medium text-primary-text hover:underline">
@@ -285,6 +287,7 @@ export function DashboardView() {
         )}
         <p>{brand.disclaimer.split(". ")[0]}. La decisión final es del abogado.</p>
       </footer>
+      </div>
     </div>
   );
 }
