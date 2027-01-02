@@ -1426,7 +1426,7 @@ html, body { min-height: 100%; }
 @media (prefers-reduced-motion: no-preference) {
   .pub-glow::before, .pub-aurora::after { animation: pub-drift 16s ease-in-out infinite alternate; }
   .pub-glow::after, .pub-aurora::before { animation: pub-drift 21s ease-in-out infinite alternate-reverse; }
-  .workspace-window { animation: pub-orbit 9s linear infinite; }
+  .workspace-window { animation: pub-orbit 24s linear infinite; }
   .peru-wave { animation: peru-wave 7s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
 
   .scene-card .scene * { animation-play-state: paused; }
@@ -1454,7 +1454,7 @@ html, body { min-height: 100%; }
       .workspace-stage { perspective: 1800px; }
       .workspace-window {
         transform-origin: 50% 0;
-        animation: pub-orbit 9s linear infinite, pub-tilt linear both;
+        animation: pub-orbit 24s linear infinite, pub-tilt linear both;
         animation-timeline: auto, scroll(root);
         animation-range: normal, 0 440px;
       }

@@ -141,7 +141,7 @@ export function HomeView() {
               </div>
             </div>
           </div>
-          <div className="workspace-stage mt-14 lg:mt-20">
+          <div data-quiet className="workspace-stage mt-14 lg:mt-20">
             <WorkspaceDemo />
           </div>
         </Container>

@@ -54,7 +54,7 @@ export function PageHero({
             {lead && <div className="mt-5 max-w-[640px] text-[17px] leading-[1.65] pub-ink-2">{lead}</div>}
             {children}
           </div>
-          {aside}
+          {aside && <div data-quiet className="min-w-0">{aside}</div>}
         </div>
       </Container>
     </section>
